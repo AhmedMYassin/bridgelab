@@ -8,7 +8,7 @@ No backend, no accounts, no analytics. All progress stays in the browser's `loca
 
 ## Quick start
 
-Requires Node.js 20+ and npm.
+Requires Node.js 22+ and npm. CI builds with Node 24.
 
 ```bash
 npm install      # install dependencies (already installed if node_modules exists)
