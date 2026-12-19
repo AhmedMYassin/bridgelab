@@ -17,14 +17,19 @@ import {
 import { allBuildLabs, allCodeLabs, phases } from '../../content';
 import { useProgress } from '../context/ProgressContext';
 import { formatRelative } from '../lib/progress';
+import { cardCompetency, labLevel } from '../lib/ui';
 import type { Lab, Track } from '../types';
 import { CodeBlock } from '../components/CodeBlock';
+import { RubricChecklist } from '../components/AnswerCapture';
 import { InlineMarkdown, Markdown } from '../components/Markdown';
 import {
+  CompetencyBadge,
   EmptyState,
+  LevelBadge,
   PageHeader,
   PhasePill,
   ProgressBar,
+  ScopeBadge,
   SelfGrade,
   TrackBadge,
 } from '../components/ui';
@@ -57,6 +62,9 @@ const LAB_CONFIG = {
 function statusLabel(lab: Lab, store: ReturnType<typeof useProgress>['store']): { text: string; tone: string } {
   const progress = store.labs[lab.id];
   if (!progress || progress.attempts === 0) return { text: 'Not attempted', tone: 'muted' };
+  if (progress.due && new Date(progress.due).getTime() <= Date.now()) {
+    return { text: 'Review due', tone: 'warn' };
+  }
   if (progress.lastGrade >= 2) return { text: `Solved · ${['Again', 'Hard', 'Good', 'Easy'][progress.lastGrade]}`, tone: 'good' };
   return { text: `Needs another pass · ${['Again', 'Hard', 'Good', 'Easy'][progress.lastGrade]}`, tone: 'warn' };
 }
@@ -159,6 +167,7 @@ export function LabListPage({ kind }: { kind: LabKindParam }) {
                       <div className="lab-card-top">
                         <TrackBadge track={lab.track} />
                         <PhasePill phase={lab.phase} />
+                        <LevelBadge level={labLevel(lab)} />
                         <span className={`lab-status tone-${status.tone}`}>{status.text}</span>
                       </div>
                       <h3>
@@ -269,6 +278,9 @@ export function LabDetailPage({ kind }: { kind: LabKindParam }) {
             <TrackBadge track={lab.track} />
             <PhasePill phase={lab.phase} name={phase?.name} />
             <span className="badge badge-type">{config.eyebrow}</span>
+            <LevelBadge level={labLevel(lab)} />
+            <CompetencyBadge competency={cardCompetency(lab)} />
+            <ScopeBadge scope={lab.scope} />
             <span className="meta-time">
               <Clock3 size={13} aria-hidden="true" /> {lab.minutes} min
             </span>
@@ -350,6 +362,12 @@ export function LabDetailPage({ kind }: { kind: LabKindParam }) {
                 </div>
                 <Markdown>{lab.modelAnswer}</Markdown>
               </section>
+
+              <RubricChecklist
+                rubric={lab.rubric}
+                staffSignal={lab.staffSignal}
+                standard={lab.standard}
+              />
 
               {lab.checklist && lab.checklist.length > 0 && (
                 <section className="answer-card">

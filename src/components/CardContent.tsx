@@ -2,6 +2,7 @@ import { ArrowRight, BookOpen, ExternalLink, ListChecks } from 'lucide-react';
 import type { Card } from '../types';
 import { CodeBlock } from './CodeBlock';
 import { InlineMarkdown, Markdown } from './Markdown';
+import { RubricChecklist } from './AnswerCapture';
 
 export function CardPrompt({
   card,
@@ -36,6 +37,12 @@ export function CardAnswer({ card }: { card: Card }) {
           <Markdown className="c-contrast-copy">{card.cContrast}</Markdown>
         </section>
       )}
+
+      <RubricChecklist
+        rubric={card.rubric}
+        staffSignal={card.staffSignal}
+        standard={card.standard}
+      />
 
       {(card.checklist?.length || card.followUps?.length) && (
         <div className="answer-columns">

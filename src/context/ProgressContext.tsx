@@ -15,6 +15,7 @@ import {
   gradeLab,
   loadStore,
   sanitizeStore,
+  saveCardAnswer,
   saveLabNotes,
   saveStore,
   STORAGE_KEY,
@@ -23,6 +24,7 @@ import {
 interface ProgressContextValue {
   store: ProgressStore;
   grade: (cardId: string, value: Grade) => void;
+  setCardAnswer: (cardId: string, answer: string) => void;
   gradeLabAttempt: (labId: string, value: Grade, notes: string) => void;
   setLabNotes: (labId: string, notes: string) => void;
   saveMock: (session: MockSession) => void;
@@ -69,6 +71,10 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     setStore((current) => gradeCard(current, cardId, value));
   }, []);
 
+  const setCardAnswer = useCallback((cardId: string, answer: string) => {
+    setStore((current) => saveCardAnswer(current, cardId, answer));
+  }, []);
+
   const gradeLabAttempt = useCallback((labId: string, value: Grade, notes: string) => {
     setStore((current) => gradeLab(current, labId, value, notes));
   }, []);
@@ -100,6 +106,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     () => ({
       store,
       grade,
+      setCardAnswer,
       gradeLabAttempt,
       setLabNotes,
       saveMock,
@@ -107,7 +114,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       reset,
       importStore,
     }),
-    [store, grade, gradeLabAttempt, setLabNotes, saveMock, updateSettings, reset, importStore],
+    [store, grade, setCardAnswer, gradeLabAttempt, setLabNotes, saveMock, updateSettings, reset, importStore],
   );
 
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>;

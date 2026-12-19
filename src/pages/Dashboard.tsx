@@ -21,6 +21,7 @@ import { useProgress } from '../context/ProgressContext';
 import { InlineMarkdown } from '../components/Markdown';
 import {
   activityByDay,
+  buildLabReviewQueue,
   buildReviewQueue,
   computeStreak,
   formatDue,
@@ -29,40 +30,26 @@ import {
   isMastered,
   todayReviews,
 } from '../lib/progress';
-import { TRACK_META, percent, pluralize, qualityScore } from '../lib/ui';
+import {
+  COMPETENCY_LABEL,
+  COMPETENCY_ORDER,
+  TRACK_META,
+  cardCompetency,
+  cardLevel,
+  labLevel,
+  percent,
+  pluralize,
+  qualityScore,
+} from '../lib/ui';
+import { computeReadinessGates, gateStatusLabel } from '../lib/readiness';
+import { selectedRoleBoost } from '../lib/roles';
 import {
   DifficultyDots,
+  LevelBadge,
   PhasePill,
   ProgressBar,
   TrackBadge,
 } from '../components/ui';
-
-const COMPETENCIES: { label: string; tags: string[] }[] = [
-  {
-    label: 'Ownership & lifetimes',
-    tags: ['ownership', 'lifetimes', 'borrowing', 'raii', 'move', 'copy', 'views', 'pin'],
-  },
-  {
-    label: 'Abstraction & generics',
-    tags: ['traits', 'generics', 'templates', 'inheritance', 'dispatch', 'enums', 'operator-overloading', 'concepts', 'monomorphization'],
-  },
-  {
-    label: 'Errors & safety',
-    tags: ['errors', 'exceptions', 'unsafe', 'ub', 'soundness', 'panic', 'review'],
-  },
-  {
-    label: 'Concurrency & async',
-    tags: ['concurrency', 'async', 'atomics', 'send-sync', 'coroutines', 'data-races'],
-  },
-  {
-    label: 'Build, ABI & FFI',
-    tags: ['build', 'cargo', 'cmake', 'abi', 'ffi', 'linking', 'dependencies', 'layout', 'tooling', 'packaging', 'reproducibility', 'cross-compilation', 'features'],
-  },
-  {
-    label: 'Performance & low-level',
-    tags: ['performance', 'allocators', 'optimization', 'memory', 'compile-time', 'macros', 'constexpr'],
-  },
-];
 
 function toneForPercent(value: number): 'accent' | 'teal' | 'amber' | 'green' {
   if (value >= 70) return 'green';
@@ -75,6 +62,8 @@ export function Dashboard() {
   const { store } = useProgress();
   const now = useMemo(() => new Date(), []);
   const queue = useMemo(() => buildReviewQueue(cards, store, now), [store, now]);
+  const dueLabs = useMemo(() => buildLabReviewQueue(labs, store, now), [store, now]);
+  const gates = useMemo(() => computeReadinessGates(cards, labs, store), [store]);
   const activity = useMemo(() => activityByDay(store, 14, now), [store, now]);
   const streak = useMemo(() => computeStreak(store, now), [store, now]);
 
@@ -102,14 +91,22 @@ export function Dashboard() {
     };
   });
 
-  const readiness = COMPETENCIES.map((competency) => {
-    const related = cards.filter((card) =>
-      card.tags.some((tag) => competency.tags.includes(tag)),
-    );
-    const touched = related.filter((card) => store.cards[card.id]).length;
-    const score = qualityScore(related.map((card) => store.cards[card.id]?.lastGrade ?? 0));
-    return { ...competency, score, total: related.length, touched };
-  });
+  const competencyCoverage = COMPETENCY_ORDER.map((competency) => {
+    const related = cards.filter((card) => cardCompetency(card) === competency);
+    const touchedCards = related.filter((card) => store.cards[card.id]);
+    const confident = related.filter((card) => isConfident(store.cards[card.id])).length;
+    const score = touchedCards.length
+      ? qualityScore(touchedCards.map((card) => store.cards[card.id].lastGrade))
+      : 0;
+    return {
+      id: competency,
+      label: COMPETENCY_LABEL[competency],
+      score,
+      total: related.length,
+      touched: touchedCards.length,
+      confident,
+    };
+  }).filter((item) => item.total > 0);
 
   const codeDone = allCodeLabs.filter((lab) => (store.labs[lab.id]?.attempts ?? 0) > 0).length;
   const buildDone = allBuildLabs.filter((lab) => (store.labs[lab.id]?.attempts ?? 0) > 0).length;
@@ -117,7 +114,24 @@ export function Dashboard() {
   const lastMockAvg = lastMock ? qualityScore(lastMock.results.map((result) => result.grade)) : null;
   const maxActivity = Math.max(1, ...activity.map((day) => day.count));
   const selectedRoles = roles.filter((role) => store.settings.roles.includes(role.id));
+  const selectedRoleStats = selectedRoles.map((role) => ({
+    ...role,
+    matches: [...cards, ...labs].filter(
+      (item) =>
+        selectedRoleBoost(
+          {
+            tags: item.tags,
+            title: item.title,
+            competency: cardCompetency(item),
+            track: item.track,
+            type: 'type' in item ? item.type : item.kind,
+          },
+          role.id,
+        ) > 0,
+    ).length,
+  }));
   const totalActivity = activity.reduce((sum, day) => sum + day.count, 0);
+  const metGates = gates.filter((gate) => gate.status === 'met').length;
 
   return (
     <div className="dashboard">
@@ -131,8 +145,9 @@ export function Dashboard() {
             <span> Read code. Review it. Defend it.</span>
           </h1>
           <p className="hero-description">
-            Fifty-five concept cards across nine phases, with code-reading labs, build diagnosis, and
-            timed mock interviews. No syntax trivia—just the mental models behind the code.
+            {cards.length} leveled concept and code-reading cards across {phases.length} phases, with{' '}
+            {labs.length} diagnosis and review labs, rubric-based self-checks, and timed mock loops. No syntax
+            trivia—build the mental models that let you read any C++ or Rust snippet.
           </p>
           <div className="hero-actions">
             {queue.totalDue > 0 ? (
@@ -253,6 +268,7 @@ export function Dashboard() {
                   <TrackBadge track={nextCard.track} />
                   <PhasePill phase={nextCard.phase} name={phases.find((p) => p.id === nextCard.phase)?.name} />
                   <DifficultyDots difficulty={nextCard.difficulty} />
+                  <LevelBadge level={cardLevel(nextCard)} />
                   <span className="muted small">{nextCard.minutes} min</span>
                 </div>
                 <h3>
@@ -279,6 +295,11 @@ export function Dashboard() {
               <span>
                 <RotateCcw size={13} aria-hidden="true" /> {pluralize(queue.dueReviews, 'review')} due
               </span>
+              {dueLabs.length > 0 && (
+                <span>
+                  <Hammer size={13} aria-hidden="true" /> {pluralize(dueLabs.length, 'lab')} due for another pass
+                </span>
+              )}
               <span className="muted">
                 {nextDue ? `Next scheduled review ${formatDue(nextDue, now)}` : 'No scheduled reviews yet'}
               </span>
@@ -354,8 +375,8 @@ export function Dashboard() {
                   <strong>Mock Interview</strong>
                   <p>
                     {lastMock
-                      ? `Last session ${lastMockAvg}% · ${lastMock.results.length} questions`
-                      : 'No mock session yet. Start with five questions.'}
+                      ? `Last ${lastMock.mode === 'staff-loop' ? 'staff loop' : 'quick drill'} ${lastMockAvg}% · ${lastMock.results.length} questions`
+                      : 'No mock session yet. Try a quick drill or a stratified staff loop.'}
                   </p>
                 </div>
                 <ProgressBar value={lastMockAvg ?? 0} height={5} tone="violet" />
@@ -368,27 +389,69 @@ export function Dashboard() {
           <section className="panel">
             <div className="panel-head">
               <div>
-                <p className="eyebrow">Readiness signal</p>
+                <p className="eyebrow">Evidence gates</p>
                 <h2>Where you stand</h2>
               </div>
               <Target size={18} className="muted" aria-hidden="true" />
             </div>
-            <div className="readiness-list">
-              {readiness.map((item) => (
-                <div className="readiness-row" key={item.label}>
-                  <div className="readiness-top">
-                    <span>{item.label}</span>
-                    <strong>{item.score}%</strong>
+            <div className="gate-list">
+              {gates.map((gate) => (
+                <div className={`gate-row gate-${gate.status}`} key={gate.id}>
+                  <div className="gate-top">
+                    <span>{gate.label}</span>
+                    <span className={`gate-status gate-status-${gate.status}`}>
+                      {gateStatusLabel(gate.status)}
+                    </span>
                   </div>
-                  <ProgressBar value={item.score} height={6} tone={item.score >= 60 ? 'teal' : 'accent'} />
-                  <span className="muted small">{item.touched} of {item.total} concepts touched</span>
+                  <ProgressBar
+                    value={gate.pct}
+                    height={6}
+                    tone={gate.status === 'met' ? 'green' : gate.status === 'missing' ? 'amber' : 'teal'}
+                  />
+                  <div className="gate-foot">
+                    <span className="gate-count">
+                      {gate.current} / {gate.target}
+                    </span>
+                    <span className="muted small">{gate.description}</span>
+                  </div>
                 </div>
               ))}
             </div>
             <p className="panel-note">
-              This is a study signal, not a pass prediction. Mock interviews and code-review accuracy are
-              the real readiness checks.
+              {metGates} of {gates.length} evidence gates met. “Evidence missing” means you have not attempted
+              that kind of work yet, not that you failed it. This is still a local study signal, not a hiring
+              prediction.
             </p>
+          </section>
+
+          <section className="panel">
+            <div className="panel-head">
+              <div>
+                <p className="eyebrow">Concept breadth</p>
+                <h2>Competency coverage</h2>
+              </div>
+              <Layers size={18} className="muted" aria-hidden="true" />
+            </div>
+            <div className="readiness-list">
+              {competencyCoverage.map((item) => (
+                <div className="readiness-row" key={item.id}>
+                  <div className="readiness-top">
+                    <span>{item.label}</span>
+                    <strong>{item.touched === 0 ? '—' : `${item.score}%`}</strong>
+                  </div>
+                  <ProgressBar
+                    value={item.touched === 0 ? 0 : item.score}
+                    height={6}
+                    tone={item.touched === 0 ? 'amber' : item.score >= 60 ? 'teal' : 'accent'}
+                  />
+                  <span className="muted small">
+                    {item.touched === 0
+                      ? `No evidence yet · ${item.total} cards available`
+                      : `${item.touched} of ${item.total} touched · ${item.confident} confident`}
+                  </span>
+                </div>
+              ))}
+            </div>
           </section>
 
           <section className="panel">
@@ -437,10 +500,11 @@ export function Dashboard() {
               <Link to="/settings" className="text-link">Edit</Link>
             </div>
             <div className="role-list">
-              {selectedRoles.length === 0 && <p className="muted small">No role overlays selected.</p>}
-              {selectedRoles.map((role) => (
+              {selectedRoleStats.length === 0 && <p className="muted small">No role overlays selected.</p>}
+              {selectedRoleStats.map((role) => (
                 <div key={role.id} className="role-chip-row">
                   <strong>{role.name}</strong>
+                  <span>{role.id === 'broad' ? 'Universal core' : `${role.matches} weighted prompts`}</span>
                   <span>{role.topics.join(' · ')}</span>
                 </div>
               ))}

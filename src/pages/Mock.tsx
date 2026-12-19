@@ -21,13 +21,33 @@ import {
 import { allBuildLabs, allCodeLabs, cards, phases } from '../../content';
 import { useProgress } from '../context/ProgressContext';
 import { formatDuration, formatRelative } from '../lib/progress';
-import { qualityScore } from '../lib/ui';
-import type { Card, Grade, Lab, MockQuestionResult, MockSession, Track } from '../types';
+import {
+  CARD_TYPE_LABEL,
+  cardCompetency,
+  cardLevel,
+  labLevel,
+  qualityScore,
+} from '../lib/ui';
+import { selectedRoleBoost } from '../lib/roles';
+import type {
+  Card,
+  Competency,
+  Grade,
+  Lab,
+  Level,
+  MockQuestionResult,
+  MockSession,
+  RoleOverlay,
+  Track,
+} from '../types';
 import { CardAnswer, CardPrompt } from '../components/CardContent';
+import { RubricChecklist } from '../components/AnswerCapture';
 import { CodeBlock } from '../components/CodeBlock';
 import { InlineMarkdown, Markdown } from '../components/Markdown';
 import {
+  CompetencyBadge,
   EmptyState,
+  LevelBadge,
   PageHeader,
   PhasePill,
   SelfGrade,
@@ -35,6 +55,7 @@ import {
 } from '../components/ui';
 
 type MockFocus = 'mixed' | Track;
+type MockMode = 'quick' | 'staff-loop';
 type MockItem =
   | { key: string; kind: 'card'; card: Card }
   | { key: string; kind: 'lab'; lab: Lab };
@@ -46,7 +67,95 @@ const FOCUS_OPTIONS: { value: MockFocus; label: string; description: string }[] 
   { value: 'shared', label: 'Shared', description: 'Cross-language concepts, linking, concurrency, FFI.' },
 ];
 
+const MODE_OPTIONS: { value: MockMode; label: string; description: string }[] = [
+  {
+    value: 'quick',
+    label: 'Quick drill',
+    description: '5, 8, or 12 stratified prompts for a focused warm-up.',
+  },
+  {
+    value: 'staff-loop',
+    label: 'Staff loop',
+    description: '8 blueprinted prompts: semantics, reading, review, performance, concurrency, build, design/incident, and staff scope.',
+  },
+];
+
 const COUNT_OPTIONS = [5, 8, 12] as const;
+
+interface BlueprintSlot {
+  label: string;
+  description: string;
+  match: (item: MockItem) => boolean;
+}
+
+const STAFF_BLUEPRINT: BlueprintSlot[] = [
+  {
+    label: 'Semantics & prediction',
+    description: 'Explain a rule and trace what the code does.',
+    match: (item) =>
+      item.kind === 'card' &&
+      ['concept', 'contrast', 'predict'].includes(item.card.type) &&
+      itemLevel(item) <= 2,
+  },
+  {
+    label: 'Read unfamiliar code',
+    description: 'Read a snippet or diagnostic without running it.',
+    match: (item) =>
+      (item.kind === 'card' && item.card.code !== undefined) ||
+      (item.kind === 'lab' && item.lab.code !== undefined),
+  },
+  {
+    label: 'Senior review',
+    description: 'Find correctness, lifetime, or concurrency issues in a diff.',
+    match: (item) =>
+      itemLevel(item) >= 3 &&
+      (item.kind === 'card'
+        ? item.card.type === 'review' || item.card.type === 'debug'
+        : item.lab.kind === 'review'),
+  },
+  {
+    label: 'Performance & low-level',
+    description: 'Reason about layout, allocation, UB, profiling, or measurement.',
+    match: (item) =>
+      ['performance-low-level', 'errors-safety'].includes(itemCompetency(item) ?? '') ||
+      itemTags(item).some((tag) => ['performance', 'ub', 'unsafe', 'allocators', 'layout', 'measurement'].includes(tag)),
+  },
+  {
+    label: 'Concurrency & async',
+    description: 'Reason about sharing, ordering, cancellation, or backpressure.',
+    match: (item) =>
+      itemCompetency(item) === 'concurrency-async' ||
+      itemTags(item).some((tag) => ['concurrency', 'async', 'atomics', 'cancellation', 'backpressure'].includes(tag)),
+  },
+  {
+    label: 'Build, ABI & FFI',
+    description: 'Diagnose linking, packaging, ABI, features, or language boundaries.',
+    match: (item) =>
+      itemCompetency(item) === 'build-tooling-abi' ||
+      itemTags(item).some((tag) => ['build', 'abi', 'ffi', 'cargo', 'cmake', 'linking'].includes(tag)),
+  },
+  {
+    label: 'Design or incident',
+    description: 'Design trade-offs, failure behavior, and rollout under ambiguity.',
+    match: (item) =>
+      itemLevel(item) >= 3 &&
+      (item.kind === 'card'
+        ? ['design', 'incident', 'behavioral'].includes(item.card.type)
+        : item.lab.level === 4),
+  },
+  {
+    label: 'Staff scope & communication',
+    description: 'Show cross-team judgment, migration planning, or leadership.',
+    match: (item) =>
+      itemLevel(item) === 4 &&
+      (item.kind === 'card'
+        ? item.card.type === 'behavioral' ||
+          item.card.type === 'incident' ||
+          item.card.type === 'design' ||
+          (item.card.staffSignal?.length ?? 0) > 0
+        : (item.lab.staffSignal?.length ?? 0) > 0),
+  },
+];
 
 function mockPool(focus: MockFocus): MockItem[] {
   const cardItems: MockItem[] = cards
@@ -83,8 +192,85 @@ function itemMinutes(item: MockItem): number {
   return item.kind === 'card' ? item.card.minutes : item.lab.minutes;
 }
 
+function itemLevel(item: MockItem): Level {
+  return item.kind === 'card' ? cardLevel(item.card) : labLevel(item.lab);
+}
+
+function itemCompetency(item: MockItem): Competency | undefined {
+  return item.kind === 'card' ? cardCompetency(item.card) : cardCompetency(item.lab);
+}
+
+function itemTags(item: MockItem): string[] {
+  return item.kind === 'card' ? item.card.tags : item.lab.tags;
+}
+
+function itemRoleBoost(item: MockItem, roles: RoleOverlay['id'][]): number {
+  return selectedRoleBoost(
+    {
+      tags: itemTags(item),
+      title: itemTitle(item),
+      type: item.kind === 'card' ? item.card.type : item.lab.kind,
+      competency: itemCompetency(item),
+      track: itemTrack(item),
+    },
+    roles,
+  );
+}
+
+function weightedOrder(items: MockItem[], roles: RoleOverlay['id'][]): MockItem[] {
+  return shuffled(items).sort((a, b) => itemRoleBoost(b, roles) - itemRoleBoost(a, roles));
+}
+
+function buildQuickDrill(pool: MockItem[], count: number, roles: RoleOverlay['id'][]): MockItem[] {
+  const buckets: MockItem[][] = ([1, 2, 3, 4] as Level[]).map((level) =>
+    weightedOrder(pool.filter((item) => itemLevel(item) === level), roles),
+  );
+  const selected: MockItem[] = [];
+  const used = new Set<string>();
+  let added = true;
+  while (selected.length < count && added) {
+    added = false;
+    for (const bucket of buckets) {
+      if (selected.length >= count) break;
+      while (bucket.length > 0) {
+        const next = bucket.shift()!;
+        if (used.has(next.key)) continue;
+        used.add(next.key);
+        selected.push(next);
+        added = true;
+        break;
+      }
+    }
+  }
+  for (const fallback of weightedOrder(pool, roles)) {
+    if (selected.length >= count) break;
+    if (used.has(fallback.key)) continue;
+    used.add(fallback.key);
+    selected.push(fallback);
+  }
+  return shuffled(selected);
+}
+
+function buildStaffLoop(pool: MockItem[], roles: RoleOverlay['id'][]): { items: MockItem[]; slots: BlueprintSlot[] } {
+  const selected: MockItem[] = [];
+  const used = new Set<string>();
+  const slots: BlueprintSlot[] = [];
+  for (const slot of STAFF_BLUEPRINT) {
+    const remaining = pool.filter((item) => !used.has(item.key));
+    if (remaining.length === 0) break;
+    const matching = remaining.filter(slot.match);
+    const candidates = matching.length > 0 ? matching : remaining;
+    const next = weightedOrder(candidates, roles)[0];
+    if (!next) continue;
+    used.add(next.key);
+    selected.push(next);
+    slots.push(slot);
+  }
+  return { items: selected, slots };
+}
+
 function itemKindLabel(item: MockItem): string {
-  if (item.kind === 'card') return 'Concept';
+  if (item.kind === 'card') return CARD_TYPE_LABEL[item.card.type];
   return item.lab.kind === 'build' ? 'Build lab' : 'Code lab';
 }
 
@@ -113,6 +299,11 @@ function MockAnswer({ item }: { item: MockItem }) {
         <div className="section-label">Model analysis</div>
         <Markdown>{item.lab.modelAnswer}</Markdown>
       </section>
+      <RubricChecklist
+        rubric={item.lab.rubric}
+        staffSignal={item.lab.staffSignal}
+        standard={item.lab.standard}
+      />
       {item.lab.checklist && item.lab.checklist.length > 0 && (
         <section className="answer-card">
           <div className="section-label">Review checklist</div>
@@ -136,9 +327,11 @@ function focusLabel(focus: MockFocus): string {
 export function MockInterview() {
   const { store, saveMock } = useProgress();
   const [focus, setFocus] = useState<MockFocus>('mixed');
+  const [mode, setMode] = useState<MockMode>('quick');
   const [count, setCount] = useState<(typeof COUNT_OPTIONS)[number]>(8);
   const [stage, setStage] = useState<'setup' | 'active' | 'results'>('setup');
   const [questions, setQuestions] = useState<MockItem[]>([]);
+  const [slotLabels, setSlotLabels] = useState<string[]>([]);
   const [index, setIndex] = useState(0);
   const [step, setStep] = useState<'answer' | 'reveal'>('answer');
   const [notes, setNotes] = useState('');
@@ -146,6 +339,7 @@ export function MockInterview() {
   const [elapsed, setElapsed] = useState(0);
   const [results, setResults] = useState<MockQuestionResult[]>([]);
   const [activeFocus, setActiveFocus] = useState<MockFocus>('mixed');
+  const [activeMode, setActiveMode] = useState<MockMode>('quick');
 
   const pool = useMemo(() => mockPool(focus), [focus]);
   const current = questions[index];
@@ -159,22 +353,43 @@ export function MockInterview() {
     return () => window.clearInterval(timer);
   }, [stage, startedAt]);
 
-  const begin = (nextFocus: MockFocus = focus, nextCount: number = count) => {
+  const begin = (
+    nextFocus: MockFocus = focus,
+    nextCount: number = count,
+    nextMode: MockMode = mode,
+  ) => {
     const available = mockPool(nextFocus);
-    const selected = shuffled(available).slice(0, Math.min(nextCount, available.length));
+    const roles: RoleOverlay['id'][] =
+      store.settings.roles.length > 0 ? store.settings.roles : ['broad'];
+    let selected: MockItem[];
+    let slots: BlueprintSlot[] = [];
+    if (nextMode === 'staff-loop') {
+      const built = buildStaffLoop(available, roles);
+      selected = built.items;
+      slots = built.slots;
+    } else {
+      selected = buildQuickDrill(available, Math.min(nextCount, available.length), roles);
+    }
     setQuestions(selected);
+    setSlotLabels(slots.map((slot) => slot.label));
     setIndex(0);
     setStep('answer');
     setNotes('');
     setResults([]);
     setActiveFocus(nextFocus);
+    setActiveMode(nextMode);
     setStartedAt(Date.now());
     setElapsed(0);
     setStage('active');
     window.scrollTo({ top: 0 });
   };
 
-  const finish = (finalResults: MockQuestionResult[], finalStartedAt = startedAt, finalFocus: MockFocus = activeFocus) => {
+  const finish = (
+    finalResults: MockQuestionResult[],
+    finalStartedAt = startedAt,
+    finalFocus: MockFocus = activeFocus,
+    finalMode: MockMode = activeMode,
+  ) => {
     const finishedAt = new Date();
     const session: MockSession = {
       id: `mock-${finishedAt.getTime()}`,
@@ -182,6 +397,7 @@ export function MockInterview() {
       finishedAt: finishedAt.toISOString(),
       seconds: Math.max(0, Math.floor((finishedAt.getTime() - finalStartedAt) / 1000)),
       focus: finalFocus,
+      mode: finalMode,
       results: finalResults,
     };
     saveMock(session);
@@ -260,6 +476,11 @@ export function MockInterview() {
               <TrackBadge track={itemTrack(current)} />
               <PhasePill phase={itemPhase(current)} name={phaseName} />
               <span className="badge badge-type">{itemKindLabel(current)}</span>
+              <LevelBadge level={itemLevel(current)} />
+              <CompetencyBadge competency={itemCompetency(current)} />
+              <span className="badge badge-soft">
+                {activeMode === 'staff-loop' ? slotLabels[index] ?? 'Staff loop' : 'Quick drill'}
+              </span>
               <span className="badge badge-soft">{focusLabel(activeFocus)} mock</span>
               <span className="meta-time">
                 <Clock3 size={13} aria-hidden="true" /> target {itemMinutes(current)} min
@@ -352,16 +573,23 @@ export function MockInterview() {
               </div>
             </div>
             <div className="results-summary-copy">
-              <p className="eyebrow">{focusLabel(activeFocus)} loop · {total} of {answers} answered</p>
+              <p className="eyebrow">
+                {focusLabel(activeFocus)} {activeMode === 'staff-loop' ? 'staff loop' : 'quick drill'} · {total} of {answers} answered
+              </p>
               <h2>
-                {score >= 80
-                  ? 'Interview-ready on this sample.'
-                  : score >= 60
-                    ? 'Solid foundation, a few gaps to close.'
-                    : 'Useful diagnostic. Turn the misses into review cards.'}
+                {activeMode === 'staff-loop'
+                  ? score >= 70
+                    ? 'Staff-loop simulation complete. Review the gaps before calling it evidence.'
+                    : 'Staff-loop debrief: name the missing evidence and close it.'
+                  : score >= 80
+                    ? 'Quick drill complete. Keep the recall warm.'
+                    : score >= 60
+                      ? 'Useful quick drill — a few concepts need another pass.'
+                      : 'Useful diagnostic. Turn the misses into review cards.'}
               </h2>
               <p>
-                {good} of {total} answers were Good or Easy. The score is a self-assessment signal, not a hiring prediction—your explanations and code-review accuracy matter more than the number.
+                {good} of {total} answers were Good or Easy. The score is a self-assessment signal, not a hiring
+                verdict. Staff-loop gates require repeated, varied evidence across cards, labs, and full loops.
               </p>
             </div>
           </div>
@@ -422,9 +650,13 @@ export function MockInterview() {
         </div>
 
         <div className="mock-results-actions">
-          <button type="button" className="btn btn-primary" onClick={() => begin(activeFocus, COUNT_OPTIONS.includes(count) ? count : 8)}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => begin(activeFocus, COUNT_OPTIONS.includes(count) ? count : 8, activeMode)}
+          >
             <RotateCcw size={16} aria-hidden="true" />
-            New {focusLabel(activeFocus)} mock
+            New {focusLabel(activeFocus)} {activeMode === 'staff-loop' ? 'staff loop' : 'quick drill'}
           </button>
           <button type="button" className="btn btn-secondary" onClick={() => setStage('setup')}>
             Change setup
@@ -443,7 +675,7 @@ export function MockInterview() {
       <PageHeader
         eyebrow="Mock interview"
         title="Practice thinking out loud"
-        description="A timed, random sample of concept questions, code reviews, and build diagnosis. Write your answer, reveal the model, then grade yourself honestly."
+        description="A timed practice loop with quick drills or a blueprinted staff loop. Commit to an answer, reveal the model and rubric, then grade yourself honestly."
       />
 
       <div className="mock-layout">
@@ -454,6 +686,24 @@ export function MockInterview() {
               <h2>Build your loop</h2>
             </div>
             <Target size={19} className="muted" aria-hidden="true" />
+          </div>
+
+          <div className="setup-group">
+            <span className="setup-label">Format</span>
+            <div className="focus-grid">
+              {MODE_OPTIONS.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  className={`focus-option${mode === option.value ? ' selected' : ''}`}
+                  onClick={() => setMode(option.value)}
+                  aria-pressed={mode === option.value}
+                >
+                  <strong>{option.label}</strong>
+                  <small>{option.description}</small>
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="setup-group">
@@ -474,23 +724,41 @@ export function MockInterview() {
             </div>
           </div>
 
-          <div className="setup-group">
-            <span className="setup-label">Questions</span>
-            <div className="count-options">
-              {COUNT_OPTIONS.map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  className={`count-option${count === option ? ' selected' : ''}`}
-                  onClick={() => setCount(option)}
-                  aria-pressed={count === option}
-                >
-                  <strong>{option}</strong>
-                  <small>{option === 5 ? '~10–15 min' : option === 8 ? '~20 min' : '~30 min'}</small>
-                </button>
-              ))}
+          {mode === 'quick' ? (
+            <div className="setup-group">
+              <span className="setup-label">Questions</span>
+              <div className="count-options">
+                {COUNT_OPTIONS.map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    className={`count-option${count === option ? ' selected' : ''}`}
+                    onClick={() => setCount(option)}
+                    aria-pressed={count === option}
+                  >
+                    <strong>{option}</strong>
+                    <small>{option === 5 ? '~10–15 min' : option === 8 ? '~20 min' : '~30 min'}</small>
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="setup-group">
+              <span className="setup-label">Staff-loop blueprint</span>
+              <ol className="blueprint-list">
+                {STAFF_BLUEPRINT.map((slot) => (
+                  <li key={slot.label}>
+                    <strong>{slot.label}</strong>
+                    <span>{slot.description}</span>
+                  </li>
+                ))}
+              </ol>
+              <p className="muted small">
+                Draws one prompt per round where available, prefers prompts relevant to your role overlays,
+                and never repeats a prompt.
+              </p>
+            </div>
+          )}
 
           <div className="setup-availability">
             <span>
@@ -507,7 +775,9 @@ export function MockInterview() {
             onClick={() => begin()}
           >
             <Play size={17} aria-hidden="true" />
-            Start {Math.min(count, pool.length)}-question mock
+            {mode === 'staff-loop'
+              ? 'Start staff-loop simulation · 8 prompts'
+              : `Start ${Math.min(count, pool.length)}-question quick drill`}
           </button>
           <p className="panel-note">
             The timer is for pressure, not a hard cutoff. If you need to stop, use “End mock” and only answered
@@ -535,15 +805,15 @@ export function MockInterview() {
               <li>
                 <span>2</span>
                 <div>
-                  <strong>Reveal and grade.</strong>
-                  <p>Compare against the model answer. Mark Good only if your explanation was complete and accurate.</p>
+                  <strong>Reveal and self-check the rubric.</strong>
+                  <p>Compare against must-hit points and red flags. Mark Good only if your explanation was complete and accurate.</p>
                 </div>
               </li>
               <li>
                 <span>3</span>
                 <div>
                   <strong>Debrief the misses.</strong>
-                  <p>Re-read the weak concepts, then open them in Learn and Review to reschedule them.</p>
+                  <p>Re-read the weak concepts, then open them in Learn and Review to reschedule them. Staff-loop results feed the evidence gates.</p>
                 </div>
               </li>
             </ol>
@@ -583,7 +853,10 @@ export function MockInterview() {
                   return (
                     <div className="session-row" key={session.id}>
                       <div>
-                        <strong>{focusLabel(session.focus)} · {session.results.length} questions</strong>
+                        <strong>
+                          {session.mode === 'staff-loop' ? 'Staff loop' : 'Quick drill'} · {focusLabel(session.focus)} ·{' '}
+                          {session.results.length} questions
+                        </strong>
                         <span className="muted small">{formatRelative(session.finishedAt)} · {formatDuration(session.seconds)}</span>
                       </div>
                       <span className={`session-score${sessionScore >= 70 ? ' good' : ''}`}>{sessionScore}%</span>
@@ -615,8 +888,9 @@ export function MockInterview() {
               {store.settings.roles.length === 0 && <span className="muted small">No overlays selected.</span>}
             </div>
             <p className="panel-note">
-              Overlays shape how you should weight your debrief—embedded means spending extra debrief time on unsafe,
-              ABI, and cross-compilation prompts; game/HPC means allocators, layout, and concurrency.
+              Overlays weight prompt selection in quick drills and staff loops—embedded prioritizes unsafe, ABI,
+              and build/low-level prompts; systems prioritizes concurrency, APIs, FFI, and incidents; game/HPC
+              prioritizes performance, layout, allocators, and concurrency. The universal core stays included.
             </p>
           </section>
         </aside>

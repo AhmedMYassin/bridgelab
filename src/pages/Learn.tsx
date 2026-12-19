@@ -3,15 +3,16 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, BookOpen, Search, SlidersHorizontal, X } from 'lucide-react';
 import { cards, phases } from '../../content';
 import { useProgress } from '../context/ProgressContext';
-import { CARD_TYPE_LABEL, TRACK_META, pluralize } from '../lib/ui';
+import { CARD_TYPE_LABEL, LEVEL_LABEL, TRACK_META, cardCompetency, cardLevel, pluralize } from '../lib/ui';
 import { InlineMarkdown } from '../components/Markdown';
 import {
   DifficultyDots,
+  LevelBadge,
   MasteryMark,
   PageHeader,
   TrackBadge,
 } from '../components/ui';
-import type { CardType, Track } from '../types';
+import type { CardType, Level, Track } from '../types';
 
 type StatusFilter = 'all' | 'new' | 'learning' | 'confident' | 'due';
 
@@ -25,6 +26,7 @@ const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
 
 const TYPE_OPTIONS = Object.entries(CARD_TYPE_LABEL) as [CardType, string][];
 const TRACK_OPTIONS: Track[] = ['cpp', 'rust', 'shared'];
+const LEVEL_OPTIONS: Level[] = [1, 2, 3, 4];
 
 function plainText(markdown: string): string {
   return markdown
@@ -57,6 +59,9 @@ export function Learn() {
   const phaseParam = params.get('phase');
   const phase = phaseParam === null || phaseParam === 'all' ? 'all' : Number(phaseParam);
   const type = (params.get('type') as CardType | 'all' | null) ?? 'all';
+  const levelParam = params.get('level');
+  const level: Level | 'all' =
+    levelParam && ['1', '2', '3', '4'].includes(levelParam) ? (Number(levelParam) as Level) : 'all';
   const status = (params.get('status') as StatusFilter | null) ?? 'all';
   const query = params.get('q') ?? '';
 
@@ -75,22 +80,35 @@ export function Learn() {
       if (track !== 'all' && card.track !== track) return false;
       if (phase !== 'all' && card.phase !== phase) return false;
       if (type !== 'all' && card.type !== type) return false;
+      if (level !== 'all' && cardLevel(card) !== level) return false;
       if (status !== 'all' && statusOf(card.id, store, now) !== status) return false;
       if (needle) {
         const phaseName = phases.find((item) => item.id === card.phase)?.name ?? '';
-        const haystack = [card.title, card.question, card.answer, card.tags.join(' '), phaseName, TRACK_META[card.track].label]
+        const competency = cardCompetency(card);
+        const haystack = [
+          card.title,
+          card.question,
+          card.answer,
+          card.tags.join(' '),
+          phaseName,
+          TRACK_META[card.track].label,
+          LEVEL_LABEL[cardLevel(card)],
+          competency ?? '',
+          card.code?.content ?? '',
+        ]
           .join(' ')
           .toLowerCase();
         if (!haystack.includes(needle)) return false;
       }
       return true;
     });
-  }, [track, phase, type, status, query, store, now]);
+  }, [track, phase, type, level, status, query, store, now]);
 
   const activeFilters =
     (track !== 'all' ? 1 : 0) +
     (phase !== 'all' ? 1 : 0) +
     (type !== 'all' ? 1 : 0) +
+    (level !== 'all' ? 1 : 0) +
     (status !== 'all' ? 1 : 0) +
     (query.trim() ? 1 : 0);
 
@@ -103,7 +121,7 @@ export function Learn() {
       <PageHeader
         eyebrow="Concept bank"
         title="Learn the why behind the code"
-        description="Every card asks a conceptual question, contrasts it with C, and shows what to look for when reading or reviewing real C++ and Rust. Answer in your head before you reveal."
+        description="Every card asks a conceptual question, ties it back to C, and includes code to read when the mechanism is best seen in action. Commit to an answer before you reveal the model and rubric."
         actions={
           <Link to="/review" className="btn btn-secondary">
             <BookOpen size={16} aria-hidden="true" />
@@ -180,6 +198,21 @@ export function Learn() {
               </select>
             </label>
             <label className="select-wrap">
+              <span className="sr-only">Question level</span>
+              <select
+                value={level === 'all' ? 'all' : String(level)}
+                onChange={(event) => updateParam('level', event.target.value)}
+                aria-label="Filter by question level"
+              >
+                <option value="all">All levels</option>
+                {LEVEL_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    L{option} · {LEVEL_LABEL[option].replace(/^L\d /, '')}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="select-wrap">
               <span className="sr-only">Study status</span>
               <select
                 value={status}
@@ -244,6 +277,7 @@ export function Learn() {
                       <div className="concept-card-top">
                         <TrackBadge track={card.track} />
                         <span className="badge badge-type">{CARD_TYPE_LABEL[card.type]}</span>
+                        <LevelBadge level={cardLevel(card)} />
                         <span className="concept-card-spacer" />
                         <MasteryMark grade={progress?.lastGrade} reviewed={(progress?.reps ?? 0) >= 2} />
                       </div>

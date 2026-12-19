@@ -1,7 +1,16 @@
 import type { ReactNode } from 'react';
 import { Check } from 'lucide-react';
-import type { CardType, Grade, Track } from '../types';
-import { CARD_TYPE_LABEL, DIFFICULTY_LABEL, GRADE_META, GRADES, TRACK_META } from '../lib/ui';
+import type { CardType, Competency, Grade, Level, Scope, Track } from '../types';
+import {
+  CARD_TYPE_LABEL,
+  COMPETENCY_LABEL,
+  DIFFICULTY_LABEL,
+  GRADE_META,
+  GRADES,
+  LEVEL_DESCRIPTION,
+  LEVEL_LABEL,
+  TRACK_META,
+} from '../lib/ui';
 
 export function TrackBadge({ track, subtle = false }: { track: Track; subtle?: boolean }) {
   return (
@@ -33,6 +42,28 @@ export function DifficultyDots({ difficulty }: { difficulty: number }) {
           <i key={level} className={level <= difficulty ? 'dot on' : 'dot'} />
         ))}
       </span>
+    </span>
+  );
+}
+
+export function LevelBadge({ level }: { level: Level }) {
+  return (
+    <span className={`badge badge-level level-${level}`} title={LEVEL_DESCRIPTION[level]}>
+      {LEVEL_LABEL[level]}
+    </span>
+  );
+}
+
+export function CompetencyBadge({ competency }: { competency?: Competency }) {
+  if (!competency) return null;
+  return <span className="badge badge-competency">{COMPETENCY_LABEL[competency]}</span>;
+}
+
+export function ScopeBadge({ scope }: { scope?: Scope }) {
+  if (!scope) return null;
+  return (
+    <span className="badge badge-soft" title="Scope of the evidence this item asks for">
+      {scope} scope
     </span>
   );
 }

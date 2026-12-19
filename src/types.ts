@@ -6,9 +6,36 @@ export type CardType =
   | 'predict'
   | 'reading'
   | 'review'
-  | 'interview';
+  | 'interview'
+  | 'debug'
+  | 'design'
+  | 'incident'
+  | 'behavioral';
 
 export type LabKind = 'reading' | 'review' | 'build';
+
+export type Level = 1 | 2 | 3 | 4;
+
+export type Competency =
+  | 'language-semantics'
+  | 'ownership-lifetimes'
+  | 'abstraction-api'
+  | 'errors-safety'
+  | 'concurrency-async'
+  | 'performance-low-level'
+  | 'build-tooling-abi'
+  | 'debugging-testing'
+  | 'system-design'
+  | 'leadership-communication';
+
+export type Scope = 'snippet' | 'module' | 'service' | 'org';
+
+export type Artifact = 'answer' | 'code' | 'diff' | 'command' | 'design' | 'story' | 'trace';
+
+export interface Rubric {
+  mustHit: string[];
+  redFlags: string[];
+}
 
 export type Grade = 0 | 1 | 2 | 3;
 
@@ -47,6 +74,14 @@ export interface Card {
   tags: string[];
   difficulty: 1 | 2 | 3 | 4;
   minutes: number;
+  level?: Level;
+  competency?: Competency;
+  scope?: Scope;
+  artifact?: Artifact;
+  rubric?: Rubric;
+  staffSignal?: string[];
+  familyId?: string;
+  standard?: string;
 }
 
 export interface Lab {
@@ -64,6 +99,14 @@ export interface Lab {
   tags: string[];
   minutes: number;
   references?: Resource[];
+  level?: Level;
+  competency?: Competency;
+  scope?: Scope;
+  artifact?: Artifact;
+  rubric?: Rubric;
+  staffSignal?: string[];
+  familyId?: string;
+  standard?: string;
 }
 
 export interface RoleOverlay {
@@ -104,6 +147,10 @@ export interface LabProgress {
   lastGrade: Grade;
   lastAttemptAt: string;
   notes: string;
+  /** Spaced-review schedule for the lab (optional for older saved progress). */
+  due?: string;
+  interval?: number;
+  reps?: number;
 }
 
 export interface MockQuestionResult {
@@ -119,12 +166,14 @@ export interface MockSession {
   finishedAt: string;
   seconds: number;
   focus: 'mixed' | Track;
+  mode?: 'quick' | 'staff-loop';
   results: MockQuestionResult[];
 }
 
 export interface ProgressStore {
   version: 1;
   cards: Record<string, CardProgress>;
+  cardAnswers: Record<string, string>;
   labs: Record<string, LabProgress>;
   sessions: MockSession[];
   settings: Settings;

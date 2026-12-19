@@ -7,12 +7,51 @@
  * before the app is built.
  */
 import { cards, labs, phases, roles, allCodeLabs, allBuildLabs } from '../content';
-import type { Card, CardType, CodeSample, Lab, LabKind, Resource, Track } from '../src/types';
+import type {
+  Artifact,
+  Card,
+  CardType,
+  CodeSample,
+  Competency,
+  Lab,
+  LabKind,
+  Level,
+  Resource,
+  Scope,
+  Track,
+} from '../src/types';
 
 const TRACKS: Track[] = ['cpp', 'rust', 'shared'];
-const CARD_TYPES: CardType[] = ['concept', 'contrast', 'predict', 'reading', 'review', 'interview'];
+const CARD_TYPES: CardType[] = [
+  'concept',
+  'contrast',
+  'predict',
+  'reading',
+  'review',
+  'interview',
+  'debug',
+  'design',
+  'incident',
+  'behavioral',
+];
+const STAFF_CARD_TYPES: CardType[] = ['debug', 'design', 'incident', 'behavioral'];
 const LAB_KINDS: LabKind[] = ['reading', 'review', 'build'];
 const LANGUAGES: CodeSample['language'][] = ['cpp', 'rust', 'c', 'cmake', 'toml', 'bash', 'text'];
+const LEVELS: Level[] = [1, 2, 3, 4];
+const COMPETENCIES: Competency[] = [
+  'language-semantics',
+  'ownership-lifetimes',
+  'abstraction-api',
+  'errors-safety',
+  'concurrency-async',
+  'performance-low-level',
+  'build-tooling-abi',
+  'debugging-testing',
+  'system-design',
+  'leadership-communication',
+];
+const SCOPES: Scope[] = ['snippet', 'module', 'service', 'org'];
+const ARTIFACTS: Artifact[] = ['answer', 'code', 'diff', 'command', 'design', 'story', 'trace'];
 const ROLE_IDS = ['broad', 'systems', 'embedded', 'gamedev'];
 
 const errors: string[] = [];
@@ -89,6 +128,68 @@ function checkMarkdownFences(scope: string, field: string, markdown: string): vo
   }
 }
 
+function checkRubric(
+  scope: string,
+  rubric: { mustHit: string[]; redFlags: string[] } | undefined,
+): void {
+  if (rubric === undefined) return;
+  checkStringArray(scope, 'rubric.mustHit', rubric.mustHit, 2);
+  checkStringArray(scope, 'rubric.redFlags', rubric.redFlags, 1);
+}
+
+interface ItemMeta {
+  level?: Level;
+  competency?: Competency;
+  scope?: Scope;
+  artifact?: Artifact;
+  rubric?: { mustHit: string[]; redFlags: string[] };
+  staffSignal?: string[];
+  standard?: string;
+  familyId?: string;
+}
+
+function checkItemMeta(scope: string, item: ItemMeta, requireAll: boolean): void {
+  if (item.level !== undefined && !LEVELS.includes(item.level)) {
+    fail(scope, `invalid level ${String(item.level)}; expected 1–4`);
+  }
+  if (item.competency !== undefined && !COMPETENCIES.includes(item.competency)) {
+    fail(scope, `invalid competency "${String(item.competency)}"`);
+  }
+  if (item.scope !== undefined && !SCOPES.includes(item.scope)) {
+    fail(scope, `invalid scope "${String(item.scope)}"`);
+  }
+  if (item.artifact !== undefined && !ARTIFACTS.includes(item.artifact)) {
+    fail(scope, `invalid artifact "${String(item.artifact)}"`);
+  }
+  if (item.standard !== undefined && !isNonEmptyString(item.standard)) {
+    fail(scope, 'standard is present but empty');
+  }
+  if (item.familyId !== undefined && !isNonEmptyString(item.familyId)) {
+    fail(scope, 'familyId is present but empty');
+  }
+  if (item.staffSignal !== undefined) checkStringArray(scope, 'staffSignal', item.staffSignal);
+  checkRubric(scope, item.rubric);
+
+  if (requireAll) {
+    if (item.level === undefined) fail(scope, 'staff-type item must define level');
+    if (item.competency === undefined) fail(scope, 'staff-type item must define competency');
+    if (item.scope === undefined) fail(scope, 'staff-type item must define scope');
+    if (item.artifact === undefined) fail(scope, 'staff-type item must define artifact');
+    if (item.rubric === undefined) fail(scope, 'staff-type item must define rubric');
+    if (!item.staffSignal || item.staffSignal.length === 0) {
+      fail(scope, 'staff-type item must define staffSignal');
+    }
+    if (item.standard === undefined) fail(scope, 'staff-type item must define standard');
+  }
+  if (item.level !== undefined && item.level >= 3) {
+    if (item.rubric === undefined) fail(scope, 'L3/L4 item must define a rubric');
+    if (!item.staffSignal || item.staffSignal.length === 0) {
+      fail(scope, 'L3/L4 item must define staffSignal');
+    }
+    if (item.standard === undefined) fail(scope, 'L3/L4 item must define standard');
+  }
+}
+
 /* -------------------------------------------------------------------------- */
 /* Phases and roles                                                           */
 /* -------------------------------------------------------------------------- */
@@ -125,6 +226,10 @@ const cardIds = new Set<string>();
 const cardsByPhase = new Map<number, number>();
 const cardsByTrack = new Map<Track, number>();
 const cardsByType = new Map<CardType, number>();
+const cardsByLevel = new Map<Level, number>();
+const cardsByCompetency = new Map<Competency, number>();
+let explicitCardMeta = 0;
+let explicitCardRubrics = 0;
 
 cards.forEach((card: Card, index: number) => {
   const scope = card.id ? `card ${card.id}` : `card[${index}]`;
@@ -173,6 +278,32 @@ cards.forEach((card: Card, index: number) => {
   if (![1, 2, 3, 4].includes(card.difficulty)) fail(scope, `difficulty ${String(card.difficulty)} must be 1–4`);
   if (!Number.isFinite(card.minutes) || card.minutes <= 0) fail(scope, 'minutes must be a positive number');
   else if (card.minutes > 60) warn(scope, `minutes (${card.minutes}) looks high for a concept card`);
+
+  const isStaffType = STAFF_CARD_TYPES.includes(card.type);
+  checkItemMeta(scope, card, isStaffType);
+  if (
+    card.level !== undefined &&
+    card.competency !== undefined &&
+    card.scope !== undefined &&
+    card.artifact !== undefined &&
+    card.rubric !== undefined
+  ) {
+    explicitCardMeta += 1;
+  }
+  if (card.rubric !== undefined) explicitCardRubrics += 1;
+
+  // Inferred level is used only for coverage summaries of the legacy seed.
+  const inferredLevel: Level =
+    card.level ??
+    (card.type === 'interview' || card.type === 'design' || card.type === 'incident' || card.type === 'behavioral'
+      ? 4
+      : card.type === 'review' || card.type === 'reading' || card.type === 'predict' || card.type === 'debug'
+        ? 3
+        : (card.difficulty as Level));
+  cardsByLevel.set(inferredLevel, (cardsByLevel.get(inferredLevel) ?? 0) + 1);
+  if (card.competency !== undefined) {
+    cardsByCompetency.set(card.competency, (cardsByCompetency.get(card.competency) ?? 0) + 1);
+  }
 });
 
 if (cardIds.size !== cards.length) fail('cards', 'card IDs are not globally unique');
@@ -188,6 +319,7 @@ const labIds = new Set<string>();
 const labsByPhase = new Map<number, number>();
 const labsByTrack = new Map<Track, number>();
 const labsByKind = new Map<LabKind, number>();
+const labsByLevel = new Map<Level, number>();
 
 function validateLab(lab: Lab, index: number, expectedKinds?: LabKind[]): void {
   const scope = lab.id ? `lab ${lab.id}` : `lab[${index}]`;
@@ -242,6 +374,10 @@ function validateLab(lab: Lab, index: number, expectedKinds?: LabKind[]): void {
   if ((lab.kind === 'reading' || lab.kind === 'review') && !lab.code) {
     fail(scope, 'code-reading lab must include a code sample');
   }
+
+  checkItemMeta(scope, { ...lab, rubric: lab.rubric }, false);
+  const inferredLevel: Level = lab.level ?? (lab.kind === 'build' ? 2 : 3);
+  labsByLevel.set(inferredLevel, (labsByLevel.get(inferredLevel) ?? 0) + 1);
 }
 
 allCodeLabs.forEach((lab, index) => validateLab(lab, index, ['reading', 'review']));
@@ -255,6 +391,9 @@ for (const phase of phases) {
   const labCount = labsByPhase.get(phase.id) ?? 0;
   if (cardCount === 0) fail(`phase ${phase.id} "${phase.name}"`, 'has no concept cards');
   if (labCount === 0) warn(`phase ${phase.id} "${phase.name}"`, 'has no labs');
+  else if (labCount < 2) {
+    warn(`phase ${phase.id} "${phase.name}"`, `has only ${labCount} lab; staff-ready target is 2+`);
+  }
 }
 
 for (const track of TRACKS) {
@@ -264,6 +403,49 @@ for (const track of TRACKS) {
 
 for (const type of CARD_TYPES) {
   if ((cardsByType.get(type) ?? 0) === 0) warn('cards', `no cards use type "${type}"`);
+}
+
+// L3/L4 coverage by phase × language track, using explicit or inferred level.
+for (const phase of phases) {
+  for (const track of ['cpp', 'rust'] as const) {
+    const hasSenior = [...cards, ...labs].some((item) => {
+      const itemLevel =
+        'level' in item && item.level !== undefined
+          ? item.level
+          : 'type' in item
+            ? (item.type === 'interview' ||
+                item.type === 'design' ||
+                item.type === 'incident' ||
+                item.type === 'behavioral'
+                ? 4
+                : item.type === 'review' || item.type === 'reading' || item.type === 'predict' || item.type === 'debug'
+                  ? 3
+                  : (item.difficulty as Level))
+            : item.kind === 'build'
+              ? 2
+              : 3;
+      return item.phase === phase.id && item.track === track && itemLevel >= 3;
+    });
+    if (!hasSenior) {
+      warn(`phase ${phase.id} "${phase.name}"`, `no L3/L4 item for ${track}; staff-ready target is 2+ per language`);
+    }
+  }
+}
+
+if (explicitCardMeta < cards.length) {
+  warn(
+    'cards',
+    `${cards.length - explicitCardMeta} legacy card(s) rely on inferred level/competency metadata; add explicit level, competency, scope, artifact, and rubric during the next content pass`,
+  );
+}
+
+const targetCards = 600;
+const targetLabs = 55;
+if (cards.length < targetCards) {
+  warn('cards', `pilot bank has ${cards.length}/${targetCards} cards toward the staff-ready target`);
+}
+if (labs.length < targetLabs) {
+  warn('labs', `pilot bank has ${labs.length}/${targetLabs} labs toward the staff-ready target`);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -276,12 +458,22 @@ const summary = {
   labs: labs.length,
   codeLabs: allCodeLabs.length,
   buildLabs: allBuildLabs.length,
+  metadata: {
+    explicitCards: explicitCardMeta,
+    legacyInferredCards: cards.length - explicitCardMeta,
+    cardsWithRubric: explicitCardRubrics,
+  },
   cardsByPhase: Object.fromEntries([...cardsByPhase.entries()].sort((a, b) => a[0] - b[0])),
   cardsByTrack: Object.fromEntries(TRACKS.map((track) => [track, cardsByTrack.get(track) ?? 0])),
   cardsByType: Object.fromEntries(CARD_TYPES.map((type) => [type, cardsByType.get(type) ?? 0])),
+  cardsByLevel: Object.fromEntries(LEVELS.map((level) => [level, cardsByLevel.get(level) ?? 0])),
+  cardsByExplicitCompetency: Object.fromEntries(
+    COMPETENCIES.map((competency) => [competency, cardsByCompetency.get(competency) ?? 0]),
+  ),
   labsByPhase: Object.fromEntries([...labsByPhase.entries()].sort((a, b) => a[0] - b[0])),
   labsByTrack: Object.fromEntries(TRACKS.map((track) => [track, labsByTrack.get(track) ?? 0])),
   labsByKind: Object.fromEntries(LAB_KINDS.map((kind) => [kind, labsByKind.get(kind) ?? 0])),
+  labsByLevel: Object.fromEntries(LEVELS.map((level) => [level, labsByLevel.get(level) ?? 0])),
 };
 
 console.log('BridgeLab content summary');

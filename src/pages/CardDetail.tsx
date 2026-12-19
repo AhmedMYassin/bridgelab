@@ -12,13 +12,18 @@ import {
 import { cards, phases } from '../../content';
 import { useProgress } from '../context/ProgressContext';
 import { formatDue, formatRelative, scheduleCard } from '../lib/progress';
+import { cardCompetency, cardLevel } from '../lib/ui';
 import type { Grade } from '../types';
 import { CardAnswer, CardPrompt } from '../components/CardContent';
+import { AnswerCapture } from '../components/AnswerCapture';
 import { InlineMarkdown } from '../components/Markdown';
 import {
+  CompetencyBadge,
   DifficultyDots,
   EmptyState,
+  LevelBadge,
   PhasePill,
+  ScopeBadge,
   SelfGrade,
   TrackBadge,
   TypeBadge,
@@ -31,8 +36,9 @@ interface GradeResult {
 
 export function CardDetail() {
   const { cardId } = useParams<{ cardId: string }>();
-  const { store, grade } = useProgress();
+  const { store, grade, setCardAnswer } = useProgress();
   const [revealed, setRevealed] = useState(false);
+  const [answer, setAnswer] = useState('');
   const [result, setResult] = useState<GradeResult | null>(null);
 
   const card = cards.find((item) => item.id === cardId);
@@ -42,6 +48,10 @@ export function CardDetail() {
   useEffect(() => {
     setRevealed(false);
     setResult(null);
+    setAnswer(cardId ? (store.cardAnswers[cardId] ?? '') : '');
+    // Load the saved draft only when the card changes; saving on blur/reveal
+    // must not overwrite what the learner is currently typing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cardId]);
 
   const nextCard = useMemo(() => {
@@ -55,8 +65,18 @@ export function CardDetail() {
     );
   }, [card, store.cards]);
 
+  const saveAnswer = () => {
+    if (card && answer.trim()) setCardAnswer(card.id, answer);
+  };
+
+  const reveal = () => {
+    saveAnswer();
+    setRevealed(true);
+  };
+
   const handleGrade = (value: Grade) => {
     if (!card) return;
+    saveAnswer();
     const preview = scheduleCard(progress, card.id, value);
     grade(card.id, value);
     setResult({ grade: value, due: preview.due });
@@ -74,7 +94,7 @@ export function CardDetail() {
       }
       if (!revealed && (event.key === ' ' || event.key === 'Enter')) {
         event.preventDefault();
-        setRevealed(true);
+        reveal();
       } else if (revealed && ['0', '1', '2', '3'].includes(event.key)) {
         event.preventDefault();
         handleGrade(Number(event.key) as Grade);
@@ -118,6 +138,9 @@ export function CardDetail() {
             <TrackBadge track={card.track} />
             <PhasePill phase={card.phase} name={phase?.name} />
             <TypeBadge type={card.type} />
+            <LevelBadge level={cardLevel(card)} />
+            <CompetencyBadge competency={cardCompetency(card)} />
+            <ScopeBadge scope={card.scope} />
             <DifficultyDots difficulty={card.difficulty} />
             <span className="meta-time">
               <Clock3 size={13} aria-hidden="true" /> {card.minutes} min
@@ -144,16 +167,32 @@ export function CardDetail() {
           <CardPrompt card={card} showTitle={false} />
 
           {!revealed ? (
-            <div className="reveal-panel">
-              <p>Say or write the answer before revealing. Include the C contrast and one failure mode.</p>
-              <button type="button" className="btn btn-primary btn-large" onClick={() => setRevealed(true)}>
-                <Eye size={17} aria-hidden="true" />
-                Reveal model answer
-                <kbd>Space</kbd>
-              </button>
-            </div>
+            <>
+              <AnswerCapture
+                id={`card-answer-${card.id}`}
+                value={answer}
+                onChange={setAnswer}
+                onBlur={saveAnswer}
+                label="Commit to your answer first"
+                hint="Say it aloud or write the key points. Saved locally as a draft."
+              />
+              <div className="reveal-panel">
+                <p>Reveal only after committing. A strong answer names the rule, explains why it exists, and gives a concrete failure mode or trade-off.</p>
+                <button type="button" className="btn btn-primary btn-large" onClick={reveal}>
+                  <Eye size={17} aria-hidden="true" />
+                  Reveal model answer
+                  <kbd>Space</kbd>
+                </button>
+              </div>
+            </>
           ) : (
             <>
+              {answer.trim() && (
+                <section className="your-answer">
+                  <div className="section-label">Your committed answer</div>
+                  <p>{answer}</p>
+                </section>
+              )}
               <CardAnswer card={card} />
               <SelfGrade onGrade={handleGrade} selected={result?.grade} />
 

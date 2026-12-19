@@ -25,6 +25,7 @@ export function createEmptyStore(): ProgressStore {
   return {
     version: EXPORT_VERSION,
     cards: {},
+    cardAnswers: {},
     labs: {},
     sessions: [],
     settings: { ...defaultSettings, roles: [...defaultSettings.roles] },
@@ -99,6 +100,15 @@ export function sanitizeStore(raw: unknown): ProgressStore {
     }
   }
 
+  const cardAnswers: Record<string, string> = {};
+  if (isRecord(raw.cardAnswers)) {
+    for (const [cardId, value] of Object.entries(raw.cardAnswers)) {
+      if (typeof value === 'string' && value.length <= 20_000) {
+        cardAnswers[cardId] = value;
+      }
+    }
+  }
+
   const labs: Record<string, LabProgress> = {};
   if (isRecord(raw.labs)) {
     for (const [id, value] of Object.entries(raw.labs)) {
@@ -109,6 +119,9 @@ export function sanitizeStore(raw: unknown): ProgressStore {
           lastGrade: Math.max(0, Math.min(3, Number(value.lastGrade) || 0)) as Grade,
           lastAttemptAt: value.lastAttemptAt,
           notes: typeof value.notes === 'string' ? value.notes : '',
+          ...(typeof value.due === 'string' ? { due: value.due } : {}),
+          ...(typeof value.interval === 'number' ? { interval: value.interval } : {}),
+          ...(typeof value.reps === 'number' ? { reps: value.reps } : {}),
         };
       }
     }
@@ -136,6 +149,7 @@ export function sanitizeStore(raw: unknown): ProgressStore {
             value.focus === 'mixed'
               ? value.focus
               : 'mixed',
+          ...(value.mode === 'quick' || value.mode === 'staff-loop' ? { mode: value.mode } : {}),
           results: value.results
             .filter(
               (result): result is Record<string, unknown> =>
@@ -176,9 +190,22 @@ export function sanitizeStore(raw: unknown): ProgressStore {
   return {
     version: EXPORT_VERSION,
     cards,
+    cardAnswers,
     labs,
     sessions,
     settings,
+  };
+}
+
+export function saveCardAnswer(store: ProgressStore, cardId: string, answer: string): ProgressStore {
+  const trimmed = answer.slice(0, 20_000);
+  if ((store.cardAnswers[cardId] ?? '') === trimmed) return store;
+  return {
+    ...store,
+    cardAnswers: {
+      ...store.cardAnswers,
+      [cardId]: trimmed,
+    },
   };
 }
 
@@ -258,6 +285,49 @@ export function scheduleCard(
   };
 }
 
+/**
+ * Labs use the same idea as cards, but the first successful attempt returns
+ * after one day and later successes stretch the interval. Failed attempts
+ * come back quickly. A variant is encouraged on the next pass.
+ */
+export function scheduleLab(
+  previous: LabProgress | undefined,
+  labId: string,
+  grade: Grade,
+  notes: string,
+  now: Date = new Date(),
+): LabProgress {
+  const isNew = !previous || previous.attempts === 0;
+  const previousInterval = previous?.interval ?? 0;
+  const previousReps = previous?.reps ?? 0;
+  let interval: number;
+  let reps: number;
+  if (grade === 0) {
+    interval = 10 / (24 * 60);
+    reps = 0;
+  } else if (grade === 1) {
+    interval = isNew ? 0.5 : Math.max(0.5, previousInterval * 1.1);
+    reps = previousReps + 1;
+  } else if (grade === 2) {
+    interval = isNew ? 1 : previousInterval < 1 ? 1 : previousReps <= 1 ? 3 : previousInterval * 2;
+    reps = previousReps + 1;
+  } else {
+    interval = isNew ? 2 : previousInterval < 1 ? 2 : previousInterval * 2.6;
+    reps = previousReps + 1;
+  }
+  interval = Math.min(365, Math.round(interval * 1000) / 1000);
+  return {
+    labId,
+    attempts: (previous?.attempts ?? 0) + 1,
+    lastGrade: grade,
+    lastAttemptAt: now.toISOString(),
+    notes,
+    due: new Date(now.getTime() + interval * DAY_MS).toISOString(),
+    interval,
+    reps,
+  };
+}
+
 export function gradeLab(
   store: ProgressStore,
   labId: string,
@@ -265,20 +335,30 @@ export function gradeLab(
   notes: string,
   now: Date = new Date(),
 ): ProgressStore {
-  const previous = store.labs[labId];
   return {
     ...store,
     labs: {
       ...store.labs,
-      [labId]: {
-        labId,
-        attempts: (previous?.attempts ?? 0) + 1,
-        lastGrade: grade,
-        lastAttemptAt: now.toISOString(),
-        notes,
-      },
+      [labId]: scheduleLab(store.labs[labId], labId, grade, notes, now),
     },
   };
+}
+
+export function buildLabReviewQueue<T extends { id: string }>(
+  labs: T[],
+  store: ProgressStore,
+  now: Date = new Date(),
+): { lab: T; progress: LabProgress }[] {
+  return labs
+    .map((lab) => ({ lab, progress: store.labs[lab.id] }))
+    .filter(
+      (entry): entry is { lab: T; progress: LabProgress } =>
+        !!entry.progress &&
+        entry.progress.attempts > 0 &&
+        !!entry.progress.due &&
+        new Date(entry.progress.due).getTime() <= now.getTime(),
+    )
+    .sort((a, b) => new Date(a.progress.due!).getTime() - new Date(b.progress.due!).getTime());
 }
 
 export function saveLabNotes(store: ProgressStore, labId: string, notes: string): ProgressStore {
