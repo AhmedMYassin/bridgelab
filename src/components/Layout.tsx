@@ -1,0 +1,172 @@
+import { useEffect, useMemo, useState } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import {
+  BookOpen,
+  Code2,
+  FileCode2,
+  Hammer,
+  LayoutDashboard,
+  Menu,
+  Mic,
+  Moon,
+  RefreshCw,
+  Settings as SettingsIcon,
+  Sun,
+  Waypoints,
+  X,
+} from 'lucide-react';
+import { cards } from '../../content';
+import { useProgress } from '../context/ProgressContext';
+import { buildReviewQueue } from '../lib/progress';
+import { ProgressBar } from './ui';
+
+const NAV_ITEMS = [
+  { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/learn', label: 'Learn', icon: BookOpen },
+  { to: '/review', label: 'Review', icon: RefreshCw },
+  { to: '/labs/code', label: 'Code Lab', icon: FileCode2 },
+  { to: '/labs/build', label: 'Build Lab', icon: Hammer },
+  { to: '/mock', label: 'Mock Interview', icon: Mic },
+];
+
+function Brand() {
+  return (
+    <div className="brand">
+      <span className="brand-mark" aria-hidden="true">
+        <Waypoints size={22} strokeWidth={2.2} />
+      </span>
+      <span className="brand-text">
+        <strong>BridgeLab</strong>
+        <small>C → C++ / Rust</small>
+      </span>
+    </div>
+  );
+}
+
+export function Layout() {
+  const [navOpen, setNavOpen] = useState(false);
+  const location = useLocation();
+  const { store, updateSettings } = useProgress();
+
+  const queue = useMemo(() => buildReviewQueue(cards, store), [store]);
+  const introduced = Object.keys(store.cards).length;
+  const dueCount = queue.totalDue;
+  const theme = store.settings.theme;
+  const isLight =
+    theme === 'light' ||
+    (theme === 'system' &&
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-color-scheme: light)').matches);
+
+  useEffect(() => {
+    setNavOpen(false);
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    document.body.classList.toggle('nav-open', navOpen);
+    return () => document.body.classList.remove('nav-open');
+  }, [navOpen]);
+
+  const toggleTheme = () => {
+    updateSettings({ theme: isLight ? 'dark' : 'light' });
+  };
+
+  return (
+    <div className="app-shell">
+      <aside className={`sidebar${navOpen ? ' open' : ''}`} aria-label="Main navigation">
+        <div className="sidebar-top">
+          <Brand />
+          <button
+            type="button"
+            className="icon-btn mobile-close"
+            onClick={() => setNavOpen(false)}
+            aria-label="Close navigation"
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        <nav className="nav-list">
+          <p className="nav-section-label">Study</p>
+          {NAV_ITEMS.slice(0, 3).map(({ to, label, icon: Icon, end }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+            >
+              <Icon size={18} aria-hidden="true" />
+              <span>{label}</span>
+              {to === '/review' && dueCount > 0 && <span className="nav-badge">{dueCount}</span>}
+            </NavLink>
+          ))}
+          <p className="nav-section-label">Practice</p>
+          {NAV_ITEMS.slice(3).map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+            >
+              <Icon size={18} aria-hidden="true" />
+              <span>{label}</span>
+            </NavLink>
+          ))}
+          <p className="nav-section-label">Workspace</p>
+          <NavLink
+            to="/settings"
+            className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+          >
+            <SettingsIcon size={18} aria-hidden="true" />
+            <span>Settings</span>
+          </NavLink>
+        </nav>
+
+        <div className="sidebar-footer">
+          <div className="sidebar-progress">
+            <div className="sidebar-progress-row">
+              <span>
+                <Code2 size={14} aria-hidden="true" /> Concept bank
+              </span>
+              <span>{introduced}/{cards.length}</span>
+            </div>
+            <ProgressBar value={(introduced / cards.length) * 100} height={5} />
+          </div>
+          <button type="button" className="theme-toggle" onClick={toggleTheme}>
+            {isLight ? <Moon size={15} aria-hidden="true" /> : <Sun size={15} aria-hidden="true" />}
+            <span>{isLight ? 'Dark mode' : 'Light mode'}</span>
+            <kbd>{theme}</kbd>
+          </button>
+          <p className="sidebar-note">Local-first. Your progress stays in this browser.</p>
+        </div>
+      </aside>
+
+      {navOpen && (
+        <button
+          type="button"
+          className="nav-backdrop"
+          aria-label="Close navigation"
+          onClick={() => setNavOpen(false)}
+        />
+      )}
+
+      <div className="main-column">
+        <header className="mobile-topbar">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => setNavOpen(true)}
+            aria-label="Open navigation"
+          >
+            <Menu size={21} />
+          </button>
+          <Brand />
+          <span className="topbar-spacer" />
+        </header>
+        <main className="page">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}
