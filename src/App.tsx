@@ -9,6 +9,7 @@ import { Review } from './pages/Review';
 import { LabDetailPage, LabListPage } from './pages/Labs';
 import { MockInterview } from './pages/Mock';
 import { SettingsPage } from './pages/Settings';
+import { Playbook } from './pages/Playbook';
 import { EmptyState } from './components/ui';
 
 function NotFound() {
@@ -36,6 +37,7 @@ export default function App() {
             <Route index element={<Dashboard />} />
             <Route path="learn" element={<Learn />} />
             <Route path="learn/:cardId" element={<CardDetail />} />
+            <Route path="playbook" element={<Playbook />} />
             <Route path="review" element={<Review />} />
             <Route path="labs/code" element={<LabListPage kind="code" />} />
             <Route path="labs/code/:labId" element={<LabDetailPage kind="code" />} />

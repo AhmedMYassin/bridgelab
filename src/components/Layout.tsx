@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   BookOpen,
   Code2,
+  Compass,
   FileCode2,
   Hammer,
   LayoutDashboard,
@@ -23,6 +24,7 @@ import { ProgressBar } from './ui';
 const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/learn', label: 'Learn', icon: BookOpen },
+  { to: '/playbook', label: 'Playbook', icon: Compass },
   { to: '/review', label: 'Review', icon: RefreshCw },
   { to: '/labs/code', label: 'Code Lab', icon: FileCode2 },
   { to: '/labs/build', label: 'Build Lab', icon: Hammer },
@@ -89,7 +91,7 @@ export function Layout() {
 
         <nav className="nav-list">
           <p className="nav-section-label">Study</p>
-          {NAV_ITEMS.slice(0, 3).map(({ to, label, icon: Icon, end }) => (
+          {NAV_ITEMS.slice(0, 4).map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
@@ -102,7 +104,7 @@ export function Layout() {
             </NavLink>
           ))}
           <p className="nav-section-label">Practice</p>
-          {NAV_ITEMS.slice(3).map(({ to, label, icon: Icon }) => (
+          {NAV_ITEMS.slice(4).map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}

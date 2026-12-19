@@ -320,6 +320,8 @@ const labsByPhase = new Map<number, number>();
 const labsByTrack = new Map<Track, number>();
 const labsByKind = new Map<LabKind, number>();
 const labsByLevel = new Map<Level, number>();
+let explicitLabMeta = 0;
+let explicitLabRubrics = 0;
 
 function validateLab(lab: Lab, index: number, expectedKinds?: LabKind[]): void {
   const scope = lab.id ? `lab ${lab.id}` : `lab[${index}]`;
@@ -376,6 +378,16 @@ function validateLab(lab: Lab, index: number, expectedKinds?: LabKind[]): void {
   }
 
   checkItemMeta(scope, { ...lab, rubric: lab.rubric }, false);
+  if (
+    lab.level !== undefined &&
+    lab.competency !== undefined &&
+    lab.scope !== undefined &&
+    lab.artifact !== undefined &&
+    lab.rubric !== undefined
+  ) {
+    explicitLabMeta += 1;
+  }
+  if (lab.rubric !== undefined) explicitLabRubrics += 1;
   const inferredLevel: Level = lab.level ?? (lab.kind === 'build' ? 2 : 3);
   labsByLevel.set(inferredLevel, (labsByLevel.get(inferredLevel) ?? 0) + 1);
 }
@@ -438,6 +450,12 @@ if (explicitCardMeta < cards.length) {
     `${cards.length - explicitCardMeta} legacy card(s) rely on inferred level/competency metadata; add explicit level, competency, scope, artifact, and rubric during the next content pass`,
   );
 }
+if (explicitLabMeta < labs.length) {
+  warn(
+    'labs',
+    `${labs.length - explicitLabMeta} lab(s) rely on inferred level/competency metadata; add explicit level, competency, scope, artifact, and rubric`,
+  );
+}
 
 const targetCards = 600;
 const targetLabs = 55;
@@ -462,6 +480,8 @@ const summary = {
     explicitCards: explicitCardMeta,
     legacyInferredCards: cards.length - explicitCardMeta,
     cardsWithRubric: explicitCardRubrics,
+    explicitLabs: explicitLabMeta,
+    labsWithRubric: explicitLabRubrics,
   },
   cardsByPhase: Object.fromEntries([...cardsByPhase.entries()].sort((a, b) => a[0] - b[0])),
   cardsByTrack: Object.fromEntries(TRACKS.map((track) => [track, cardsByTrack.get(track) ?? 0])),

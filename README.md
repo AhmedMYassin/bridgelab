@@ -33,28 +33,28 @@ The app uses `HashRouter`, so the production build works on any static host with
 
 The curriculum covers
 
-Nine phases, **87 cards**, and **16 labs**. Earlier seed cards are concept-first; newer staff-track cards add code reading, prediction, design, incident, and behavioral work. Every card ties back to a C mental model, and the emphasis is on **understanding the concept and reading any code snippet**, not memorizing syntax.
+Nine phases, **99 cards**, and **21 labs**, plus a dedicated **Code-reading Playbook**. Earlier seed cards are concept-first; newer staff-track cards add code reading, diagnostics (`debug`), prediction, design, incident, and behavioral work. Every card ties back to a C mental model, and the emphasis is on **understanding the concept and reading any code snippet**, not memorizing syntax.
 
 | Phase | Name | Weeks | Cards | Labs |
 | --- | --- | --- | ---: | ---: |
-| 0 | Orientation | 1–2 | 7 | 1 |
-| 1 | Program model | 3–4 | 9 | 1 |
-| 2 | Values & lifetimes | 4–5 | 12 | 2 |
-| 3 | Abstraction & errors | 4–5 | 13 | 3 |
-| 4 | Generics & compile time | 4–5 | 9 | 1 |
-| 5 | Low-level & performance | 3–4 | 9 | 1 |
-| 6 | Concurrency & async | 4–5 | 9 | 2 |
-| 7 | Build, packages & FFI | 3–4 | 9 | 3 |
-| 8 | Reading & interviews | 6–8 | 10 | 2 |
-| **Total** | | | **87** | **16** |
+| 0 | Orientation | 1–2 | 9 | 3 |
+| 1 | Program model | 3–4 | 9 | 2 |
+| 2 | Values & lifetimes | 4–5 | 14 | 2 |
+| 3 | Abstraction & errors | 4–5 | 14 | 3 |
+| 4 | Generics & compile time | 4–5 | 9 | 2 |
+| 5 | Low-level & performance | 3–4 | 11 | 2 |
+| 6 | Concurrency & async | 4–5 | 11 | 2 |
+| 7 | Build, packages & FFI | 3–4 | 10 | 3 |
+| 8 | Reading & interviews | 6–8 | 12 | 2 |
+| **Total** | | | **99** | **21** |
 
 Current breakdown:
 
-- **Cards by track:** 28 C++, 27 Rust, 32 shared.
-- **Card types:** 38 concept, 7 contrast, 5 predict, 12 code reading, 12 review, 3 interview, 8 design, 1 incident, 1 behavioral. (`debug` is supported and currently absorbed into review/design cards and labs.)
-- **Levels (inferred for 55 legacy cards, explicit for 32 staff cards):** L1 3, L2 16, L3 46, L4 22.
-- **Labs:** 11 Code Labs (5 reading, 6 review) + 5 Build Labs; by track 8 C++, 5 Rust, 3 shared.
-- **Explicit metadata:** 32 new cards carry `level`, `competency`, `scope`, `artifact`, `rubric`, `staffSignal`, `familyId`, and `standard`; the 55 legacy cards still use inferred levels/competencies.
+- **Cards by track:** 34 C++, 31 Rust, 34 shared.
+- **Card types:** 38 concept, 7 contrast, 5 predict, 12 code reading, 12 review, 3 interview, 12 debug, 8 design, 1 incident, 1 behavioral.
+- **Levels (explicit on every card):** L1 3, L2 18, L3 52, L4 26.
+- **Labs:** 16 Code Labs (9 reading, 7 review) + 5 Build Labs; by track 10 C++, 8 Rust, 3 shared. Every phase has at least 2 labs.
+- **Explicit metadata:** all 99 cards and 21 labs expose `level`, `competency`, `scope`, `artifact`, `rubric`, and `staffSignal`; the 55 legacy cards and 11 legacy labs are backfilled in `content/legacy-meta.ts`.
 - **Role overlays:** `broad`, `systems` (backend/systems), `embedded` (embedded/low-level), `gamedev` (game/graphics/HPC). Overlays now weight mock selection and role-depth evidence.
 
 A staff-ready card contains a conceptual question, an optional code snippet, a model answer, a C contrast, a rubric split into **must-hit points** and **red flags**, a review checklist, follow-up questions, version/standard metadata when relevant, and references. Labs add a realistic code or build snippet, a scenario, optional hints, a model analysis, a rubric, and a review checklist.
@@ -74,7 +74,7 @@ Target pacing in the app is independent of real time: the copy is tuned for a 6�
 - **Evidence gates** replacing the old single readiness number: concept knowledge, code reading & review, build/debug, L3/L4 scope, role overlay depth, and staff-loop simulations. A gate with zero attempts reads **Evidence missing**, not failed or 0% weak.
 - Competency coverage showing "No evidence yet" separately from weak coverage, scored only over touched concepts.
 - 14-day activity chart and study rhythm summary.
-- Quick links to Code Lab, Build Lab, Mock Interview, and current role overlays with weighted-prompt counts.
+- Quick links to Code Lab, Build Lab, Mock Interview, the reading Playbook, and current role overlays with weighted-prompt counts.
 
 The gates are an explicit local study signal, not a hiring prediction.
 
@@ -88,6 +88,13 @@ The gates are an explicit local study signal, not a hiring prediction.
 - Level, competency, scope, type, and standard badges make the depth of each question visible.
 - Follow-up questions and references encourage deeper reading.
 
+### Playbook (`/playbook`)
+
+- A reusable **six-question reading pass** for unfamiliar snippets: contract, ownership/lifetime, copy/move/borrow/alias, failure paths, build/runtime context, and verification.
+- C++ and Rust lenses plus a shared build/ABI lens, with worked snippets and explicit callouts for release-only, CI-only, and FFI bugs.
+- A self-check list for what “understanding a snippet” means, plus direct links into reading cards, debug cards, predict cards, Code Lab, Build Lab, and Mock loops.
+- Frames the goal explicitly: concepts first, syntax second, and the ability to read any C++ or Rust code snippet, diagnostic, or build failure.
+
 ### Review (`/review`)
 
 - Builds a session queue: due reviews sorted by due time, then new cards up to the remaining daily allowance.
@@ -99,7 +106,7 @@ The gates are an explicit local study signal, not a hiring prediction.
 
 ### Code Lab (`/labs/code`, `/labs/code/:labId`)
 
-11 review-oriented scenarios including dangling views, `RefCell` borrow panics, slicing and dispatch, exception-safety invariants, `Rc`/`Weak` cycles, data races, holding a `MutexGuard` across `.await`, ABI symbol reading, view-lifetime review, generic constraint diagnostics, and an unsound safe iterator.
+16 reading/review scenarios including dangling views, `RefCell` borrow panics, slicing and dispatch, exception-safety invariants, `Rc`/`Weak` cycles, data races, holding a `MutexGuard` across `.await`, ABI symbol reading, view-lifetime review, generic constraint diagnostics, an unsound safe iterator, C++/Rust diagnostic triage, closure `FnMut` bounds, module privacy, generic comparison bounds, and strict-aliasing review.
 
 - Read the scenario and code, optionally open hints.
 - Write analysis notes locally before/while revealing (saved on blur and reveal).
@@ -108,7 +115,7 @@ The gates are an explicit local study signal, not a hiring prediction.
 
 ### Build Lab (`/labs/build`, `/labs/build/:labId`)
 
-Five build/contract diagnosis scenarios: missing target source/linker failure, CMake `PRIVATE` vs. `PUBLIC` usage requirements, Cargo feature gating, FFI/ABI layout issues, and CI-only build triage. Same notes → reveal → rubric → self-grade workflow as Code Lab.
+Five build/contract diagnosis scenarios: missing target source/linker failure, CMake `PRIVATE` vs. `PUBLIC` usage requirements, Cargo feature gating, FFI/ABI layout issues, and CI-only/release-only build triage. Same notes → reveal → rubric → self-grade workflow as Code Lab.
 
 ### Mock Interview (`/mock`)
 
@@ -165,13 +172,16 @@ The scheduler is a compact SM-2-style algorithm in `src/lib/progress.ts`:
 ├── content/
 │   ├── curriculum.ts         # 9 phases, 4 role overlays, phasesById
 │   ├── format.ts             # md() template joiner
-│   ├── cards-foundations.ts  # 27 cards, phases 0–3 (legacy metadata inferred)
-│   ├── cards-advanced.ts     # 12 cards, phases 4–5 (legacy metadata inferred)
-│   ├── cards-systems.ts      # 16 cards, phases 6–8 (legacy metadata inferred)
+│   ├── cards-foundations.ts  # 27 cards, phases 0–3 (legacy seed; metadata backfilled)
+│   ├── cards-advanced.ts     # 12 cards, phases 4–5 (legacy seed; metadata backfilled)
+│   ├── cards-systems.ts      # 16 cards, phases 6–8 (legacy seed; metadata backfilled)
 │   ├── cards-staff.ts        # 32 leveled code-reading/review/design/incident/staff cards
+│   ├── cards-debug.ts        # 12 diagnostic/debug cards across C++, Rust, and shared
+│   ├── legacy-meta.ts        # explicit metadata/rubrics for 55 legacy cards + 11 legacy labs
 │   ├── labs.ts               # 7 original code reading/review labs
 │   ├── buildLabs.ts          # 4 original build/diagnostic labs
 │   ├── labs-staff.ts         # 5 additional leveled review/build/incident labs
+│   ├── labs-gaps.ts          # 5 reading/review labs closing phase 0/1/4/5 breadth gaps
 │   └── index.ts              # cards, labs, allCodeLabs, allBuildLabs, phases, roles
 ├── scripts/
 │   └── validate-content.ts   # integrity + metadata/rubric/coverage checks
@@ -200,6 +210,7 @@ The scheduler is a compact SM-2-style algorithm in `src/lib/progress.ts`:
 │       ├── Dashboard.tsx
 │       ├── Learn.tsx
 │       ├── CardDetail.tsx
+│       ├── Playbook.tsx      # code-reading method, lenses, and practice routes
 │       ├── Review.tsx
 │       ├── Labs.tsx          # LabListPage + LabDetailPage (kind="code"|"build")
 │       ├── Mock.tsx
@@ -215,6 +226,7 @@ Routes:
 - `/` — Dashboard
 - `/learn` — concept bank with filters
 - `/learn/:cardId` — card detail
+- `/playbook` — code-reading method and practice routes
 - `/review` — spaced review session
 - `/labs/code` and `/labs/code/:labId` — Code Lab
 - `/labs/build` and `/labs/build/:labId` — Build Lab
@@ -284,10 +296,10 @@ Guidelines:
 
 ### Adding a lab
 
-- **Code-reading/review lab:** append to `codeLabs` in `content/labs.ts` or `content/labs-staff.ts` and export it through `content/index.ts`. Set `kind: 'reading'` or `kind: 'review'` and include a `code` sample. The lab is required to have a code sample.
+- **Code-reading/review lab:** append to `codeLabs` in `content/labs.ts`, `content/labs-staff.ts`, or `content/labs-gaps.ts` and export it through `content/index.ts`. Set `kind: 'reading'` or `kind: 'review'` and include a `code` sample. The lab is required to have a code sample.
 - **Build lab:** append to `buildLabs` in `content/buildLabs.ts` or `content/labs-staff.ts` with `kind: 'build'`. A code/build snippet is strongly recommended (validator warns if missing).
 
-Core fields: `id`, `phase`, `track`, `kind`, `title`, `scenario`, `prompt` (Markdown), `modelAnswer` (Markdown), `tags`, `minutes`; optional `code`, `hints`, `checklist`, `references`, plus optional `level`, `competency`, `scope`, `artifact`, `rubric`, `staffSignal`, `familyId`, and `standard` for staff-ready labs. Staff labs in `content/labs-staff.ts` include these metadata fields so labs appear with level/competency badges and rubric self-checks.
+Core fields: `id`, `phase`, `track`, `kind`, `title`, `scenario`, `prompt` (Markdown), `modelAnswer` (Markdown), `tags`, `minutes`; plus `level`, `competency`, `scope`, `artifact`, `rubric`, `staffSignal`, `familyId`, and `standard` on every lab in the current bank. Legacy seed labs get their explicit metadata backfilled from `content/legacy-meta.ts`; new labs should declare these fields directly so they appear with level/competency badges and rubric self-checks.
 
 ### Adding a phase or role overlay
 
@@ -303,11 +315,12 @@ Run `npm run validate` after any content change. It checks:
 - required fields, non-empty lists, unique list entries;
 - valid `http(s)` reference URLs;
 - balanced triple-backtick fences in Markdown fields;
-- every phase has cards; every track is covered; reading/review labs contain code; lab list exports match `kind`;
+- every phase has cards and at least 2 labs; every track is covered; reading/review labs contain code; lab list exports match `kind`;
 - staff-type cards (`debug`, `design`, `incident`, `behavioral`) and L3/L4 items define a rubric, staff signal, and standard;
-- coverage summaries by level, type, and competency, plus warnings for phases with too few labs or missing L3/L4 C++/Rust coverage.
+- every card and lab exposes explicit `level`, `competency`, `scope`, `artifact`, and `rubric` (legacy seed items merge their metadata from `content/legacy-meta.ts`);
+- coverage summaries by level, type, competency, phase, and track, plus warnings for phases with too few labs or missing L3/L4 C++/Rust coverage.
 
-Current warnings are intentional authoring signals, not failures: four phases have only one lab, `debug` cards are not yet separated, phase 0 has no L3/L4 C++/Rust item, 55 legacy cards still use inferred metadata, and the bank is still 87/600 cards and 16/55 labs toward the staff-ready target. Validation exits 0 with warnings; errors exit non-zero.
+Current warnings are only scale signals: the bank is 99/600 cards and 21/55 labs toward the staff-ready target. All phase lab-coverage, `debug`-type, phase-0 L3/L4, and explicit-metadata warnings are resolved. Validation exits 0 with warnings; errors exit non-zero.
 
 Not yet automated: compiling/running every snippet under pinned toolchains, expected-failure diagnostic matching, runnable lab tests/reference patches, expert calibration, and item analytics. Those remain roadmap items below.
 
@@ -343,18 +356,16 @@ Notes:
 
 ## Roadmap: from pilot bank to full curriculum
 
-The current 87 cards / 16 labs cover every phase and every core topic area (including ownership, generics, UB/unsafe, concurrency/async, CMake/Cargo, dependencies, cross-compilation tools, FFI, plus staff-level review, design, incident, and behavioral prompts). That is a meaningful expansion of the original pilot, but still far short of a complete interview-prep corpus.
+The current 99 cards / 21 labs cover every phase, both language tracks, `debug` cards, and explicit metadata/rubrics across the whole bank. That is a meaningful improvement over the pilot and gives learners a solid concept-first environment for reading C++/Rust code, diagnostics, and build evidence, but it is still far short of a complete interview-prep corpus.
 
-**Target: 600–800 cards and 35–50 labs.**
+**Target: 600–800 cards and 35–55 labs.**
 
 1. **Expand the bank to 600–800 cards**, prioritising:
-   - `predict` and `debug` cards (the `debug` type is supported by the schema/UI but has no dedicated cards yet; diagnostics currently sit under `review`/`design` and build labs).
-   - More code-reading and review cards at L2–L3, plus per-level families that climb from recall to diagnosis to staff design.
-   - Realistic multi-file C++ and Rust snippets, not just single-function examples.
-   - Interview-style "explain the trade-off" and "what would you check first?" cards.
-   - More `shared` contrast cards tying C++ and Rust mechanisms together.
-   - Explicit `level`, `competency`, `scope`, `artifact`, `rubric`, `staffSignal`, `familyId`, and `standard` on the 55 legacy cards, which still rely on inferred metadata.
-2. **Fill remaining lab coverage and depth**: phases 0, 1, 4, and 5 currently have only one lab each; phase 0 has no L3/L4 C++/Rust item. Add at least 2–5 labs per phase (target 35–50 overall):
+   - More L1–L2 `predict` and diagnostic-reading families that climb toward senior-level diagnosis and staff design.
+   - Realistic multi-file C++ and Rust snippets, build transcripts, and sanitizer/Miri reports rather than only single-function examples.
+   - Interview-style "explain the trade-off" and "what would you check first?" cards, and more shared C++ ↔ Rust contrast cards.
+   - Additional code-reading and debug cards tied to real compiler/tooling versions as language rules evolve.
+2. **Deepen lab coverage and make it executable**: every phase now has at least 2 labs, but the bank needs more reading/review/build scenarios across phases and C++/Rust/shared tracks (target 35–55 overall):
    - CMake install/export and cross-compilation builds; Cargo workspaces, build scripts, feature unification; FFI and ABI boundaries.
    - Templates/concepts/lifetime error diagnosis, allocator/Pin/UB reviews, async cancellation and concurrency reviews.
    - Runnable lab tests and reference patches so learners can execute checks rather than only self-grade.
@@ -395,3 +406,5 @@ Additional checks for the leveled/staff pass (to run in a browser):
 - Dashboard evidence gates show “Evidence missing” for zero-evidence gates and update after solving a lab or completing a staff loop.
 - Mock setup switches between quick drill and the 8-slot staff loop, saves `mode`, and shows blueprint slot labels in session and history.
 - Lab review scheduling surfaces due labs on the dashboard and lab list.
+- Playbook route, sidebar entry, practice-route links, and responsive layout at narrow/wide viewports.
+- New debug cards and gap labs render level/competency badges, rubrics, and references correctly.
