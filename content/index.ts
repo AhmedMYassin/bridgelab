@@ -4,6 +4,8 @@ import { advancedCards } from './cards-advanced';
 import { systemsCards } from './cards-systems';
 import { staffCards } from './cards-staff';
 import { debugCards } from './cards-debug';
+import { raiiCards } from './cards-raii';
+import { cardReframes } from './reframe';
 import { codeLabs } from './labs';
 import { buildLabs } from './buildLabs';
 import { staffCodeLabs, staffBuildLabs } from './labs-staff';
@@ -13,6 +15,22 @@ import { phases, roles } from './curriculum';
 
 function withLegacyMeta<T extends { id: string }>(item: T, meta: ItemMeta | undefined): T {
   return meta ? { ...item, ...meta } : item;
+}
+
+/**
+ * Apply the reviewed question-design pass. The historical seed text stays in
+ * its original file; this layer adds the motivating problem, ensures the
+ * prompt is one focused question, moves the bundled sub-questions into
+ * follow-ups, and assigns the card to a concept family.
+ */
+function withReframe(card: Card): Card {
+  const reframe = cardReframes[card.id];
+  if (!reframe) return card;
+  const { followUps: extraFollowUps, ...fields } = reframe;
+  const followUps = extraFollowUps
+    ? [...(card.followUps ?? []), ...extraFollowUps]
+    : card.followUps;
+  return { ...card, ...fields, followUps };
 }
 
 export const allCodeLabs = [
@@ -26,11 +44,11 @@ export const allBuildLabs = [
 ];
 export const cards = [
   ...[...foundationCards, ...advancedCards, ...systemsCards].map((card) =>
-    withLegacyMeta<Card>(card, legacyCardMeta[card.id]),
+    withReframe(withLegacyMeta<Card>(card, legacyCardMeta[card.id])),
   ),
-  ...staffCards,
-  ...debugCards,
+  ...[...staffCards, ...debugCards, ...raiiCards].map(withReframe),
 ];
 export const labs = [...allCodeLabs, ...allBuildLabs];
 
 export { phases, roles };
+export { families, familiesById } from './families';

@@ -6,7 +6,7 @@
  * malformed resources. Keep this dependency-free so it stays fast and runs
  * before the app is built.
  */
-import { cards, labs, phases, roles, allCodeLabs, allBuildLabs } from '../content';
+import { cards, labs, phases, roles, families, allCodeLabs, allBuildLabs } from '../content';
 import type {
   Artifact,
   Card,
@@ -18,6 +18,7 @@ import type {
   Level,
   Resource,
   Scope,
+  Solution,
   Track,
 } from '../src/types';
 
@@ -128,6 +129,38 @@ function checkMarkdownFences(scope: string, field: string, markdown: string): vo
   }
 }
 
+function checkSolutions(scope: string, solutions: Solution[] | undefined): void {
+  if (solutions === undefined) return;
+  if (!Array.isArray(solutions)) {
+    fail(scope, 'solutions must be an array when present');
+    return;
+  }
+  if (solutions.length < 2) {
+    warn(scope, 'solutions has fewer than 2 entries; a one-entry list is not a design choice');
+  }
+  solutions.forEach((solution, index) => {
+    if (!solution || typeof solution !== 'object') {
+      fail(scope, `solutions[${index}] must be an object`);
+      return;
+    }
+    for (const field of ['approach', 'useWhen', 'tradeoff'] as const) {
+      if (!isNonEmptyString(solution[field])) {
+        fail(scope, `solutions[${index}].${field} is missing`);
+      }
+    }
+  });
+}
+
+/**
+ * A focused prompt asks one question. Coordinated second questions ("what is
+ * X, and why Y?") belong in followUps or a sibling family card.
+ */
+function looksLikeBundledQuestion(question: string): boolean {
+  if ((question.match(/\?/g) ?? []).length > 1) return true;
+  if (/\.\s+(?:What|Why|How|When|Which|Who|Where)\b/.test(question)) return true;
+  return /,\s+(?:and\s+)?(?:what|why|how|when|which|who|where)\b/i.test(question);
+}
+
 function checkRubric(
   scope: string,
   rubric: { mustHit: string[]; redFlags: string[] } | undefined,
@@ -219,6 +252,29 @@ for (const roleId of ROLE_IDS) {
 }
 
 /* -------------------------------------------------------------------------- */
+/* Concept families                                                           */
+/* -------------------------------------------------------------------------- */
+if (families.length === 0) fail('families', 'no concept families defined');
+const familyIds = new Set<string>();
+families.forEach((family, index) => {
+  const scope = family.id ? `family ${family.id}` : `family[${index}]`;
+  if (!isNonEmptyString(family.id)) {
+    fail(scope, 'id is missing');
+  } else {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(family.id)) {
+      fail(scope, 'id must be lowercase kebab-case');
+    }
+    if (familyIds.has(family.id)) fail(scope, 'duplicate family id');
+    familyIds.add(family.id);
+  }
+  if (!phaseIds.has(family.phase)) fail(scope, `phase ${family.phase} does not exist`);
+  if (!TRACKS.includes(family.track)) fail(scope, `invalid track "${String(family.track)}"`);
+  if (!isNonEmptyString(family.title)) fail(scope, 'title is missing');
+  if (!isNonEmptyString(family.problem)) fail(scope, 'problem is missing');
+  if (!isNonEmptyString(family.summary)) fail(scope, 'summary is missing');
+});
+
+/* -------------------------------------------------------------------------- */
 /* Cards                                                                      */
 /* -------------------------------------------------------------------------- */
 if (cards.length < 40) warn('cards', `only ${cards.length} cards defined; the pilot target is 55+`);
@@ -228,8 +284,11 @@ const cardsByTrack = new Map<Track, number>();
 const cardsByType = new Map<CardType, number>();
 const cardsByLevel = new Map<Level, number>();
 const cardsByCompetency = new Map<Competency, number>();
+const cardsByFamily = new Map<string, Card[]>();
 let explicitCardMeta = 0;
 let explicitCardRubrics = 0;
+let cardsWithSolutions = 0;
+let bundledQuestions = 0;
 
 cards.forEach((card: Card, index: number) => {
   const scope = card.id ? `card ${card.id}` : `card[${index}]`;
@@ -253,16 +312,24 @@ cards.forEach((card: Card, index: number) => {
   else cardsByType.set(card.type, (cardsByType.get(card.type) ?? 0) + 1);
 
   if (!isNonEmptyString(card.title)) fail(scope, 'title is missing');
-  if (!isNonEmptyString(card.question)) fail(scope, 'question is missing');
+  if (!isNonEmptyString(card.problem)) {
+    fail(scope, 'problem is missing; every card starts with a problem clarification');
+  }
+  if (!isNonEmptyString(card.question)) {
+    fail(scope, 'question is missing');
+  } else {
+    if (looksLikeBundledQuestion(card.question)) {
+      bundledQuestions += 1;
+      warn(scope, 'question bundles more than one question; keep one prompt and move the rest to followUps or a sibling card');
+    }
+  }
   if (!isNonEmptyString(card.answer)) {
     fail(scope, 'answer is missing');
   } else {
     if (card.answer.trim().length < 80) warn(scope, 'answer is unusually short (< 80 chars)');
     checkMarkdownFences(scope, 'answer', card.answer);
   }
-  if (!isNonEmptyString(card.question)) {
-    // already reported
-  } else {
+  if (isNonEmptyString(card.question)) {
     checkMarkdownFences(scope, 'question', card.question);
   }
 
@@ -274,6 +341,23 @@ cards.forEach((card: Card, index: number) => {
   if (card.followUps !== undefined) checkStringArray(scope, 'followUps', card.followUps);
   checkResources(scope, card.references);
   checkCode(scope, card.code);
+  checkSolutions(scope, card.solutions);
+  if (card.solutions !== undefined) cardsWithSolutions += 1;
+
+  if (card.familyId === undefined || !isNonEmptyString(card.familyId)) {
+    fail(scope, 'familyId is missing');
+  } else if (!familyIds.has(card.familyId)) {
+    fail(scope, `familyId "${card.familyId}" does not exist`);
+  } else {
+    const members = cardsByFamily.get(card.familyId) ?? [];
+    members.push(card);
+    cardsByFamily.set(card.familyId, members);
+  }
+  if (card.step === undefined) {
+    fail(scope, 'step is missing; every card needs a build-up position in its family');
+  } else if (!Number.isInteger(card.step) || card.step < 1) {
+    fail(scope, `step ${String(card.step)} must be a positive integer`);
+  }
 
   if (![1, 2, 3, 4].includes(card.difficulty)) fail(scope, `difficulty ${String(card.difficulty)} must be 1–4`);
   if (!Number.isFinite(card.minutes) || card.minutes <= 0) fail(scope, 'minutes must be a positive number');
@@ -307,6 +391,26 @@ cards.forEach((card: Card, index: number) => {
 });
 
 if (cardIds.size !== cards.length) fail('cards', 'card IDs are not globally unique');
+
+for (const family of families) {
+  const members = cardsByFamily.get(family.id) ?? [];
+  if (members.length === 0) {
+    fail(`family ${family.id}`, 'has no cards');
+    continue;
+  }
+  const steps = new Map<number, string>();
+  for (const card of members) {
+    if (card.step === undefined) continue;
+    const existing = steps.get(card.step);
+    if (existing) {
+      fail(`family ${family.id}`, `cards ${existing} and ${card.id} share step ${card.step}`);
+    }
+    steps.set(card.step, card.id);
+  }
+}
+for (const familyId of cardsByFamily.keys()) {
+  if (!familyIds.has(familyId)) fail('families', `card family "${familyId}" is not defined`);
+}
 
 /* -------------------------------------------------------------------------- */
 /* Labs                                                                       */
@@ -472,6 +576,7 @@ if (labs.length < targetLabs) {
 const summary = {
   phases: phases.length,
   roles: roles.length,
+  families: families.length,
   cards: cards.length,
   labs: labs.length,
   codeLabs: allCodeLabs.length,
@@ -480,9 +585,15 @@ const summary = {
     explicitCards: explicitCardMeta,
     legacyInferredCards: cards.length - explicitCardMeta,
     cardsWithRubric: explicitCardRubrics,
+    cardsWithSolutions,
     explicitLabs: explicitLabMeta,
     labsWithRubric: explicitLabRubrics,
   },
+  cardsByFamily: Object.fromEntries(
+    [...cardsByFamily.entries()]
+      .map(([familyId, members]) => [familyId, members.length] as const)
+      .sort((a, b) => a[0].localeCompare(b[0])),
+  ),
   cardsByPhase: Object.fromEntries([...cardsByPhase.entries()].sort((a, b) => a[0] - b[0])),
   cardsByTrack: Object.fromEntries(TRACKS.map((track) => [track, cardsByTrack.get(track) ?? 0])),
   cardsByType: Object.fromEntries(CARD_TYPES.map((type) => [type, cardsByType.get(type) ?? 0])),

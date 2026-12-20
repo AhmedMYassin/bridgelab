@@ -50,6 +50,30 @@ export interface Resource {
   url: string;
 }
 
+/**
+ * One way to implement a concept. A concept card may be satisfied by several
+ * designs; each has a situation where it fits and a cost to accept.
+ */
+export interface Solution {
+  approach: string;
+  useWhen: string;
+  tradeoff: string;
+}
+
+/**
+ * A category of related questions that build on one another. The family
+ * states the shared problem once; each member card asks a single, focused
+ * question that adds one step toward solving it.
+ */
+export interface ConceptFamily {
+  id: string;
+  title: string;
+  phase: number;
+  track: Track;
+  problem: string;
+  summary: string;
+}
+
 export interface Phase {
   id: number;
   name: string;
@@ -64,9 +88,14 @@ export interface Card {
   track: Track;
   type: CardType;
   title: string;
+  /** The situation, tension, or failing case that motivates the question. */
+  problem?: string;
+  /** One focused question. Additional sub-questions belong in followUps or sibling cards. */
   question: string;
   code?: CodeSample;
   answer: string;
+  /** Alternative designs that solve the same problem under different constraints. */
+  solutions?: Solution[];
   cContrast?: string;
   checklist?: string[];
   followUps?: string[];
@@ -81,6 +110,8 @@ export interface Card {
   rubric?: Rubric;
   staffSignal?: string[];
   familyId?: string;
+  /** Build-up position of this card within its family (1-based). */
+  step?: number;
   standard?: string;
 }
 

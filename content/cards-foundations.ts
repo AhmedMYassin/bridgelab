@@ -41,7 +41,7 @@ export const foundationCards: Card[] = [
   },
   {
     id: 'cpp-raii-intro',
-    phase: 0,
+    phase: 2,
     track: 'cpp',
     type: 'concept',
     title: 'How does C++ make cleanup part of a type?',

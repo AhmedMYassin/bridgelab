@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, ExternalLink, ListChecks } from 'lucide-react';
+import { ArrowRight, BookOpen, ExternalLink, GitBranch, ListChecks } from 'lucide-react';
 import type { Card } from '../types';
 import { CodeBlock } from './CodeBlock';
 import { InlineMarkdown, Markdown } from './Markdown';
@@ -8,13 +8,22 @@ export function CardPrompt({
   card,
   showTitle = true,
 }: {
-  card: Pick<Card, 'title' | 'question' | 'code'>;
+  card: Pick<Card, 'title' | 'problem' | 'question' | 'code'>;
   showTitle?: boolean;
 }) {
   return (
     <div className="prompt-block">
       {showTitle && <h2 className="prompt-title">{card.title}</h2>}
-      <Markdown className="question-markdown">{card.question}</Markdown>
+      {card.problem && (
+        <section className="problem-brief" aria-label="The problem">
+          <div className="section-label">The problem</div>
+          <Markdown className="problem-markdown">{card.problem}</Markdown>
+        </section>
+      )}
+      <div className="question-block">
+        <div className="section-label">Question</div>
+        <Markdown className="question-markdown">{card.question}</Markdown>
+      </div>
       {card.code && <CodeBlock code={card.code} />}
     </div>
   );
@@ -30,6 +39,38 @@ export function CardAnswer({ card }: { card: Card }) {
         </div>
         <Markdown>{card.answer}</Markdown>
       </section>
+
+      {card.solutions && card.solutions.length > 0 && (
+        <section className="solutions-block">
+          <div className="section-label">
+            <GitBranch size={15} aria-hidden="true" />
+            Ways to implement it
+          </div>
+          <div className="solutions-grid">
+            {card.solutions.map((solution) => (
+              <article className="solution-card" key={solution.approach}>
+                <h4>
+                  <InlineMarkdown>{solution.approach}</InlineMarkdown>
+                </h4>
+                <dl>
+                  <div>
+                    <dt>Use when</dt>
+                    <dd>
+                      <InlineMarkdown>{solution.useWhen}</InlineMarkdown>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Trade-off</dt>
+                    <dd>
+                      <InlineMarkdown>{solution.tradeoff}</InlineMarkdown>
+                    </dd>
+                  </div>
+                </dl>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
 
       {card.cContrast && (
         <section className="c-contrast">

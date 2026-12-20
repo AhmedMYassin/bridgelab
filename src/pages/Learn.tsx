@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, BookOpen, Search, SlidersHorizontal, X } from 'lucide-react';
-import { cards, phases } from '../../content';
+import { cards, families, familiesById, phases } from '../../content';
 import { useProgress } from '../context/ProgressContext';
 import { CARD_TYPE_LABEL, LEVEL_LABEL, TRACK_META, cardCompetency, cardLevel, pluralize } from '../lib/ui';
 import { InlineMarkdown } from '../components/Markdown';
@@ -63,7 +63,17 @@ export function Learn() {
   const level: Level | 'all' =
     levelParam && ['1', '2', '3', '4'].includes(levelParam) ? (Number(levelParam) as Level) : 'all';
   const status = (params.get('status') as StatusFilter | null) ?? 'all';
+  const familyId = params.get('family') ?? 'all';
   const query = params.get('q') ?? '';
+
+  const familySize = useMemo(() => {
+    const sizes = new Map<string, number>();
+    for (const card of cards) {
+      const key = card.familyId ?? '';
+      sizes.set(key, (sizes.get(key) ?? 0) + 1);
+    }
+    return sizes;
+  }, []);
 
   const updateParam = (key: string, value: string) => {
     const next = new URLSearchParams(params);
@@ -79,18 +89,23 @@ export function Learn() {
     return cards.filter((card) => {
       if (track !== 'all' && card.track !== track) return false;
       if (phase !== 'all' && card.phase !== phase) return false;
+      if (familyId !== 'all' && card.familyId !== familyId) return false;
       if (type !== 'all' && card.type !== type) return false;
       if (level !== 'all' && cardLevel(card) !== level) return false;
       if (status !== 'all' && statusOf(card.id, store, now) !== status) return false;
       if (needle) {
         const phaseName = phases.find((item) => item.id === card.phase)?.name ?? '';
         const competency = cardCompetency(card);
+        const family = familiesById.get(card.familyId ?? '');
         const haystack = [
           card.title,
+          card.problem ?? '',
           card.question,
           card.answer,
           card.tags.join(' '),
           phaseName,
+          family?.title ?? '',
+          family?.problem ?? '',
           TRACK_META[card.track].label,
           LEVEL_LABEL[cardLevel(card)],
           competency ?? '',
@@ -102,26 +117,58 @@ export function Learn() {
       }
       return true;
     });
-  }, [track, phase, type, level, status, query, store, now]);
+  }, [track, phase, familyId, type, level, status, query, store, now]);
 
   const activeFilters =
     (track !== 'all' ? 1 : 0) +
     (phase !== 'all' ? 1 : 0) +
+    (familyId !== 'all' ? 1 : 0) +
     (type !== 'all' ? 1 : 0) +
     (level !== 'all' ? 1 : 0) +
     (status !== 'all' ? 1 : 0) +
     (query.trim() ? 1 : 0);
 
+  const familyOrder = useMemo(() => {
+    const order = new Map<string, number>();
+    cards.forEach((card, index) => order.set(card.id, index));
+    return order;
+  }, []);
+
   const groups = phases
-    .map((item) => ({ phase: item, items: filtered.filter((card) => card.phase === item.id) }))
+    .map((item) => {
+      const items = filtered.filter((card) => card.phase === item.id);
+      const byFamily = new Map<string, typeof items>();
+      for (const card of items) {
+        const key = card.familyId ?? 'ungrouped';
+        byFamily.set(key, [...(byFamily.get(key) ?? []), card]);
+      }
+      const familyGroups = [...byFamily.entries()]
+        .map(([id, members]) => ({
+          id,
+          family: familiesById.get(id),
+          items: [...members].sort((a, b) => (a.step ?? 0) - (b.step ?? 0)),
+        }))
+        .sort((a, b) => {
+          const aFirst = Math.min(...a.items.map((card) => familyOrder.get(card.id) ?? 0));
+          const bFirst = Math.min(...b.items.map((card) => familyOrder.get(card.id) ?? 0));
+          return aFirst - bFirst;
+        });
+      return { phase: item, items, familyGroups };
+    })
     .filter((group) => group.items.length > 0);
+
+  const activeFamily = familyId !== 'all' ? familiesById.get(familyId) : undefined;
+  const sortedFamilies = useMemo(
+    () => [...families].sort((a, b) => a.phase - b.phase || a.title.localeCompare(b.title)),
+    [],
+  );
 
   return (
     <div className="learn-page">
       <PageHeader
         eyebrow="Concept bank"
         title="Learn the why behind the code"
-        description="Every card asks a conceptual question, ties it back to C, and includes code to read when the mechanism is best seen in action. Commit to an answer before you reveal the model and rubric."
+        description="Each question starts with the problem it solves, asks one focused question, and builds toward a solution within a concept family. Commit to an answer before you reveal the model and rubric."
         actions={
           <Link to="/review" className="btn btn-secondary">
             <BookOpen size={16} aria-hidden="true" />
@@ -198,6 +245,21 @@ export function Learn() {
               </select>
             </label>
             <label className="select-wrap">
+              <span className="sr-only">Concept family</span>
+              <select
+                value={familyId}
+                onChange={(event) => updateParam('family', event.target.value)}
+                aria-label="Filter by concept family"
+              >
+                <option value="all">All concept families</option>
+                {sortedFamilies.map((family) => (
+                  <option key={family.id} value={family.id}>
+                    P{family.phase} · {family.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="select-wrap">
               <span className="sr-only">Question level</span>
               <select
                 value={level === 'all' ? 'all' : String(level)}
@@ -239,10 +301,22 @@ export function Learn() {
       <div className="result-line">
         <span>
           <SlidersHorizontal size={14} aria-hidden="true" />
-          {pluralize(filtered.length, 'concept')} across {pluralize(groups.length, 'phase')}
+          {pluralize(filtered.length, 'concept')} across {pluralize(groups.length, 'phase')} and{' '}
+          {pluralize(new Set(filtered.map((card) => card.familyId)).size, 'category')}
         </span>
-        <span className="muted small">Cards are ordered by the recommended learning path</span>
+        <span className="muted small">Questions build up in order within each category</span>
       </div>
+
+      {activeFamily && (
+        <section className="family-overview" aria-label="Selected concept family">
+          <div>
+            <div className="section-label">Concept family</div>
+            <h2>{activeFamily.title}</h2>
+            <p>{activeFamily.problem}</p>
+          </div>
+          <p className="family-overview-summary">{activeFamily.summary}</p>
+        </section>
+      )}
 
       {groups.length === 0 ? (
         <div className="empty-state panel">
@@ -259,7 +333,7 @@ export function Learn() {
         </div>
       ) : (
         <div className="phase-groups">
-          {groups.map(({ phase: item, items }) => (
+          {groups.map(({ phase: item, items, familyGroups }) => (
             <section className="phase-group" key={item.id} aria-labelledby={`phase-heading-${item.id}`}>
               <div className="phase-group-head">
                 <span className={`phase-number phase-${item.id}`}>{item.id}</span>
@@ -267,37 +341,71 @@ export function Learn() {
                   <h2 id={`phase-heading-${item.id}`}>{item.name}</h2>
                   <p>{item.description}</p>
                 </div>
-                <span className="phase-group-count">{items.length} cards</span>
+                <span className="phase-group-count">
+                  {items.length} {items.length === 1 ? 'card' : 'cards'}
+                </span>
               </div>
-              <div className="card-grid">
-                {items.map((card) => {
-                  const progress = store.cards[card.id];
+              <div className="family-groups">
+                {familyGroups.map(({ id, family, items: familyItems }) => {
+                  const totalInFamily = familySize.get(id) ?? familyItems.length;
                   return (
-                    <Link to={`/learn/${card.id}`} className="concept-card" key={card.id}>
-                      <div className="concept-card-top">
-                        <TrackBadge track={card.track} />
-                        <span className="badge badge-type">{CARD_TYPE_LABEL[card.type]}</span>
-                        <LevelBadge level={cardLevel(card)} />
-                        <span className="concept-card-spacer" />
-                        <MasteryMark grade={progress?.lastGrade} reviewed={(progress?.reps ?? 0) >= 2} />
+                    <section
+                      className="family-group"
+                      key={id}
+                      aria-labelledby={`family-${item.id}-${id}`}
+                    >
+                      <div className="family-group-head">
+                        <div>
+                          <h3 id={`family-${item.id}-${id}`}>
+                            {family?.title ?? 'Standalone concepts'}
+                          </h3>
+                          {family && <p>{family.problem}</p>}
+                        </div>
+                        <span className="family-group-count">
+                          {totalInFamily > familyItems.length
+                            ? `${familyItems.length} of ${totalInFamily} steps in this phase`
+                            : `${familyItems.length} ${familyItems.length === 1 ? 'question' : 'questions'}`}
+                        </span>
                       </div>
-                      <h3>
-                        <InlineMarkdown>{card.title}</InlineMarkdown>
-                      </h3>
-                      <p className="concept-card-question">{plainText(card.question)}</p>
-                      <div className="concept-card-tags">
-                        {card.tags.slice(0, 3).map((tag) => (
-                          <span className="tag" key={tag}>
-                            #{tag}
-                          </span>
-                        ))}
+                      <div className="card-grid">
+                        {familyItems.map((card) => {
+                          const progress = store.cards[card.id];
+                          return (
+                            <Link to={`/learn/${card.id}`} className="concept-card" key={card.id}>
+                              <div className="concept-card-top">
+                                <TrackBadge track={card.track} />
+                                <span className="badge badge-type">{CARD_TYPE_LABEL[card.type]}</span>
+                                <LevelBadge level={cardLevel(card)} />
+                                {totalInFamily > 1 && (
+                                  <span className="step-badge">Step {card.step}</span>
+                                )}
+                                <span className="concept-card-spacer" />
+                                <MasteryMark
+                                  grade={progress?.lastGrade}
+                                  reviewed={(progress?.reps ?? 0) >= 2}
+                                />
+                              </div>
+                              <h3>
+                                <InlineMarkdown>{card.title}</InlineMarkdown>
+                              </h3>
+                              <p className="concept-card-question">{plainText(card.question)}</p>
+                              <div className="concept-card-tags">
+                                {card.tags.slice(0, 3).map((tag) => (
+                                  <span className="tag" key={tag}>
+                                    #{tag}
+                                  </span>
+                                ))}
+                              </div>
+                              <div className="concept-card-foot">
+                                <DifficultyDots difficulty={card.difficulty} />
+                                <span className="muted small">{card.minutes} min</span>
+                                <ArrowRight size={16} className="concept-card-arrow" aria-hidden="true" />
+                              </div>
+                            </Link>
+                          );
+                        })}
                       </div>
-                      <div className="concept-card-foot">
-                        <DifficultyDots difficulty={card.difficulty} />
-                        <span className="muted small">{card.minutes} min</span>
-                        <ArrowRight size={16} className="concept-card-arrow" aria-hidden="true" />
-                      </div>
-                    </Link>
+                    </section>
                   );
                 })}
               </div>

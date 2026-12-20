@@ -9,7 +9,7 @@ import {
   RotateCcw,
   Sparkles,
 } from 'lucide-react';
-import { cards, phases } from '../../content';
+import { cards, familiesById, phases } from '../../content';
 import { useProgress } from '../context/ProgressContext';
 import { formatDue, formatRelative, scheduleCard } from '../lib/progress';
 import { cardCompetency, cardLevel } from '../lib/ui';
@@ -44,6 +44,13 @@ export function CardDetail() {
   const card = cards.find((item) => item.id === cardId);
   const progress = card ? store.cards[card.id] : undefined;
   const phase = card ? phases.find((item) => item.id === card.phase) : undefined;
+  const family = card ? familiesById.get(card.familyId ?? '') : undefined;
+  const siblings = useMemo(() => {
+    if (!card) return [];
+    return cards
+      .filter((item) => item.familyId === card.familyId && item.familyId !== undefined)
+      .sort((a, b) => (a.step ?? 0) - (b.step ?? 0));
+  }, [card]);
 
   useEffect(() => {
     setRevealed(false);
@@ -56,14 +63,18 @@ export function CardDetail() {
 
   const nextCard = useMemo(() => {
     if (!card) return undefined;
-    const index = cards.findIndex((item) => item.id === card.id);
-    const after = [...cards.slice(index + 1), ...cards.slice(0, index)];
+    // Follow the family build-up first: the next question in the same
+    // category is usually the next step toward the same problem.
+    const index = siblings.findIndex((item) => item.id === card.id);
+    const nextSibling = index >= 0 ? siblings[index + 1] : undefined;
+    if (nextSibling) return nextSibling;
+    const after = [...cards.slice(cards.findIndex((item) => item.id === card.id) + 1), ...cards.slice(0, cards.findIndex((item) => item.id === card.id))];
     return (
       after.find((item) => !store.cards[item.id]) ??
       after.find((item) => (store.cards[item.id]?.lastGrade ?? 0) < 2) ??
       after[0]
     );
-  }, [card, store.cards]);
+  }, [card, siblings, store.cards]);
 
   const saveAnswer = () => {
     if (card && answer.trim()) setCardAnswer(card.id, answer);
@@ -149,6 +160,17 @@ export function CardDetail() {
           <h1>
             <InlineMarkdown>{card.title}</InlineMarkdown>
           </h1>
+          {family && (
+            <div className="family-context">
+              <span className="family-eyebrow">Concept family</span>
+              <Link to={`/learn?family=${family.id}`} className="family-name">
+                {family.title}
+              </Link>
+              <span className="family-step">
+                Step {card.step} of {siblings.length}
+              </span>
+            </div>
+          )}
           <div className="tag-row">
             {card.tags.map((tag) => (
               <span key={tag} className="tag">#{tag}</span>
@@ -211,6 +233,50 @@ export function CardDetail() {
                     </p>
                   </div>
                 </div>
+              )}
+
+              {family && siblings.length > 1 && (
+                <section className="family-path" aria-label={`Build-up in ${family.title}`}>
+                  <div className="family-path-head">
+                    <div>
+                      <div className="section-label">Build-up in this category</div>
+                      <h2>{family.title}</h2>
+                      <p>{family.problem}</p>
+                    </div>
+                    <span className="family-path-count">
+                      Step {card.step} of {siblings.length}
+                    </span>
+                  </div>
+                  <ol className="family-path-list">
+                    {siblings.map((item) => {
+                      const isCurrent = item.id === card.id;
+                      const itemProgress = store.cards[item.id];
+                      return (
+                        <li key={item.id} className={isCurrent ? 'current' : undefined}>
+                          <Link
+                            to={`/learn/${item.id}`}
+                            aria-current={isCurrent ? 'step' : undefined}
+                          >
+                            <span className="family-path-index">{item.step}</span>
+                            <span className="family-path-body">
+                              <span className="family-path-title">
+                                <InlineMarkdown>{item.title}</InlineMarkdown>
+                              </span>
+                              <span className="family-path-question">
+                                <InlineMarkdown>{item.question}</InlineMarkdown>
+                              </span>
+                            </span>
+                            {itemProgress && (
+                              <span className="family-path-status">
+                                {['Again', 'Hard', 'Good', 'Easy'][itemProgress.lastGrade]}
+                              </span>
+                            )}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </section>
               )}
 
               <div className="study-footer">

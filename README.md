@@ -33,31 +33,32 @@ The app uses `HashRouter`, so the production build works on any static host with
 
 The curriculum covers
 
-Nine phases, **99 cards**, and **21 labs**, plus a dedicated **Code-reading Playbook**. Earlier seed cards are concept-first; newer staff-track cards add code reading, diagnostics (`debug`), prediction, design, incident, and behavioral work. Every card ties back to a C mental model, and the emphasis is on **understanding the concept and reading any code snippet**, not memorizing syntax.
+Nine phases, **106 cards** in **30 concept families**, and **21 labs**, plus a dedicated **Code-reading Playbook**. Every card starts with the **problem** it addresses, asks **one focused question**, and sits at an ordered **step** in a category that builds toward a solution. Major concepts list **alternative implementations** with the case where each fits and its trade-off. Earlier seed cards are concept-first; newer staff-track cards add code reading, diagnostics (`debug`), prediction, design, incident, and behavioral work. Every card ties back to a C mental model, and the emphasis is on **understanding the concept and reading any code snippet**, not memorizing syntax.
 
 | Phase | Name | Weeks | Cards | Labs |
 | --- | --- | --- | ---: | ---: |
-| 0 | Orientation | 1–2 | 9 | 3 |
+| 0 | Orientation | 1–2 | 8 | 3 |
 | 1 | Program model | 3–4 | 9 | 2 |
-| 2 | Values & lifetimes | 4–5 | 14 | 2 |
+| 2 | Values & lifetimes | 4–5 | 22 | 2 |
 | 3 | Abstraction & errors | 4–5 | 14 | 3 |
 | 4 | Generics & compile time | 4–5 | 9 | 2 |
 | 5 | Low-level & performance | 3–4 | 11 | 2 |
 | 6 | Concurrency & async | 4–5 | 11 | 2 |
 | 7 | Build, packages & FFI | 3–4 | 10 | 3 |
 | 8 | Reading & interviews | 6–8 | 12 | 2 |
-| **Total** | | | **99** | **21** |
+| **Total** | | | **106** | **21** |
 
 Current breakdown:
 
-- **Cards by track:** 34 C++, 31 Rust, 34 shared.
-- **Card types:** 38 concept, 7 contrast, 5 predict, 12 code reading, 12 review, 3 interview, 12 debug, 8 design, 1 incident, 1 behavioral.
-- **Levels (explicit on every card):** L1 3, L2 18, L3 52, L4 26.
+- **Concept families:** 30 categories, each with a shared `problem` statement. The **RAII** family is the full build-up exemplar: 12 ordered cards from the manual-cleanup bug through destruction order, Rule of Zero/Five, ownership variants, fallible cleanup, and Rust `Drop`/drop order/panic behavior.
+- **Cards by track:** 38 C++, 34 Rust, 34 shared.
+- **Card types:** 45 concept, 7 contrast, 5 predict, 12 code reading, 12 review, 3 interview, 12 debug, 8 design, 1 incident, 1 behavioral.
+- **Levels (explicit on every card):** L1 4, L2 21, L3 55, L4 26.
 - **Labs:** 16 Code Labs (9 reading, 7 review) + 5 Build Labs; by track 10 C++, 8 Rust, 3 shared. Every phase has at least 2 labs.
-- **Explicit metadata:** all 99 cards and 21 labs expose `level`, `competency`, `scope`, `artifact`, `rubric`, and `staffSignal`; the 55 legacy cards and 11 legacy labs are backfilled in `content/legacy-meta.ts`.
+- **Explicit metadata:** all 106 cards and 21 labs expose `level`, `competency`, `scope`, `artifact`, `rubric`, and `staffSignal`; 27 cards also list alternative `solutions`. The 55 legacy cards and 11 legacy labs are backfilled in `content/legacy-meta.ts`, and all original card prompts are reframed in `content/reframe.ts`.
 - **Role overlays:** `broad`, `systems` (backend/systems), `embedded` (embedded/low-level), `gamedev` (game/graphics/HPC). Overlays now weight mock selection and role-depth evidence.
 
-A staff-ready card contains a conceptual question, an optional code snippet, a model answer, a C contrast, a rubric split into **must-hit points** and **red flags**, a review checklist, follow-up questions, version/standard metadata when relevant, and references. Labs add a realistic code or build snippet, a scenario, optional hints, a model analysis, a rubric, and a review checklist.
+A staff-ready card starts with a **problem clarification** (the situation or failure that motivates the concept), asks **one focused question**, and may include a code snippet. The model answer explains the concept and why it solves the problem; where a concept has several reasonable implementations, `solutions` lists each approach, when to use it, and its trade-off. Cards also carry a C contrast, a rubric split into **must-hit points** and **red flags**, a review checklist, follow-up questions (the sub-questions that are deliberately not bundled into the prompt), version/standard metadata when relevant, and references. Labs add a realistic code or build snippet, a scenario, optional hints, a model analysis, a rubric, and a review checklist.
 
 Target pacing in the app is independent of real time: the copy is tuned for a 6–8 hour/week learner, while the Review queue enforces a configurable daily new-card limit (default 10).
 
@@ -80,10 +81,12 @@ The gates are an explicit local study signal, not a hiring prediction.
 
 ### Learn (`/learn`, `/learn/:cardId`)
 
-- Search across titles, questions, answers, tags, phase names, tracks, levels, competencies, and code snippets.
-- Filters for track, phase, question type, level (L1–L4), and study status (new, learning, confident, due now).
-- Filter state lives in the URL query string, so views can be bookmarked/shared.
-- Card detail flow: read the question and optional code sample, **write or say an answer before reveal** (saved locally as a draft), reveal the model answer, self-check rubric must-hits/red flags, then self-grade with `0`–`3` or buttons.
+- Concepts are grouped by phase and then by **concept family**, with each family's shared problem shown above its cards. Cards within a family appear in build-up order (`Step 1`, `Step 2`, …).
+- Search across titles, problems, questions, answers, tags, phase names, family titles, tracks, levels, competencies, and code snippets.
+- Filters for track, phase, **concept family**, question type, level (L1–L4), and study status (new, learning, confident, due now).
+- Filter state lives in the URL query string, so views can be bookmarked/shared (including `/learn?family=raii`).
+- Card detail flow: read the **problem** and single focused question with an optional code sample, **write or say an answer before reveal** (saved locally as a draft), reveal the model answer, compare alternative implementations, self-check rubric must-hits/red flags, then self-grade with `0`–`3` or buttons.
+- A **build-up path** shows every sibling question in the family in order, marks the current step, and the Next action follows the family sequence before moving on.
 - Grade preview shows the next scheduled interval before/while saving.
 - Level, competency, scope, type, and standard badges make the depth of each question visible.
 - Follow-up questions and references encourage deeper reading.
@@ -177,12 +180,15 @@ The scheduler is a compact SM-2-style algorithm in `src/lib/progress.ts`:
 │   ├── cards-systems.ts      # 16 cards, phases 6–8 (legacy seed; metadata backfilled)
 │   ├── cards-staff.ts        # 32 leveled code-reading/review/design/incident/staff cards
 │   ├── cards-debug.ts        # 12 diagnostic/debug cards across C++, Rust, and shared
+│   ├── cards-raii.ts         # 7 new RAII/Drop cards that complete the build-up family
+│   ├── families.ts           # 30 concept families: shared problem + summary per category
+│   ├── reframe.ts            # reviewed problem/single-question pass for original cards
 │   ├── legacy-meta.ts        # explicit metadata/rubrics for 55 legacy cards + 11 legacy labs
 │   ├── labs.ts               # 7 original code reading/review labs
 │   ├── buildLabs.ts          # 4 original build/diagnostic labs
 │   ├── labs-staff.ts         # 5 additional leveled review/build/incident labs
 │   ├── labs-gaps.ts          # 5 reading/review labs closing phase 0/1/4/5 breadth gaps
-│   └── index.ts              # cards, labs, allCodeLabs, allBuildLabs, phases, roles
+│   └── index.ts              # merges legacy metadata + reframes; cards, labs, phases, roles, families
 ├── scripts/
 │   └── validate-content.ts   # integrity + metadata/rubric/coverage checks
 ├── public/
@@ -255,13 +261,18 @@ export const myCards: Card[] = [
     track: 'cpp',                // 'cpp' | 'rust' | 'shared'
     type: 'concept',             // concept | contrast | predict | reading | review | interview | debug | design | incident | behavioral
     title: 'A question-shaped title',
-    question: 'The conceptual question, in Markdown.',
+    problem: 'The concrete situation or failure that makes the question worth asking.',
+    question: 'Exactly one focused question, in Markdown.',
     code: {                      // optional
       language: 'cpp',           // cpp | rust | c | cmake | toml | bash | text
       content: `int main() {}`,
       caption: 'Optional caption',
     },
     answer: md('Model answer in **Markdown**.', '', 'More detail…'),
+    solutions: [                 // optional: alternative designs for the same problem
+      { approach: 'Compose standard owning members', useWhen: 'Members already own the resources', tradeoff: 'Adds indirection' },
+      { approach: 'Hand-written wrapper', useWhen: 'The type is the resource boundary', tradeoff: 'Every special member must be implemented and tested' },
+    ],
     cContrast: 'How this maps back to C.',
     checklist: ['What to check in review'],
     followUps: ['How does this fail at the boundary?'],
@@ -274,7 +285,8 @@ export const myCards: Card[] = [
     competency: 'ownership-lifetimes',
     scope: 'module',             // snippet | module | service | org
     artifact: 'diff',            // answer | code | diff | command | design | story | trace
-    familyId: 'unified-concept-family',
+    familyId: 'raii',            // must exist in content/families.ts
+    step: 3,                     // positive, unique build-up position within the family
     standard: 'C++17/20',        // version/toolchain context
     rubric: {
       mustHit: ['Names the rule', 'Explains why it exists', 'Gives a failure mode or fix'],
@@ -290,9 +302,12 @@ Guidelines:
 - IDs must be unique, lowercase kebab-case.
 - Use inline Markdown (backticks, emphasis, links) freely in titles, questions, answers, checklists, follow-ups, hints, and scenarios. The UI renders titles and list items with `InlineMarkdown` so literal backticks don't leak into the page.
 - Keep answers conceptual: explain the rule, why it exists, failure modes, and the C contrast rather than listing syntax.
+- **One question per card.** State the problem in `problem`, then ask a single question in `question`. If you have a second question, either add a sibling card at the next `step` in the same family or put it in `followUps`; do not join questions with “and what/why/how” (the validator warns on bundled prompts).
+- **Build up within a family.** A family carries one shared `problem`; its cards form an ordered sequence from the motivating failing case through mechanism, variants, and failure modes. Add a new family to `content/families.ts` when the category has a distinct problem. Split a family if it grows past roughly a dozen cards.
+- **Show the alternatives.** When a concept has several legitimate implementations, use `solutions` to name each approach, the situation where it fits, and its trade-off rather than presenting one design as universal.
 - Use triple-backtick fences for multi-line code blocks inside Markdown; the validator checks that fences are balanced.
 - Reference URLs must be `http(s)`.
-- Give new cards explicit `level`, `competency`, `scope`, `artifact`, `rubric`, `staffSignal`, `familyId`, and `standard`. Keep one family across levels where possible (L1 recall → L2 trace/read → L3 diagnose/review/design → L4 ambiguity/migration/incident).
+- Give new cards explicit `level`, `competency`, `scope`, `artifact`, `rubric`, `staffSignal`, `familyId`, `step`, and `standard`. `problem` and `question` are required on every card. The legacy seed gets its reviewed problem/single-question framing from `content/reframe.ts`; new content should declare these fields directly.
 
 ### Adding a lab
 
@@ -312,6 +327,10 @@ Core fields: `id`, `phase`, `track`, `kind`, `title`, `scenario`, `prompt` (Mark
 Run `npm run validate` after any content change. It checks:
 
 - unique kebab-case card/lab IDs, valid phase/track/type/kind/level/competency/scope/artifact/difficulty/language values;
+- required card fields, including a non-empty `problem`, one focused `question`, a `familyId`, and a positive integer `step`;
+- concept families: unique IDs, valid phase/track, non-empty title/problem/summary, every family used by at least one card, and no duplicate `step` within a family;
+- warnings when a `question` looks bundled (multiple question marks, a second question sentence, or a coordinated “, and what/why/how…” clause);
+- `solutions` shape (`approach`, `useWhen`, `tradeoff`), with a warning for fewer than two entries;
 - required fields, non-empty lists, unique list entries;
 - valid `http(s)` reference URLs;
 - balanced triple-backtick fences in Markdown fields;
@@ -320,7 +339,7 @@ Run `npm run validate` after any content change. It checks:
 - every card and lab exposes explicit `level`, `competency`, `scope`, `artifact`, and `rubric` (legacy seed items merge their metadata from `content/legacy-meta.ts`);
 - coverage summaries by level, type, competency, phase, and track, plus warnings for phases with too few labs or missing L3/L4 C++/Rust coverage.
 
-Current warnings are only scale signals: the bank is 99/600 cards and 21/55 labs toward the staff-ready target. All phase lab-coverage, `debug`-type, phase-0 L3/L4, and explicit-metadata warnings are resolved. Validation exits 0 with warnings; errors exit non-zero.
+Current warnings are only scale signals: the bank is 106/600 cards and 21/55 labs toward the staff-ready target. All phase lab-coverage, `debug`-type, phase-0 L3/L4, explicit-metadata, family/step, and bundled-question warnings are resolved. Validation exits 0 with warnings; errors exit non-zero.
 
 Not yet automated: compiling/running every snippet under pinned toolchains, expected-failure diagnostic matching, runnable lab tests/reference patches, expert calibration, and item analytics. Those remain roadmap items below.
 
@@ -356,11 +375,12 @@ Notes:
 
 ## Roadmap: from pilot bank to full curriculum
 
-The current 99 cards / 21 labs cover every phase, both language tracks, `debug` cards, and explicit metadata/rubrics across the whole bank. That is a meaningful improvement over the pilot and gives learners a solid concept-first environment for reading C++/Rust code, diagnostics, and build evidence, but it is still far short of a complete interview-prep corpus.
+The current 106 cards / 21 labs cover every phase, both language tracks, `debug` cards, explicit metadata/rubrics across the whole bank, and 30 concept families. The RAII family now demonstrates the target build-up shape end to end (problem → mechanism → order → special members → ownership variants → fallible cleanup → Rust `Drop`). Many other families still have one or two cards with follow-ups rather than a fully split sequence, so the next content pass should apply the RAII pattern to the remaining major concepts. It is still far short of a complete interview-prep corpus.
 
 **Target: 600–800 cards and 35–55 labs.**
 
 1. **Expand the bank to 600–800 cards**, prioritising:
+   - Splitting the remaining multi-concept questions into build-up families (the RAII family in `content/cards-raii.ts` is the reference pattern), especially move semantics, borrowing/lifetimes, error models, dynamic dispatch, memory model, and build systems.
    - More L1–L2 `predict` and diagnostic-reading families that climb toward senior-level diagnosis and staff design.
    - Realistic multi-file C++ and Rust snippets, build transcripts, and sanitizer/Miri reports rather than only single-function examples.
    - Interview-style "explain the trade-off" and "what would you check first?" cards, and more shared C++ ↔ Rust contrast cards.
@@ -408,3 +428,6 @@ Additional checks for the leveled/staff pass (to run in a browser):
 - Lab review scheduling surfaces due labs on the dashboard and lab list.
 - Playbook route, sidebar entry, practice-route links, and responsive layout at narrow/wide viewports.
 - New debug cards and gap labs render level/competency badges, rubrics, and references correctly.
+- Learn groups cards by phase and concept family, shows the family problem, orders cards by step, and filters by family (`/learn?family=raii`).
+- Card detail shows the problem callout, one focused question, alternative implementations when present, family context, and the full build-up path; Next advances within the family first.
+- RAII family renders all 12 steps in order across phases 2, 3, and 8 with no duplicate or missing step.
