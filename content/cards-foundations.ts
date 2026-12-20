@@ -48,11 +48,11 @@ export const foundationCards: Card[] = [
     question:
       'C frees resources with explicit calls. C++ ties cleanup to object lifetime. What does RAII solve, what order does cleanup happen in, and what failure modes remain?',
     answer: md(
-      'RAII means a resource is acquired by a constructor and released by a destructor. When an object leaves scope, its destructor runs automatically: on normal fall-through, early return, or exception unwinding. Members are destroyed in reverse construction order, so dependencies are usually torn down before the objects they need.',
+      'RAII means **Resource Acquisition Is Initialization**. A resource is acquired in a constructor and released in its destructor. When the object leaves scope, C++ calls the destructor automatically—on normal flow, early return, or exception unwinding.',
       '',
-      'This removes a large class of “forgot to free on this branch” bugs. It also makes ownership composable: if a `std::vector` owns its buffer, code using the vector cannot accidentally skip the buffer cleanup. The Rule of Zero is the goal—prefer types that manage their own resources so user code writes no destructor, copy, or move operations.',
+      'That ties cleanup to the object’s lifetime instead of a statement repeated at every exit. Ownership becomes a property of the type: `std::vector` frees its buffer, `std::string` frees its characters, and `std::unique_ptr` frees its pointee.',
       '',
-      '**What remains:** raw owning pointers can still double-free; reference cycles in `shared_ptr` can leak; a moved-from object is valid but unspecified; cleanup cannot report ordinary errors; and destructors should not throw. Explicit `close()` or `flush()` is still needed for fallible or asynchronous cleanup.',
+      'The usual style is the **Rule of Zero**: compose existing owning types instead of writing your own destructor. The rest of this family walks through destruction order, copying and moving, and the cases where automatic cleanup is not enough.',
     ),
     cContrast:
       'In C, cleanup is a control-flow obligation at every exit. In C++, cleanup is an object invariant. C has no destructor, so a wrapper function is the closest equivalent. Rust applies the same lifetime-tied cleanup through `Drop`.',

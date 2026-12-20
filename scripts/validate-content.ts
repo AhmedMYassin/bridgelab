@@ -158,7 +158,15 @@ function checkSolutions(scope: string, solutions: Solution[] | undefined): void 
 function looksLikeBundledQuestion(question: string): boolean {
   if ((question.match(/\?/g) ?? []).length > 1) return true;
   if (/\.\s+(?:What|Why|How|When|Which|Who|Where)\b/.test(question)) return true;
-  return /,\s+(?:and\s+)?(?:what|why|how|when|which|who|where)\b/i.test(question);
+  if (/,\s+and\s+(?:what|why|how|when|which|who|where)\b/i.test(question)) return true;
+  // Two interrogative heads in one prompt, or a comma-spliced second question,
+  // such as "What is X, why is it Y?" An introductory phrase like
+  // "In C, what..." is a single question and stays allowed.
+  const heads = question.match(/\b(?:what|why|how|which|who|where)\b/gi) ?? [];
+  if (heads.length > 1) return true;
+  return /\b(?:what|why|how|which|who|where)\b[^,?]*,\s*(?:what|why|how|which|who|where)\b/i.test(
+    question,
+  );
 }
 
 function checkRubric(

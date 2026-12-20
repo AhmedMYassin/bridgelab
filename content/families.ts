@@ -68,9 +68,9 @@ export const families: ConceptFamily[] = [
     phase: 2,
     track: 'cpp',
     problem:
-      'Every acquired resource must be released on every exit path: normal return, early return, exception, panic, and cancellation. Manual cleanup spreads that obligation across every branch and every caller.',
+      'In C, every allocation and resource must be released by hand on every path. One missed call leaks memory; one extra call corrupts the heap; one use after release is undefined behavior.',
     summary:
-      'Build the cleanup contract from the problem it solves, then add ordering, special-member rules, ownership variants, fallible cleanup, and the Rust Drop contrast.',
+      'Start with the C memory bug, then take one step at a time through what C++ RAII and Rust ownership do about it: destructors, scope exit, drop order, copying and moving, ownership APIs, shared cycles, fallible cleanup, Rust’s Drop, and panics.',
   },
   {
     id: 'move-semantics',

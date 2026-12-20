@@ -4,16 +4,15 @@ import { md } from './format';
 /**
  * RAII family expansion.
  *
- * The original seed had one card that asked what RAII solves, what order
- * cleanup runs in, and what failure modes remain. Those are three different
- * questions at three different levels. This file adds the missing steps so the
- * family builds from the motivating bug to ordering, special members, fallible
- * cleanup, and the Rust Drop contrast.
+ * The ladder starts with the concrete C problem—manual allocation and
+ * cleanup—then moves one simple question at a time through the C++ and Rust
+ * answers: RAII, scope exit, destruction order, special members, ownership
+ * APIs, shared cycles, fallible cleanup, Rust ownership, Drop, drop order, and
+ * panics. The final debug card brings the double-free bug back into focus.
  *
  * Existing cards that belong to the family keep their own files and are
- * assigned to `raii` in content/reframe.ts:
- *   cpp-raii-intro, cpp-rule-of-five, cpp-smart-pointer-api,
- *   shared-ownership-cycles, cpp-heap-corruption-debug.
+ * assigned to `raii` in content/reframe.ts: cpp-raii-intro, cpp-rule-of-five,
+ * cpp-smart-pointer-api, shared-ownership-cycles, cpp-heap-corruption-debug.
  */
 export const raiiCards: Card[] = [
   {
@@ -27,71 +26,210 @@ export const raiiCards: Card[] = [
     artifact: 'answer',
     familyId: 'raii',
     step: 1,
-    title: 'What goes wrong when cleanup is a manual call?',
+    title: 'What is the risk of manual memory management in C?',
     problem:
-      'A function opens a file, writes a record, and has three early returns. The matching close call sits at the bottom of the function, after the happy path.',
-    question: 'What bug class appears when release is a manual call on every exit path?',
+      'A C function allocates a buffer with `malloc`, then adds an early error return before the matching `free`.',
+    question: 'In C, what can go wrong when you allocate and free memory by hand?',
     answer: md(
-      'The function now has a **cleanup obligation on every path**, not one cleanup site. Each early return, each thrown exception, and each new branch must remember to release. The compiler does not track that obligation, so a missed path is a leak, a locked mutex, or a half-written file.',
+      'You have to remember to `free` the buffer on **every** path. Miss one early return or error branch and the allocation leaks. Free it twice and you corrupt the heap. Use it after freeing and you read or write memory you no longer own.',
       '',
-      'The bug is not “someone forgot a `close()` once.” The bug is structural: correctness depends on control-flow discipline that grows with the function. Adding a branch adds a new place to get it wrong, and refactoring can silently remove the one path that used to clean up.',
+      'The deeper problem is that ownership lives in the programmer’s head, not in the type. The compiler cannot tell whether a pointer is still valid, who must free it, or whether a function returned early before cleanup.',
       '',
-      'The same problem appears with mutexes, sockets, database transactions, temporary files, and GPU buffers. C exposes it directly: every `malloc` needs a matching `free` on every exit. C++ and Rust both answer by making release part of a value’s lifetime instead of a statement the author must remember.',
+      'C code usually reduces the risk with one cleanup path (`goto cleanup`) or by wrapping the resource in a helper that always releases it. C++ and Rust go further: they make cleanup part of the value’s lifetime. The next question asks how.',
     ),
     cContrast:
-      'C has no destructor, so cleanup is a control-flow obligation. The usual C fixes are a single `goto cleanup` block or a wrapper function that owns the resource for its whole lifetime.',
+      'This is the C baseline the rest of the family builds on. C offers discipline and conventions, but no destructor or ownership check to enforce them.',
     solutions: [
       {
-        approach: 'Manual release at every exit',
-        useWhen: 'A short function with one exit and no error paths.',
-        tradeoff: 'Cheapest to read until the first early return; then it becomes a latent leak.',
+        approach: 'Free manually on every path',
+        useWhen: 'A tiny function has one exit and no error handling.',
+        tradeoff: 'Works until the first early return or refactor, then leaks or double-frees.',
       },
       {
-        approach: 'Single-exit `goto cleanup`',
-        useWhen: 'C code with several resources and a small number of exits.',
-        tradeoff: 'Centralizes release, but mixes cleanup order into control flow and is easy to bypass.',
+        approach: 'Single `goto cleanup` path',
+        useWhen: 'C code acquires several resources and has multiple error exits.',
+        tradeoff: 'Centralizes release, but still depends on every path jumping to the label.',
       },
       {
-        approach: 'RAII wrapper owned by scope',
-        useWhen: 'Any resource with a deterministic release operation.',
-        tradeoff: 'Moves the obligation into a type; requires the type to model ownership correctly.',
-      },
-      {
-        approach: 'Scope guard',
-        useWhen: 'Ad-hoc cleanup that is not a reusable resource type.',
-        tradeoff: 'Works for statements, but hides ownership and is easy to dismiss accidentally.',
+        approach: 'Wrapper function or owning struct',
+        useWhen: 'The resource is used in several places and can be encapsulated.',
+        tradeoff: 'Adds boilerplate; callers can still copy the handle incorrectly.',
       },
     ],
     checklist: [
-      'How many exit paths does this function have?',
-      'Which resources are acquired before the first early return?',
-      'What releases each resource, and is that release unconditional?',
-      'Would a new branch or exception skip it?',
+      'Does every return path release the allocation?',
+      'Can two owners believe they own the same pointer?',
+      'Is the pointer ever used after `free`?',
+      'What C idiom centralizes cleanup, and what does it still not enforce?',
     ],
     followUps: [
       'Which C idiom centralizes cleanup, and what does it still fail to guarantee?',
-      'Why is a destructor a better home for this obligation than a comment?',
+      'How would you make cleanup automatic?',
     ],
     references: [
       { label: 'C++ Core Guidelines: R.1', url: 'https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii' },
       { label: 'cppreference: RAII', url: 'https://en.cppreference.com/w/cpp/language/raii' },
     ],
-    tags: ['raii', 'ownership', 'errors', 'lifetimes'],
+    tags: ['raii', 'ownership', 'c', 'memory'],
+    difficulty: 1,
+    minutes: 6,
+    standard: 'C17',
+    rubric: {
+      mustHit: [
+        'Names memory leaks, double free, or use-after-free.',
+        'Explains that manual ownership requires cleanup on every path.',
+        'Mentions a C mitigation such as `goto cleanup` or a wrapper.',
+      ],
+      redFlags: [
+        'Says the code is fine because the happy path calls `free`.',
+        'Treats RAII as syntax rather than a lifetime rule.',
+      ],
+    },
+    staffSignal: ['Explains memory bugs as an ownership problem, not just a forgotten call'],
+  },
+  {
+    id: 'cpp-raii-fix',
+    phase: 2,
+    track: 'shared',
+    type: 'concept',
+    level: 1,
+    competency: 'ownership-lifetimes',
+    scope: 'snippet',
+    artifact: 'answer',
+    familyId: 'raii',
+    step: 2,
+    title: 'How do C++ and Rust take cleanup out of your hands?',
+    problem:
+      'The C bug in the previous card exists because cleanup is a manual step. Both C++ and Rust move that step into the lifetime of a value.',
+    question: 'How do C++ and Rust stop you from forgetting to release a resource?',
+    answer: md(
+      'C++ uses **RAII** (Resource Acquisition Is Initialization). A resource is acquired when an object is constructed and released when that object is destroyed. The compiler calls the destructor automatically when the object leaves scope—on normal return, early return, or exception.',
+      '',
+      'Rust uses **ownership**. Every value has one owner, and the value is dropped automatically when its owner goes out of scope. Passing or assigning an owner moves it, and the compiler rejects later use of the old binding. That prevents leaks, double frees, and use-after-free in safe code.',
+      '',
+      'The common idea is the same in both languages: tie the resource to a value’s lifetime instead of a line of cleanup code. The next questions unpack the C++ version first, then the Rust version.',
+    ),
+    cContrast:
+      'C has no automatic cleanup. C++ attaches cleanup to object lifetime through destructors. Rust attaches it to ownership and `Drop`, with moves enforced by the compiler.',
+    solutions: [
+      {
+        approach: 'C++ RAII object',
+        useWhen: 'You are writing C++ and a resource has a clear acquire/release pair.',
+        tradeoff: 'Requires the type to handle copying and moving correctly.',
+      },
+      {
+        approach: 'Rust ownership and `Drop`',
+        useWhen: 'You are writing Rust and a value owns a resource or allocation.',
+        tradeoff: 'Ownership rules force explicit moves or borrows; shared ownership needs `Rc`/`Arc`.',
+      },
+      {
+        approach: 'C manual cleanup',
+        useWhen: 'You are working in C or across a C ABI boundary.',
+        tradeoff: 'No compiler enforcement; conventions such as `goto cleanup` carry the burden.',
+      },
+    ],
+    checklist: [
+      'What resource is being acquired?',
+      'What language mechanism releases it when scope ends?',
+      'Who owns the resource if the value is copied or moved?',
+    ],
+    followUps: [
+      'What does RAII stand for, and where does cleanup happen?',
+      'How does Rust know when to free a value?',
+    ],
+    references: [
+      { label: 'cppreference: RAII', url: 'https://en.cppreference.com/w/cpp/language/raii' },
+      { label: 'The Rust Book: ownership', url: 'https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html' },
+    ],
+    tags: ['raii', 'ownership', 'c', 'cpp', 'rust'],
+    difficulty: 1,
+    minutes: 6,
+    standard: 'C++17 / Rust 2021',
+    rubric: {
+      mustHit: [
+        'Names RAII for C++ and ownership for Rust.',
+        'Explains that cleanup is tied to scope/lifetime instead of manual calls.',
+        'Says the C problem is forgotten free or dangling pointers.',
+      ],
+      redFlags: [
+        'Describes RAII as garbage collection.',
+        'Claims Rust requires manual `free`.',
+      ],
+    },
+    staffSignal: ['Connects the C failure to the language mechanisms that remove it'],
+  },
+  {
+    id: 'cpp-raii-unwind',
+    phase: 2,
+    track: 'cpp',
+    type: 'concept',
+    level: 1,
+    competency: 'ownership-lifetimes',
+    scope: 'snippet',
+    artifact: 'answer',
+    familyId: 'raii',
+    step: 4,
+    title: 'Does cleanup still run on an early return or exception?',
+    problem:
+      'A function creates a local guard, returns from the middle of the function, and later a called function throws.',
+    question: 'When a C++ function returns early or throws, what makes sure local objects are cleaned up?',
+    answer: md(
+      'Local objects are destroyed whenever their scope is left. That includes normal fall-through, `return`, `break`, `continue`, and an exception unwinding the stack.',
+      '',
+      'The compiler places destructor calls on every exit path for fully constructed locals, in reverse order of construction. During exception unwinding this is called **stack unwinding**: each stack frame destroys its local objects before the exception moves outward.',
+      '',
+      'If a constructor throws, only the bases and members that finished constructing are destroyed. Destructors are assumed not to throw; if one throws while another exception is already unwinding, the program calls `std::terminate`.',
+      '',
+      'This is why RAII works with multiple early returns: the cleanup is tied to the scope, not to a line at the bottom of the function.',
+    ),
+    cContrast:
+      'C has no destructor calls on scope exit. Every early return must jump to a cleanup block, and an error return can easily bypass it.',
+    solutions: [
+      {
+        approach: 'Local RAII object',
+        useWhen: 'The resource should live for the rest of the scope.',
+        tradeoff: 'Cleanup is automatic, but ownership must be designed correctly.',
+      },
+      {
+        approach: 'Scope guard',
+        useWhen: 'Cleanup is local and one-off rather than a reusable type.',
+        tradeoff: 'Keeps cleanup near acquisition, but is easy to dismiss accidentally.',
+      },
+      {
+        approach: 'Single-exit cleanup block',
+        useWhen: 'Writing C or interfacing with C-style APIs.',
+        tradeoff: 'Centralizes release, but every path must remember to reach it.',
+      },
+    ],
+    checklist: [
+      'Are locals still alive when an early return happens?',
+      'What happens to already-constructed members if a constructor throws?',
+      'Could any destructor throw during unwinding?',
+    ],
+    followUps: [
+      'In what order are local objects destroyed?',
+      'Why is throwing from a destructor dangerous?',
+    ],
+    references: [
+      { label: 'cppreference: destructors', url: 'https://en.cppreference.com/w/cpp/language/destructor' },
+      { label: 'cppreference: throw expression', url: 'https://en.cppreference.com/w/cpp/language/throw' },
+    ],
+    tags: ['raii', 'exceptions', 'unwinding', 'scope'],
     difficulty: 1,
     minutes: 7,
     standard: 'C++17/20',
     rubric: {
       mustHit: [
-        'Identifies the missing release on early return, exception, or a new branch.',
-        'Explains that the problem is structural, not a single forgotten call.',
-        'Names at least one C-style mitigation and its limit.',
+        'States that local objects are destroyed on every scope exit, including exceptions.',
+        'Mentions reverse construction order during unwinding.',
+        'Notes that destructors must not throw.',
       ],
       redFlags: [
-        'Says the code is fine because the happy path closes the file.',
-        'Treats RAII as syntax rather than an ownership contract.',
+        'Says early returns skip destructors.',
+        'Thinks only normal returns run cleanup.',
       ],
     },
-    staffSignal: ['Recognizes a control-flow obligation that grows with the function'],
+    staffSignal: ['Relies on stack unwinding as the mechanism behind RAII'],
   },
   {
     id: 'cpp-raii-order',
@@ -103,11 +241,12 @@ export const raiiCards: Card[] = [
     scope: 'snippet',
     artifact: 'answer',
     familyId: 'raii',
-    step: 3,
-    title: 'In what order does cleanup run?',
+    step: 5,
+    title: 'Which destructor runs first?',
     problem:
       'A class owns a logger and a connection. The connection’s destructor writes a shutdown message through the logger, but the logger has already been destroyed.',
-    question: 'In what order are locals, members, and bases destroyed?',
+    question:
+      'When a scope exits, what order are local objects and class members destroyed in?',
     answer: md(
       'Locals are destroyed in **reverse order of construction**. When a scope exits, the most recently constructed local is destroyed first, so a value can safely use anything declared before it.',
       '',
@@ -180,11 +319,12 @@ export const raiiCards: Card[] = [
     scope: 'snippet',
     artifact: 'answer',
     familyId: 'raii',
-    step: 4,
-    title: 'When should a type declare no special members?',
+    step: 7,
+    title: 'Do I need to write all five special members?',
     problem:
-      'A class holds a `std::string` and a `std::vector` and also hand-writes a destructor, copy constructor, and copy assignment operator. The hand-written versions are slightly wrong.',
-    question: 'When should a type declare none of the destructor, copy, and move operations?',
+      'A class holds a `std::string` and a `std::vector` but also hand-writes a destructor, copy, and move operations. The hand-written versions are subtly wrong.',
+    question:
+      'When can I let the compiler generate the destructor, copy, and move operations for me?',
     answer: md(
       'A type should declare none of them when it **does not manage a resource directly**. If every member already has correct copy, move, and destruction behavior, the compiler-generated special members compose those behaviors correctly. This is the **Rule of Zero**.',
       '',
@@ -259,11 +399,12 @@ export const raiiCards: Card[] = [
     scope: 'module',
     artifact: 'design',
     familyId: 'raii',
-    step: 8,
+    step: 10,
     title: 'What if cleanup can fail or must wait?',
     problem:
       'A network session buffers writes and flushes them in its destructor. The flush can fail, and the destructor has no way to return that failure to the caller.',
-    question: 'How do you handle cleanup that can fail or must be asynchronous?',
+    question:
+      'Where should a flush error go when a destructor tries to flush a buffer?',
     answer: md(
       'A destructor is a **best-effort backstop**, not an error-reporting channel. It has no return value, it cannot safely throw during unwinding, and it cannot suspend. Cleanup that can fail or must wait needs an explicit operation with a result.',
       '',
@@ -331,6 +472,80 @@ export const raiiCards: Card[] = [
     staffSignal: ['Separates infallible release from fallible or asynchronous shutdown'],
   },
   {
+    id: 'rust-ownership',
+    phase: 2,
+    track: 'rust',
+    type: 'concept',
+    level: 2,
+    competency: 'ownership-lifetimes',
+    scope: 'snippet',
+    artifact: 'answer',
+    familyId: 'raii',
+    step: 11,
+    title: 'How does Rust prevent the C memory bugs?',
+    problem:
+      'Rust has no C++-style destructors and no manual `free`, yet heap allocations still have to be released exactly once.',
+    question: 'How does Rust’s ownership model prevent leaks, double frees, and use-after-free?',
+    answer: md(
+      'Every value in Rust has exactly **one owner** at a time. When the owner goes out of scope, Rust drops the value and releases its memory.',
+      '',
+      'Passing or assigning an owning value **moves** it. The old binding is no longer valid, so you cannot use it or free it a second time. Copying is explicit through `Clone` (or `Copy` for small plain values). This removes use-after-free and double-free at compile time.',
+      '',
+      'Borrowing lets code use a value without taking ownership. Shared references (`&T`) can coexist, but a mutable reference (`&mut T`) is exclusive, so aliasing and mutation cannot overlap. The borrow checker also ensures references cannot outlive their data.',
+      '',
+      'When ownership truly must be shared, Rust uses `Rc<T>` or `Arc<T>` with reference counting, and `Weak<T>` to break cycles. So Rust solves the same problem as RAII—cleanup tied to lifetime—but enforces ownership and moves in the type system.',
+    ),
+    cContrast:
+      'C leaves ownership to convention. C++ uses RAII and copying rules. Rust makes ownership single-owner by default and treats a move as a compile-time transfer rather than a runtime destructor call.',
+    solutions: [
+      {
+        approach: 'Single ownership with values and `Box`',
+        useWhen: 'One owner is natural, which is most of the time.',
+        tradeoff: 'The value moves instead of being copied; sharing requires borrowing or reference counting.',
+      },
+      {
+        approach: 'Borrowing with references',
+        useWhen: 'A function needs temporary access without taking ownership.',
+        tradeoff: 'Lifetimes and aliasing rules constrain how long references can live.',
+      },
+      {
+        approach: 'Shared ownership with `Rc`/`Arc`',
+        useWhen: 'Several independent owners must keep a value alive.',
+        tradeoff: 'Reference counting overhead and possible cycles; use `Weak` for back-edges.',
+      },
+    ],
+    checklist: [
+      'Who owns this value right now?',
+      'Was the value moved, borrowed, or cloned?',
+      'Does any reference outlive the value it points to?',
+      'Is shared ownership really necessary?',
+    ],
+    followUps: [
+      'How does Rust run cleanup when an owner goes out of scope?',
+      'What is the difference between a move and a clone?',
+    ],
+    references: [
+      { label: 'The Rust Book: ownership', url: 'https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html' },
+      { label: 'Rust Reference: destructors', url: 'https://doc.rust-lang.org/reference/destructors.html' },
+    ],
+    tags: ['ownership', 'raii', 'rust', 'borrowing'],
+    difficulty: 2,
+    minutes: 8,
+    standard: 'Rust 2021/2024',
+    rubric: {
+      mustHit: [
+        'Explains single ownership and automatic drop when the owner leaves scope.',
+        'Explains moves invalidating the old binding and preventing double free.',
+        'Mentions borrowing rules or reference counting for sharing.',
+      ],
+      redFlags: [
+        'Claims Rust uses a garbage collector.',
+        'Says Rust copies owning values implicitly.',
+      ],
+    },
+    staffSignal: ['Explains Rust ownership as the type-system answer to the C lifetime problem'],
+  },
+  {
     id: 'rust-drop',
     phase: 2,
     track: 'rust',
@@ -340,11 +555,11 @@ export const raiiCards: Card[] = [
     scope: 'snippet',
     artifact: 'answer',
     familyId: 'raii',
-    step: 9,
-    title: 'How does Rust release a resource deterministically?',
+    step: 12,
+    title: 'How does Rust clean up when a value leaves scope?',
     problem:
-      'Rust has no destructors in the C++ sense, yet a file, lock, or socket must still be released when the owning value leaves scope.',
-    question: 'How does `Drop` implement deterministic cleanup?',
+      'A Rust value owns a file, lock, or buffer. There is no destructor call in the source, but the resource still has to close.',
+    question: 'When an owned value goes out of scope, what runs and when?',
     answer: md(
       'When a value that implements `Drop` goes out of scope, the compiler inserts a call to `Drop::drop(&mut self)`. It runs on normal fall-through, early `return`, `?` propagation, and panic unwinding. Ownership determines exactly one value is responsible, so cleanup is deterministic and cannot be skipped by forgetting a call.',
       '',
@@ -420,15 +635,16 @@ export const raiiCards: Card[] = [
     scope: 'snippet',
     artifact: 'answer',
     familyId: 'raii',
-    step: 10,
-    title: 'In what order does Rust drop values?',
+    step: 13,
+    title: 'Which Rust field gets dropped first?',
     problem:
-      'A struct holds a lock guard and a buffer that the guard protects. If the guard is dropped first, the buffer is modified without protection during its own cleanup.',
-    question: 'In what order does Rust drop locals and struct fields?',
+      'A Rust struct holds a lock guard and the buffer it protects. The drop order has to keep the guard alive while the buffer is cleaned up.',
+    question:
+      'When a Rust struct is dropped, what order are its fields and locals dropped in?',
     answer: md(
       'Locals are dropped in **reverse declaration order**, so a value can safely borrow anything declared before it. Temporaries are dropped at the end of the enclosing statement. Struct fields, tuple fields, and enum variant fields are dropped in **declaration order**, not reverse. Bases do not exist, so there is no base-class phase.',
       '',
-      'That difference matters. In C++, members are destroyed in reverse declaration order; in Rust, they are destroyed in declaration order. If a lock guard must outlive the buffer it protects, declare the guard **before** the buffer in the struct, because the guard will then be dropped first.',
+      'If a lock guard must still be held while the buffer is cleaned up, declare the buffer **before** the guard in the struct: fields drop in declaration order, so the buffer is dropped first and the guard is released last.',
       '',
       'A partial move changes the picture. Moving a field out of a struct leaves the remaining fields to be dropped normally, but a type that implements `Drop` cannot be partially moved at all. Use `Option::take` or `std::mem::replace` to move a value out of a field while leaving a valid placeholder behind.',
       '',
@@ -499,11 +715,11 @@ export const raiiCards: Card[] = [
     scope: 'module',
     artifact: 'design',
     familyId: 'raii',
-    step: 11,
-    title: 'What happens to cleanup during a panic?',
+    step: 14,
+    title: 'What happens to Rust cleanup during a panic?',
     problem:
-      'A panic unwinds through a function that owns a mutex guard and a partially written file. A second panic occurs in a destructor while the first is still unwinding.',
-    question: 'What happens to `Drop` during a panic?',
+      'A panic unwinds through a function that owns a mutex guard and a partially written file. What happens if cleanup itself panics?',
+    question: 'When a Rust panic unwinds, what happens to values that implement `Drop`?',
     answer: md(
       'With the default `panic = "unwind"`, a panic starts unwinding and runs `Drop` for every live value on the way out. That is what makes mutex guards release and partially written files close. With `panic = "abort"`, unwinding does not happen, so destructors do not run; the process terminates and the operating system reclaims the resources.',
       '',

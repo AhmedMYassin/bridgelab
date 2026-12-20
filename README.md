@@ -33,29 +33,29 @@ The app uses `HashRouter`, so the production build works on any static host with
 
 The curriculum covers
 
-Nine phases, **106 cards** in **30 concept families**, and **21 labs**, plus a dedicated **Code-reading Playbook**. Every card starts with the **problem** it addresses, asks **one focused question**, and sits at an ordered **step** in a category that builds toward a solution. Major concepts list **alternative implementations** with the case where each fits and its trade-off. Earlier seed cards are concept-first; newer staff-track cards add code reading, diagnostics (`debug`), prediction, design, incident, and behavioral work. Every card ties back to a C mental model, and the emphasis is on **understanding the concept and reading any code snippet**, not memorizing syntax.
+Nine phases, **109 cards** in **30 concept families**, and **21 labs**, plus a dedicated **Code-reading Playbook**. Every card starts with the **problem** it addresses, asks **one focused question in a senior-engineer voice**, and sits at an ordered **step** in a category that builds toward a solution. The RAII family is the reference ladder: it starts with the C memory bug, asks how C++ and Rust solve it, then takes one simple step at a time through the mechanisms. Major concepts list **alternative implementations** with the case where each fits and its trade-off. Earlier seed cards are concept-first; newer staff-track cards add code reading, diagnostics (`debug`), prediction, design, incident, and behavioral work. Every card ties back to a C mental model, and the emphasis is on **understanding the concept and reading any code snippet**, not memorizing syntax.
 
 | Phase | Name | Weeks | Cards | Labs |
 | --- | --- | --- | ---: | ---: |
 | 0 | Orientation | 1–2 | 8 | 3 |
 | 1 | Program model | 3–4 | 9 | 2 |
-| 2 | Values & lifetimes | 4–5 | 22 | 2 |
+| 2 | Values & lifetimes | 4–5 | 25 | 2 |
 | 3 | Abstraction & errors | 4–5 | 14 | 3 |
 | 4 | Generics & compile time | 4–5 | 9 | 2 |
 | 5 | Low-level & performance | 3–4 | 11 | 2 |
 | 6 | Concurrency & async | 4–5 | 11 | 2 |
 | 7 | Build, packages & FFI | 3–4 | 10 | 3 |
 | 8 | Reading & interviews | 6–8 | 12 | 2 |
-| **Total** | | | **106** | **21** |
+| **Total** | | | **109** | **21** |
 
 Current breakdown:
 
-- **Concept families:** 30 categories, each with a shared `problem` statement. The **RAII** family is the full build-up exemplar: 12 ordered cards from the manual-cleanup bug through destruction order, Rule of Zero/Five, ownership variants, fallible cleanup, and Rust `Drop`/drop order/panic behavior.
-- **Cards by track:** 38 C++, 34 Rust, 34 shared.
-- **Card types:** 45 concept, 7 contrast, 5 predict, 12 code reading, 12 review, 3 interview, 12 debug, 8 design, 1 incident, 1 behavioral.
-- **Levels (explicit on every card):** L1 4, L2 21, L3 55, L4 26.
+- **Concept families:** 30 categories, each with a shared `problem` statement. The **RAII** family is the full build-up exemplar: 15 ordered cards that start with the risk of manual allocation in C, ask how C++ and Rust remove that risk, then step through RAII, early returns and exceptions, destruction order, Rule of Five/Zero, ownership APIs, shared cycles, fallible cleanup, Rust ownership and `Drop`, drop order, panics, and the double-free debug case.
+- **Cards by track:** 39 C++, 35 Rust, 35 shared.
+- **Card types:** 48 concept, 7 contrast, 5 predict, 12 code reading, 12 review, 3 interview, 12 debug, 8 design, 1 incident, 1 behavioral.
+- **Levels (explicit on every card):** L1 6, L2 22, L3 55, L4 26.
 - **Labs:** 16 Code Labs (9 reading, 7 review) + 5 Build Labs; by track 10 C++, 8 Rust, 3 shared. Every phase has at least 2 labs.
-- **Explicit metadata:** all 106 cards and 21 labs expose `level`, `competency`, `scope`, `artifact`, `rubric`, and `staffSignal`; 27 cards also list alternative `solutions`. The 55 legacy cards and 11 legacy labs are backfilled in `content/legacy-meta.ts`, and all original card prompts are reframed in `content/reframe.ts`.
+- **Explicit metadata:** all 109 cards and 21 labs expose `level`, `competency`, `scope`, `artifact`, `rubric`, and `staffSignal`; 30 cards also list alternative `solutions`. The 55 legacy cards and 11 legacy labs are backfilled in `content/legacy-meta.ts`, and all original card prompts are reframed in `content/reframe.ts`.
 - **Role overlays:** `broad`, `systems` (backend/systems), `embedded` (embedded/low-level), `gamedev` (game/graphics/HPC). Overlays now weight mock selection and role-depth evidence.
 
 A staff-ready card starts with a **problem clarification** (the situation or failure that motivates the concept), asks **one focused question**, and may include a code snippet. The model answer explains the concept and why it solves the problem; where a concept has several reasonable implementations, `solutions` lists each approach, when to use it, and its trade-off. Cards also carry a C contrast, a rubric split into **must-hit points** and **red flags**, a review checklist, follow-up questions (the sub-questions that are deliberately not bundled into the prompt), version/standard metadata when relevant, and references. Labs add a realistic code or build snippet, a scenario, optional hints, a model analysis, a rubric, and a review checklist.
@@ -180,7 +180,7 @@ The scheduler is a compact SM-2-style algorithm in `src/lib/progress.ts`:
 │   ├── cards-systems.ts      # 16 cards, phases 6–8 (legacy seed; metadata backfilled)
 │   ├── cards-staff.ts        # 32 leveled code-reading/review/design/incident/staff cards
 │   ├── cards-debug.ts        # 12 diagnostic/debug cards across C++, Rust, and shared
-│   ├── cards-raii.ts         # 7 new RAII/Drop cards that complete the build-up family
+│   ├── cards-raii.ts         # 10 RAII ladder cards, including the new C-risk and Rust-ownership gates
 │   ├── families.ts           # 30 concept families: shared problem + summary per category
 │   ├── reframe.ts            # reviewed problem/single-question pass for original cards
 │   ├── legacy-meta.ts        # explicit metadata/rubrics for 55 legacy cards + 11 legacy labs
@@ -303,7 +303,8 @@ Guidelines:
 - Use inline Markdown (backticks, emphasis, links) freely in titles, questions, answers, checklists, follow-ups, hints, and scenarios. The UI renders titles and list items with `InlineMarkdown` so literal backticks don't leak into the page.
 - Keep answers conceptual: explain the rule, why it exists, failure modes, and the C contrast rather than listing syntax.
 - **One question per card.** State the problem in `problem`, then ask a single question in `question`. If you have a second question, either add a sibling card at the next `step` in the same family or put it in `followUps`; do not join questions with “and what/why/how” (the validator warns on bundled prompts).
-- **Build up within a family.** A family carries one shared `problem`; its cards form an ordered sequence from the motivating failing case through mechanism, variants, and failure modes. Add a new family to `content/families.ts` when the category has a distinct problem. Split a family if it grows past roughly a dozen cards.
+- **Write like a senior engineer talking to a teammate.** Open with a concrete situation, then ask one short conversational question. Prefer “Why does this C++ copy suddenly double-free?” over exam wording such as “What are the implications of user-declared destructors for implicit special-member generation?”
+- **Build up within a family, one simple step at a time.** A family carries one shared `problem`; its cards start from a simple concrete failure, then each card answers one question and makes the next question obvious. The RAII family is the reference ladder: C allocation risk → how C++/Rust remove it → RAII → early return/exception cleanup → destruction order → copying → Rule of Zero → ownership APIs → shared cycles → fallible cleanup → Rust ownership → `Drop` → drop order → panic → double-free debug. Add a new family to `content/families.ts` when the category has a distinct problem, and split a family when it stops reading as one ladder.
 - **Show the alternatives.** When a concept has several legitimate implementations, use `solutions` to name each approach, the situation where it fits, and its trade-off rather than presenting one design as universal.
 - Use triple-backtick fences for multi-line code blocks inside Markdown; the validator checks that fences are balanced.
 - Reference URLs must be `http(s)`.
@@ -339,7 +340,7 @@ Run `npm run validate` after any content change. It checks:
 - every card and lab exposes explicit `level`, `competency`, `scope`, `artifact`, and `rubric` (legacy seed items merge their metadata from `content/legacy-meta.ts`);
 - coverage summaries by level, type, competency, phase, and track, plus warnings for phases with too few labs or missing L3/L4 C++/Rust coverage.
 
-Current warnings are only scale signals: the bank is 106/600 cards and 21/55 labs toward the staff-ready target. All phase lab-coverage, `debug`-type, phase-0 L3/L4, explicit-metadata, family/step, and bundled-question warnings are resolved. Validation exits 0 with warnings; errors exit non-zero.
+Current warnings are only scale signals: the bank is 109/600 cards and 21/55 labs toward the staff-ready target. All phase lab-coverage, `debug`-type, phase-0 L3/L4, explicit-metadata, family/step, and bundled-question warnings are resolved. Validation exits 0 with warnings; errors exit non-zero.
 
 Not yet automated: compiling/running every snippet under pinned toolchains, expected-failure diagnostic matching, runnable lab tests/reference patches, expert calibration, and item analytics. Those remain roadmap items below.
 
@@ -375,7 +376,7 @@ Notes:
 
 ## Roadmap: from pilot bank to full curriculum
 
-The current 106 cards / 21 labs cover every phase, both language tracks, `debug` cards, explicit metadata/rubrics across the whole bank, and 30 concept families. The RAII family now demonstrates the target build-up shape end to end (problem → mechanism → order → special members → ownership variants → fallible cleanup → Rust `Drop`). Many other families still have one or two cards with follow-ups rather than a fully split sequence, so the next content pass should apply the RAII pattern to the remaining major concepts. It is still far short of a complete interview-prep corpus.
+The current 109 cards / 21 labs cover every phase, both language tracks, `debug` cards, explicit metadata/rubrics across the whole bank, and 30 concept families. Every prompt has been rewritten in a direct senior-engineer voice with one focused question. The RAII family now demonstrates the target build-up shape end to end: C manual-allocation risk → how C++/Rust remove it → RAII → early returns and exceptions → destruction order → Rule of Five/Zero → ownership APIs → shared cycles → fallible cleanup → Rust ownership → `Drop` → drop order → panics → double-free debug. Many other families still have one or two cards with follow-ups rather than a fully split sequence, so the next content pass should apply the RAII ladder pattern to the remaining major concepts. It is still far short of a complete interview-prep corpus.
 
 **Target: 600–800 cards and 35–55 labs.**
 
@@ -430,4 +431,4 @@ Additional checks for the leveled/staff pass (to run in a browser):
 - New debug cards and gap labs render level/competency badges, rubrics, and references correctly.
 - Learn groups cards by phase and concept family, shows the family problem, orders cards by step, and filters by family (`/learn?family=raii`).
 - Card detail shows the problem callout, one focused question, alternative implementations when present, family context, and the full build-up path; Next advances within the family first.
-- RAII family renders all 12 steps in order across phases 2, 3, and 8 with no duplicate or missing step.
+- RAII family renders all 15 steps in order across phases 2, 3, and 8 with no duplicate or missing step, starting from the C manual-allocation risk.
