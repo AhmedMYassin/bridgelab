@@ -4,6 +4,7 @@ import {
   BookOpen,
   Code2,
   Compass,
+  Dumbbell,
   FileCode2,
   Hammer,
   LayoutDashboard,
@@ -16,9 +17,9 @@ import {
   Waypoints,
   X,
 } from 'lucide-react';
-import { cards } from '../../content';
+import { cards, drills } from '../../content';
 import { useProgress } from '../context/ProgressContext';
-import { buildReviewQueue } from '../lib/progress';
+import { buildDrillReviewQueue, buildReviewQueue } from '../lib/progress';
 import { ProgressBar } from './ui';
 
 const NAV_ITEMS = [
@@ -26,6 +27,7 @@ const NAV_ITEMS = [
   { to: '/learn', label: 'Learn', icon: BookOpen },
   { to: '/playbook', label: 'Playbook', icon: Compass },
   { to: '/review', label: 'Review', icon: RefreshCw },
+  { to: '/drills', label: 'Drills', icon: Dumbbell },
   { to: '/labs/code', label: 'Code Lab', icon: FileCode2 },
   { to: '/labs/build', label: 'Build Lab', icon: Hammer },
   { to: '/mock', label: 'Mock Interview', icon: Mic },
@@ -51,8 +53,10 @@ export function Layout() {
   const { store, updateSettings } = useProgress();
 
   const queue = useMemo(() => buildReviewQueue(cards, store), [store]);
+  const drillQueue = useMemo(() => buildDrillReviewQueue(drills, store), [store]);
   const introduced = Object.keys(store.cards).length;
   const dueCount = queue.totalDue;
+  const dueDrills = drillQueue.length;
   const theme = store.settings.theme;
   const isLight =
     theme === 'light' ||
@@ -112,6 +116,7 @@ export function Layout() {
             >
               <Icon size={18} aria-hidden="true" />
               <span>{label}</span>
+              {to === '/drills' && dueDrills > 0 && <span className="nav-badge">{dueDrills}</span>}
             </NavLink>
           ))}
           <p className="nav-section-label">Workspace</p>

@@ -6,13 +6,15 @@
  * malformed resources. Keep this dependency-free so it stays fast and runs
  * before the app is built.
  */
-import { cards, labs, phases, roles, families, allCodeLabs, allBuildLabs } from '../content';
+import { cards, labs, drills, phases, roles, families, allCodeLabs, allBuildLabs } from '../content';
 import type {
   Artifact,
   Card,
   CardType,
   CodeSample,
   Competency,
+  Drill,
+  DrillKind,
   Lab,
   LabKind,
   Level,
@@ -37,6 +39,7 @@ const CARD_TYPES: CardType[] = [
 ];
 const STAFF_CARD_TYPES: CardType[] = ['debug', 'design', 'incident', 'behavioral'];
 const LAB_KINDS: LabKind[] = ['reading', 'review', 'build'];
+const DRILL_KINDS: DrillKind[] = ['predict', 'debug', 'choose', 'trace', 'write'];
 const LANGUAGES: CodeSample['language'][] = ['cpp', 'rust', 'c', 'cmake', 'toml', 'bash', 'text'];
 const LEVELS: Level[] = [1, 2, 3, 4];
 const COMPETENCIES: Competency[] = [
@@ -508,6 +511,84 @@ allCodeLabs.forEach((lab, index) => validateLab(lab, index, ['reading', 'review'
 allBuildLabs.forEach((lab, index) => validateLab(lab, index, ['build']));
 
 /* -------------------------------------------------------------------------- */
+/* Drills                                                                     */
+/* -------------------------------------------------------------------------- */
+const drillIds = new Set<string>();
+const drillsByPhase = new Map<number, number>();
+const drillsByTrack = new Map<Track, number>();
+const drillsByKind = new Map<DrillKind, number>();
+const drillsByLevel = new Map<Level, number>();
+const drillsByFamily = new Map<string, number>();
+
+function validateDrill(drill: Drill, index: number): void {
+  const scope = drill.id ? `drill ${drill.id}` : `drill[${index}]`;
+  if (!isNonEmptyString(drill.id)) {
+    fail(scope, 'id is missing');
+  } else {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(drill.id)) {
+      fail(scope, 'id must be lowercase kebab-case');
+    }
+    if (drillIds.has(drill.id)) fail(scope, 'duplicate drill id');
+    if (cardIds.has(drill.id)) fail(scope, 'drill id collides with a card id');
+    if (labIds.has(drill.id)) fail(scope, 'drill id collides with a lab id');
+    drillIds.add(drill.id);
+  }
+
+  if (!phaseIds.has(drill.phase)) fail(scope, `phase ${drill.phase} does not exist`);
+  else drillsByPhase.set(drill.phase, (drillsByPhase.get(drill.phase) ?? 0) + 1);
+
+  if (!TRACKS.includes(drill.track)) fail(scope, `invalid track "${String(drill.track)}"`);
+  else drillsByTrack.set(drill.track, (drillsByTrack.get(drill.track) ?? 0) + 1);
+
+  if (!DRILL_KINDS.includes(drill.kind)) fail(scope, `invalid kind "${String(drill.kind)}"`);
+  else drillsByKind.set(drill.kind, (drillsByKind.get(drill.kind) ?? 0) + 1);
+
+  if (!isNonEmptyString(drill.title)) fail(scope, 'title is missing');
+  if (!isNonEmptyString(drill.problem)) fail(scope, 'problem is missing');
+  if (!isNonEmptyString(drill.prompt)) fail(scope, 'prompt is missing');
+  else checkMarkdownFences(scope, 'prompt', drill.prompt);
+  if (!isNonEmptyString(drill.answer)) {
+    fail(scope, 'answer is missing');
+  } else {
+    if (drill.answer.trim().length < 80) warn(scope, 'answer is unusually short (< 80 chars)');
+    checkMarkdownFences(scope, 'answer', drill.answer);
+  }
+  if (drill.hints !== undefined) checkStringArray(scope, 'hints', drill.hints);
+  checkStringArray(scope, 'tags', drill.tags);
+  if (drill.checklist !== undefined) checkStringArray(scope, 'checklist', drill.checklist);
+  checkResources(scope, drill.references);
+  checkCode(scope, drill.code);
+
+  if (!Number.isFinite(drill.minutes) || drill.minutes <= 0) fail(scope, 'minutes must be a positive number');
+  else if (drill.minutes > 30) warn(scope, `minutes (${drill.minutes}) looks high for a short drill`);
+  if (![1, 2, 3, 4].includes(drill.difficulty)) {
+    fail(scope, `difficulty ${String(drill.difficulty)} must be 1–4`);
+  }
+
+  if (!isNonEmptyString(drill.familyId)) {
+    fail(scope, 'familyId is missing');
+  } else if (!familyIds.has(drill.familyId)) {
+    fail(scope, `familyId "${drill.familyId}" does not exist`);
+  } else {
+    drillsByFamily.set(drill.familyId, (drillsByFamily.get(drill.familyId) ?? 0) + 1);
+  }
+  if (drill.cardId !== undefined) {
+    if (!isNonEmptyString(drill.cardId)) fail(scope, 'cardId is present but empty');
+    else if (!cardIds.has(drill.cardId)) fail(scope, `cardId "${drill.cardId}" does not exist`);
+  }
+
+  checkItemMeta(scope, drill, true);
+  drillsByLevel.set(drill.level, (drillsByLevel.get(drill.level) ?? 0) + 1);
+}
+
+if (drills.length === 0) fail('drills', 'no practice drills defined');
+drills.forEach((drill, index) => validateDrill(drill, index));
+
+for (const familyId of drillsByFamily.keys()) {
+  if (!familyIds.has(familyId)) fail('drills', `drill family "${familyId}" is not defined`);
+}
+
+/* -------------------------------------------------------------------------- */
 /* Curriculum coverage                                                        */
 /* -------------------------------------------------------------------------- */
 for (const phase of phases) {
@@ -586,6 +667,7 @@ const summary = {
   roles: roles.length,
   families: families.length,
   cards: cards.length,
+  drills: drills.length,
   labs: labs.length,
   codeLabs: allCodeLabs.length,
   buildLabs: allBuildLabs.length,
@@ -609,6 +691,9 @@ const summary = {
   cardsByExplicitCompetency: Object.fromEntries(
     COMPETENCIES.map((competency) => [competency, cardsByCompetency.get(competency) ?? 0]),
   ),
+  drillsByFamily: Object.fromEntries([...drillsByFamily.entries()].sort((a, b) => a[0].localeCompare(b[0]))),
+  drillsByKind: Object.fromEntries([...DRILL_KINDS.map((kind) => [kind, drillsByKind.get(kind) ?? 0])]),
+  drillsByLevel: Object.fromEntries([...LEVELS.map((level) => [level, drillsByLevel.get(level) ?? 0])]),
   labsByPhase: Object.fromEntries([...labsByPhase.entries()].sort((a, b) => a[0] - b[0])),
   labsByTrack: Object.fromEntries(TRACKS.map((track) => [track, labsByTrack.get(track) ?? 0])),
   labsByKind: Object.fromEntries(LAB_KINDS.map((kind) => [kind, labsByKind.get(kind) ?? 0])),
@@ -629,4 +714,4 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log(`\nContent is valid: ${cards.length} cards, ${labs.length} labs across ${phases.length} phases.`);
+console.log(`\nContent is valid: ${cards.length} cards, ${drills.length} drills, ${labs.length} labs across ${phases.length} phases.`);

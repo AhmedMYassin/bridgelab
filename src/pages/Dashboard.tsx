@@ -7,6 +7,7 @@ import {
   CalendarCheck,
   CheckCircle2,
   CodeXml,
+  Dumbbell,
   Flame,
   Hammer,
   Layers,
@@ -16,11 +17,12 @@ import {
   Sparkles,
   Target,
 } from 'lucide-react';
-import { cards, labs, phases, roles, allBuildLabs, allCodeLabs } from '../../content';
+import { cards, drills, labs, phases, roles, allBuildLabs, allCodeLabs } from '../../content';
 import { useProgress } from '../context/ProgressContext';
 import { InlineMarkdown } from '../components/Markdown';
 import {
   activityByDay,
+  buildDrillReviewQueue,
   buildLabReviewQueue,
   buildReviewQueue,
   computeStreak,
@@ -62,6 +64,7 @@ export function Dashboard() {
   const { store } = useProgress();
   const now = useMemo(() => new Date(), []);
   const queue = useMemo(() => buildReviewQueue(cards, store, now), [store, now]);
+  const dueDrills = useMemo(() => buildDrillReviewQueue(drills, store, now), [store, now]);
   const dueLabs = useMemo(() => buildLabReviewQueue(labs, store, now), [store, now]);
   const gates = useMemo(() => computeReadinessGates(cards, labs, store), [store]);
   const activity = useMemo(() => activityByDay(store, 14, now), [store, now]);
@@ -109,6 +112,7 @@ export function Dashboard() {
   }).filter((item) => item.total > 0);
 
   const codeDone = allCodeLabs.filter((lab) => (store.labs[lab.id]?.attempts ?? 0) > 0).length;
+  const drillsDone = drills.filter((drill) => (store.drills[drill.id]?.attempts ?? 0) > 0).length;
   const buildDone = allBuildLabs.filter((lab) => (store.labs[lab.id]?.attempts ?? 0) > 0).length;
   const lastMock = store.sessions[store.sessions.length - 1];
   const lastMockAvg = lastMock ? qualityScore(lastMock.results.map((result) => result.grade)) : null;
@@ -299,6 +303,11 @@ export function Dashboard() {
               <span>
                 <RotateCcw size={13} aria-hidden="true" /> {pluralize(queue.dueReviews, 'review')} due
               </span>
+              {dueDrills.length > 0 && (
+                <span>
+                  <Dumbbell size={13} aria-hidden="true" /> {pluralize(dueDrills.length, 'drill')} due for a rep
+                </span>
+              )}
               {dueLabs.length > 0 && (
                 <span>
                   <Hammer size={13} aria-hidden="true" /> {pluralize(dueLabs.length, 'lab')} due for another pass
@@ -346,11 +355,21 @@ export function Dashboard() {
             <div className="panel-head">
               <div>
                 <p className="eyebrow">Practice</p>
-                <h2>Labs & interview reps</h2>
+                <h2>Drills, labs & interview reps</h2>
               </div>
               <span className="muted small">{totalActivity} activities in 14 days</span>
             </div>
             <div className="practice-grid">
+              <Link to="/drills" className="practice-card">
+                <span className="practice-icon tone-teal">
+                  <Dumbbell size={20} aria-hidden="true" />
+                </span>
+                <div>
+                  <strong>Practice Drills</strong>
+                  <p>{drillsDone} of {drills.length} short drills attempted</p>
+                </div>
+                <ProgressBar value={percent(drillsDone, drills.length)} height={5} tone="teal" />
+              </Link>
               <Link to="/labs/code" className="practice-card">
                 <span className="practice-icon tone-accent">
                   <CodeXml size={20} aria-hidden="true" />
@@ -483,6 +502,10 @@ export function Dashboard() {
               <div>
                 <span className="stat-mini-label">Concept bank</span>
                 <strong>{cards.length} Q&As</strong>
+              </div>
+              <div>
+                <span className="stat-mini-label">Drills</span>
+                <strong>{drills.length} reps</strong>
               </div>
               <div>
                 <span className="stat-mini-label">Labs</span>

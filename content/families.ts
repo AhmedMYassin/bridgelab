@@ -93,6 +93,16 @@ export const families: ConceptFamily[] = [
       'Connect aliasing rules, reference lifetimes, view invalidation, and the places where each language still cannot help.',
   },
   {
+    id: 'shared-graphs',
+    title: 'Shared ownership and graph-shaped data',
+    phase: 2,
+    track: 'rust',
+    problem:
+      'Single-owner trees fit `Box` and plain references, but a graph can give one node several parents, back-links, and paths that form cycles. Rust makes the ownership choice explicit, and each choice moves cost to a different place.',
+    summary:
+      'Move from tree ownership to shared graphs: decide which edges own, understand `Rc<RefCell<T>>` as runtime-checked aliasing, and compare shared nodes with an arena of index handles.',
+  },
+  {
     id: 'pin',
     title: 'Self-reference and Pin',
     phase: 5,

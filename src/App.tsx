@@ -7,6 +7,7 @@ import { Learn } from './pages/Learn';
 import { CardDetail } from './pages/CardDetail';
 import { Review } from './pages/Review';
 import { LabDetailPage, LabListPage } from './pages/Labs';
+import { DrillDetailPage, DrillListPage } from './pages/Drills';
 import { MockInterview } from './pages/Mock';
 import { SettingsPage } from './pages/Settings';
 import { Playbook } from './pages/Playbook';
@@ -43,6 +44,8 @@ export default function App() {
             <Route path="labs/code/:labId" element={<LabDetailPage kind="code" />} />
             <Route path="labs/build" element={<LabListPage kind="build" />} />
             <Route path="labs/build/:labId" element={<LabDetailPage kind="build" />} />
+            <Route path="drills" element={<DrillListPage />} />
+            <Route path="drills/:drillId" element={<DrillDetailPage />} />
             <Route path="mock" element={<MockInterview />} />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="*" element={<NotFound />} />

@@ -12,10 +12,12 @@ import {
   addMockSession,
   createEmptyStore,
   gradeCard,
+  gradeDrill,
   gradeLab,
   loadStore,
   sanitizeStore,
   saveCardAnswer,
+  saveDrillNotes,
   saveLabNotes,
   saveStore,
   STORAGE_KEY,
@@ -25,6 +27,8 @@ interface ProgressContextValue {
   store: ProgressStore;
   grade: (cardId: string, value: Grade) => void;
   setCardAnswer: (cardId: string, answer: string) => void;
+  gradeDrillAttempt: (drillId: string, value: Grade, notes: string) => void;
+  setDrillNotes: (drillId: string, notes: string) => void;
   gradeLabAttempt: (labId: string, value: Grade, notes: string) => void;
   setLabNotes: (labId: string, notes: string) => void;
   saveMock: (session: MockSession) => void;
@@ -75,6 +79,14 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     setStore((current) => saveCardAnswer(current, cardId, answer));
   }, []);
 
+  const gradeDrillAttempt = useCallback((drillId: string, value: Grade, notes: string) => {
+    setStore((current) => gradeDrill(current, drillId, value, notes));
+  }, []);
+
+  const setDrillNotes = useCallback((drillId: string, notes: string) => {
+    setStore((current) => saveDrillNotes(current, drillId, notes));
+  }, []);
+
   const gradeLabAttempt = useCallback((labId: string, value: Grade, notes: string) => {
     setStore((current) => gradeLab(current, labId, value, notes));
   }, []);
@@ -107,6 +119,8 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       store,
       grade,
       setCardAnswer,
+      gradeDrillAttempt,
+      setDrillNotes,
       gradeLabAttempt,
       setLabNotes,
       saveMock,
@@ -114,7 +128,19 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       reset,
       importStore,
     }),
-    [store, grade, setCardAnswer, gradeLabAttempt, setLabNotes, saveMock, updateSettings, reset, importStore],
+    [
+      store,
+      grade,
+      setCardAnswer,
+      gradeDrillAttempt,
+      setDrillNotes,
+      gradeLabAttempt,
+      setLabNotes,
+      saveMock,
+      updateSettings,
+      reset,
+      importStore,
+    ],
   );
 
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>;

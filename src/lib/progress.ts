@@ -1,6 +1,7 @@
 import type {
   Card,
   CardProgress,
+  DrillProgress,
   Grade,
   LabProgress,
   MockSession,
@@ -26,6 +27,7 @@ export function createEmptyStore(): ProgressStore {
     version: EXPORT_VERSION,
     cards: {},
     cardAnswers: {},
+    drills: {},
     labs: {},
     sessions: [],
     settings: { ...defaultSettings, roles: [...defaultSettings.roles] },
@@ -105,6 +107,24 @@ export function sanitizeStore(raw: unknown): ProgressStore {
     for (const [cardId, value] of Object.entries(raw.cardAnswers)) {
       if (typeof value === 'string' && value.length <= 20_000) {
         cardAnswers[cardId] = value;
+      }
+    }
+  }
+
+  const drills: Record<string, DrillProgress> = {};
+  if (isRecord(raw.drills)) {
+    for (const [id, value] of Object.entries(raw.drills)) {
+      if (isRecord(value) && typeof value.lastAttemptAt === 'string') {
+        drills[id] = {
+          drillId: typeof value.drillId === 'string' ? value.drillId : id,
+          attempts: typeof value.attempts === 'number' ? value.attempts : 1,
+          lastGrade: Math.max(0, Math.min(3, Number(value.lastGrade) || 0)) as Grade,
+          lastAttemptAt: value.lastAttemptAt,
+          notes: typeof value.notes === 'string' ? value.notes : '',
+          ...(typeof value.due === 'string' ? { due: value.due } : {}),
+          ...(typeof value.interval === 'number' ? { interval: value.interval } : {}),
+          ...(typeof value.reps === 'number' ? { reps: value.reps } : {}),
+        };
       }
     }
   }
@@ -191,6 +211,7 @@ export function sanitizeStore(raw: unknown): ProgressStore {
     version: EXPORT_VERSION,
     cards,
     cardAnswers,
+    drills,
     labs,
     sessions,
     settings,
@@ -340,6 +361,96 @@ export function gradeLab(
     labs: {
       ...store.labs,
       [labId]: scheduleLab(store.labs[labId], labId, grade, notes, now),
+    },
+  };
+}
+
+export function scheduleDrill(
+  previous: DrillProgress | undefined,
+  drillId: string,
+  grade: Grade,
+  notes: string,
+  now: Date = new Date(),
+): DrillProgress {
+  const isNew = !previous || previous.attempts === 0;
+  const previousInterval = previous?.interval ?? 0;
+  const previousReps = previous?.reps ?? 0;
+  let interval: number;
+  let reps: number;
+  if (grade === 0) {
+    interval = 10 / (24 * 60);
+    reps = 0;
+  } else if (grade === 1) {
+    interval = isNew ? 0.5 : Math.max(0.5, previousInterval * 1.1);
+    reps = previousReps + 1;
+  } else if (grade === 2) {
+    interval = isNew ? 1 : previousInterval < 1 ? 1 : previousReps <= 1 ? 3 : previousInterval * 2;
+    reps = previousReps + 1;
+  } else {
+    interval = isNew ? 2 : previousInterval < 1 ? 2 : previousInterval * 2.6;
+    reps = previousReps + 1;
+  }
+  interval = Math.min(120, Math.round(interval * 1000) / 1000);
+  return {
+    drillId,
+    attempts: (previous?.attempts ?? 0) + 1,
+    lastGrade: grade,
+    lastAttemptAt: now.toISOString(),
+    notes,
+    due: new Date(now.getTime() + interval * DAY_MS).toISOString(),
+    interval,
+    reps,
+  };
+}
+
+export function gradeDrill(
+  store: ProgressStore,
+  drillId: string,
+  grade: Grade,
+  notes: string,
+  now: Date = new Date(),
+): ProgressStore {
+  return {
+    ...store,
+    drills: {
+      ...store.drills,
+      [drillId]: scheduleDrill(store.drills[drillId], drillId, grade, notes, now),
+    },
+  };
+}
+
+export function buildDrillReviewQueue<T extends { id: string }>(
+  drills: T[],
+  store: ProgressStore,
+  now: Date = new Date(),
+): { drill: T; progress: DrillProgress }[] {
+  return drills
+    .map((drill) => ({ drill, progress: store.drills[drill.id] }))
+    .filter(
+      (entry): entry is { drill: T; progress: DrillProgress } =>
+        !!entry.progress &&
+        entry.progress.attempts > 0 &&
+        !!entry.progress.due &&
+        new Date(entry.progress.due).getTime() <= now.getTime(),
+    )
+    .sort((a, b) => new Date(a.progress.due!).getTime() - new Date(b.progress.due!).getTime());
+}
+
+export function saveDrillNotes(store: ProgressStore, drillId: string, notes: string): ProgressStore {
+  const previous = store.drills[drillId];
+  return {
+    ...store,
+    drills: {
+      ...store.drills,
+      [drillId]: previous
+        ? { ...previous, notes }
+        : {
+            drillId,
+            attempts: 0,
+            lastGrade: 0,
+            lastAttemptAt: '',
+            notes,
+          },
     },
   };
 }
@@ -505,6 +616,12 @@ export function activityByDay(store: ProgressStore, days = 14, now: Date = new D
       counts.set(key, (counts.get(key) ?? 0) + 1);
     }
   }
+  for (const drill of Object.values(store.drills)) {
+    if (drill.attempts > 0 && drill.lastAttemptAt) {
+      const key = localDateKey(drill.lastAttemptAt);
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+  }
   for (const lab of Object.values(store.labs)) {
     if (lab.attempts > 0 && lab.lastAttemptAt) {
       const key = localDateKey(lab.lastAttemptAt);
@@ -528,6 +645,9 @@ export function computeStreak(store: ProgressStore, now: Date = new Date()): num
   const active = new Set<string>();
   for (const progress of Object.values(store.cards)) {
     for (const event of progress.history) active.add(localDateKey(event.at));
+  }
+  for (const drill of Object.values(store.drills)) {
+    if (drill.attempts > 0 && drill.lastAttemptAt) active.add(localDateKey(drill.lastAttemptAt));
   }
   for (const lab of Object.values(store.labs)) {
     if (lab.attempts > 0 && lab.lastAttemptAt) active.add(localDateKey(lab.lastAttemptAt));

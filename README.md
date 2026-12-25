@@ -33,29 +33,30 @@ The app uses `HashRouter`, so the production build works on any static host with
 
 The curriculum covers
 
-Nine phases, **109 cards** in **30 concept families**, and **21 labs**, plus a dedicated **Code-reading Playbook**. Every card starts with the **problem** it addresses, asks **one focused question in a senior-engineer voice**, and sits at an ordered **step** in a category that builds toward a solution. The RAII family is the reference ladder: it starts with the C memory bug, asks how C++ and Rust solve it, then takes one simple step at a time through the mechanisms. Major concepts list **alternative implementations** with the case where each fits and its trade-off. Earlier seed cards are concept-first; newer staff-track cards add code reading, diagnostics (`debug`), prediction, design, incident, and behavioral work. Every card ties back to a C mental model, and the emphasis is on **understanding the concept and reading any code snippet**, not memorizing syntax.
+Nine phases, **113 cards** in **31 concept families**, **5 short practice drills**, and **22 labs**, plus a dedicated **Code-reading Playbook**. Every card starts with the **problem** it addresses, asks **one focused question in a senior-engineer voice**, and sits at an ordered **step** in a category that builds toward a solution. The RAII family is the reference ladder: it starts with the C memory bug, asks how C++ and Rust solve it, then takes one simple step at a time through the mechanisms. Major concepts list **alternative implementations** with the case where each fits and its trade-off. Earlier seed cards are concept-first; newer staff-track cards add code reading, diagnostics (`debug`), prediction, design, incident, and behavioral work. Every card ties back to a C mental model, and the emphasis is on **understanding the concept and reading any code snippet**, not memorizing syntax.
 
-| Phase | Name | Weeks | Cards | Labs |
-| --- | --- | --- | ---: | ---: |
-| 0 | Orientation | 1–2 | 8 | 3 |
-| 1 | Program model | 3–4 | 9 | 2 |
-| 2 | Values & lifetimes | 4–5 | 25 | 2 |
-| 3 | Abstraction & errors | 4–5 | 14 | 3 |
-| 4 | Generics & compile time | 4–5 | 9 | 2 |
-| 5 | Low-level & performance | 3–4 | 11 | 2 |
-| 6 | Concurrency & async | 4–5 | 11 | 2 |
-| 7 | Build, packages & FFI | 3–4 | 10 | 3 |
-| 8 | Reading & interviews | 6–8 | 12 | 2 |
-| **Total** | | | **109** | **21** |
+| Phase | Name | Weeks | Cards | Drills | Labs |
+| --- | --- | --- | ---: | ---: | ---: |
+| 0 | Orientation | 1–2 | 8 | 0 | 3 |
+| 1 | Program model | 3–4 | 9 | 0 | 2 |
+| 2 | Values & lifetimes | 4–5 | 29 | 5 | 3 |
+| 3 | Abstraction & errors | 4–5 | 14 | 0 | 3 |
+| 4 | Generics & compile time | 4–5 | 9 | 0 | 2 |
+| 5 | Low-level & performance | 3–4 | 11 | 0 | 2 |
+| 6 | Concurrency & async | 4–5 | 11 | 0 | 2 |
+| 7 | Build, packages & FFI | 3–4 | 10 | 0 | 3 |
+| 8 | Reading & interviews | 6–8 | 12 | 0 | 2 |
+| **Total** | | | **113** | **5** | **22** |
 
 Current breakdown:
 
-- **Concept families:** 30 categories, each with a shared `problem` statement. The **RAII** family is the full build-up exemplar: 15 ordered cards that start with the risk of manual allocation in C, ask how C++ and Rust remove that risk, then step through RAII, early returns and exceptions, destruction order, Rule of Five/Zero, ownership APIs, shared cycles, fallible cleanup, Rust ownership and `Drop`, drop order, panics, and the double-free debug case.
-- **Cards by track:** 39 C++, 35 Rust, 35 shared.
-- **Card types:** 48 concept, 7 contrast, 5 predict, 12 code reading, 12 review, 3 interview, 12 debug, 8 design, 1 incident, 1 behavioral.
-- **Levels (explicit on every card):** L1 6, L2 22, L3 55, L4 26.
-- **Labs:** 16 Code Labs (9 reading, 7 review) + 5 Build Labs; by track 10 C++, 8 Rust, 3 shared. Every phase has at least 2 labs.
-- **Explicit metadata:** all 109 cards and 21 labs expose `level`, `competency`, `scope`, `artifact`, `rubric`, and `staffSignal`; 30 cards also list alternative `solutions`. The 55 legacy cards and 11 legacy labs are backfilled in `content/legacy-meta.ts`, and all original card prompts are reframed in `content/reframe.ts`.
+- **Concept families:** 31 categories, each with a shared `problem` statement. The **RAII** family is the full build-up exemplar: 15 ordered cards that start with the risk of manual allocation in C, ask how C++ and Rust remove that risk, then step through RAII, early returns and exceptions, destruction order, Rule of Five/Zero, ownership APIs, shared cycles, fallible cleanup, Rust ownership and `Drop`, drop order, panics, and the double-free debug case. The **Shared ownership and graph-shaped data** family is the first complete family pack: 4 ordered cards on ownership edges, `Rc<RefCell<T>>`, re-entrant borrow panics, and arena graphs, plus 5 short drills and a synthesis lab.
+- **Cards by track:** 39 C++, 39 Rust, 35 shared.
+- **Card types:** 50 concept, 7 contrast, 5 predict, 12 code reading, 12 review, 3 interview, 13 debug, 9 design, 1 incident, 1 behavioral.
+- **Levels (explicit on every card):** L1 6, L2 24, L3 57, L4 26.
+- **Drills:** 5 short practice items in the shared-graphs family, one each of trace, predict, debug, choose, and write. Drills are smaller than labs and link back to the concept card they practice.
+- **Labs:** 17 Code Labs (9 reading, 8 review) + 5 Build Labs; by track 10 C++, 9 Rust, 3 shared. Every phase has at least 2 labs.
+- **Explicit metadata:** all 113 cards, 5 drills, and 22 labs expose `level`, `competency`, `scope`, `artifact`, `rubric`, and `staffSignal`; 33 cards also list alternative `solutions`. The 55 legacy cards and 11 legacy labs are backfilled in `content/legacy-meta.ts`, and all original card prompts are reframed in `content/reframe.ts`.
 - **Role overlays:** `broad`, `systems` (backend/systems), `embedded` (embedded/low-level), `gamedev` (game/graphics/HPC). Overlays now weight mock selection and role-depth evidence.
 
 A staff-ready card starts with a **problem clarification** (the situation or failure that motivates the concept), asks **one focused question**, and may include a code snippet. The model answer explains the concept and why it solves the problem; where a concept has several reasonable implementations, `solutions` lists each approach, when to use it, and its trade-off. Cards also carry a C contrast, a rubric split into **must-hit points** and **red flags**, a review checklist, follow-up questions (the sub-questions that are deliberately not bundled into the prompt), version/standard metadata when relevant, and references. Labs add a realistic code or build snippet, a scenario, optional hints, a model analysis, a rubric, and a review checklist.
@@ -75,7 +76,7 @@ Target pacing in the app is independent of real time: the copy is tuned for a 6�
 - **Evidence gates** replacing the old single readiness number: concept knowledge, code reading & review, build/debug, L3/L4 scope, role overlay depth, and staff-loop simulations. A gate with zero attempts reads **Evidence missing**, not failed or 0% weak.
 - Competency coverage showing "No evidence yet" separately from weak coverage, scored only over touched concepts.
 - 14-day activity chart and study rhythm summary.
-- Quick links to Code Lab, Build Lab, Mock Interview, the reading Playbook, and current role overlays with weighted-prompt counts.
+- Quick links to Practice Drills, Code Lab, Build Lab, Mock Interview, the reading Playbook, and current role overlays with weighted-prompt counts.
 
 The gates are an explicit local study signal, not a hiring prediction.
 
@@ -107,9 +108,19 @@ The gates are an explicit local study signal, not a hiring prediction.
 - Session summary with accuracy, grade distribution, and next due date.
 - Shows an empty state with the next scheduled review when nothing is due.
 
+### Practice Drills (`/drills`, `/drills/:drillId`)
+
+Short, focused reps that sit between concept cards and labs. Each drill isolates one failure mode: predict output, trace ownership, debug a panic or leak, choose a design, or rewrite a small module.
+
+- Grouped by concept family, with track and drill-kind filters.
+- Write an answer before reveal (saved locally), open hints if stuck, then reveal the model answer.
+- Reveal links back to the related concept card, rubric must-hits/red flags, review checklist, references, and self-grade.
+- Drill attempts use the same compact spaced-review schedule as labs; due drills show on the list, dashboard, and sidebar badge.
+- The first pack includes five drills for shared ownership and graph-shaped data.
+
 ### Code Lab (`/labs/code`, `/labs/code/:labId`)
 
-16 reading/review scenarios including dangling views, `RefCell` borrow panics, slicing and dispatch, exception-safety invariants, `Rc`/`Weak` cycles, data races, holding a `MutexGuard` across `.await`, ABI symbol reading, view-lifetime review, generic constraint diagnostics, an unsound safe iterator, C++/Rust diagnostic triage, closure `FnMut` bounds, module privacy, generic comparison bounds, and strict-aliasing review.
+17 reading/review scenarios including dangling views, `RefCell` borrow panics, slicing and dispatch, exception-safety invariants, `Rc`/`Weak` cycles, data races, holding a `MutexGuard` across `.await`, ABI symbol reading, view-lifetime review, generic constraint diagnostics, an unsound safe iterator, C++/Rust diagnostic triage, closure `FnMut` bounds, module privacy, generic comparison bounds, strict-aliasing review, and the shared-task DAG that combines a re-entrant `RefCell` borrow with a strong `Rc` cycle.
 
 - Read the scenario and code, optionally open hints.
 - Write analysis notes locally before/while revealing (saved on blur and reveal).
@@ -142,7 +153,7 @@ Five build/contract diagnosis scenarios: missing target source/linker failure, C
 ### Local-first storage
 
 - Storage key: `bridgelab.progress.v1` (`STORAGE_KEY` in `src/lib/progress.ts`).
-- Export format: `{ "version": 1, "cards": {...}, "cardAnswers": {...}, "labs": {...}, "sessions": [...], "settings": {...} }`.
+- Export format: `{ "version": 1, "cards": {...}, "cardAnswers": {...}, "drills": {...}, "labs": {...}, "sessions": [...], "settings": {...} }`.
 - Data is sanitized on load/import: invalid fields fall back to safe defaults and unknown IDs are ignored by the UI. Saved answer drafts are capped at 20,000 characters; mock `mode` is optional for older sessions.
 - Changes sync across tabs via the browser `storage` event (reloading the store).
 
@@ -162,7 +173,7 @@ The scheduler is a compact SM-2-style algorithm in `src/lib/progress.ts`:
 - Daily new-card allowance = `dailyNewLimit − cards whose first review event is today` (minimum 0). Practice-ahead bypasses the limit and does not persist until graded.
 - Streak counts consecutive local calendar days with any activity (card review, lab attempt, or mock session), allowing the streak to remain alive if today's activity hasn't happened yet but yesterday was active.
 - Lab attempts are cumulative; the latest grade and notes are shown. Lab notes can be saved before any attempt (`attempts: 0`).
-- Labs use their own compact spaced schedule: Again ~10 minutes, Hard ~0.5–1.1× previous, Good 1 day then 3 days then ~2×, Easy 2 days then ~2.6× (capped at 365 days). Due labs surface on the dashboard and lab list; same-lab `notes` are preserved.
+- Labs use their own compact spaced schedule: Again ~10 minutes, Hard ~0.5–1.1× previous, Good 1 day then 3 days then ~2×, Easy 2 days then ~2.6× (capped at 365 days). Due labs surface on the dashboard and lab list; same-lab `notes` are preserved. Drills use the same compact schedule and cap at 120 days.
 - Card answer drafts are stored per card in `cardAnswers` and restored when reopening Learn or Review.
 - Evidence gates (`src/lib/readiness.ts`) combine retained cards, solved labs, L3/L4 items, selected role overlays, and staff-loop sessions. A gate with no evidence is `missing`, not zero-quality.
 
@@ -181,14 +192,17 @@ The scheduler is a compact SM-2-style algorithm in `src/lib/progress.ts`:
 │   ├── cards-staff.ts        # 32 leveled code-reading/review/design/incident/staff cards
 │   ├── cards-debug.ts        # 12 diagnostic/debug cards across C++, Rust, and shared
 │   ├── cards-raii.ts         # 10 RAII ladder cards, including the new C-risk and Rust-ownership gates
-│   ├── families.ts           # 30 concept families: shared problem + summary per category
+│   ├── cards-shared-graphs.ts # 4-card shared ownership / graph pack
+│   ├── drills-shared-graphs.ts # 5 short drills for the shared-graphs family
+│   ├── labs-shared-graphs.ts # synthesis review lab for the shared-graphs family
+│   ├── families.ts           # 31 concept families: shared problem + summary per category
 │   ├── reframe.ts            # reviewed problem/single-question pass for original cards
 │   ├── legacy-meta.ts        # explicit metadata/rubrics for 55 legacy cards + 11 legacy labs
 │   ├── labs.ts               # 7 original code reading/review labs
 │   ├── buildLabs.ts          # 4 original build/diagnostic labs
 │   ├── labs-staff.ts         # 5 additional leveled review/build/incident labs
 │   ├── labs-gaps.ts          # 5 reading/review labs closing phase 0/1/4/5 breadth gaps
-│   └── index.ts              # merges legacy metadata + reframes; cards, labs, phases, roles, families
+│   └── index.ts              # merges legacy metadata + reframes; cards, drills, labs, phases, roles, families
 ├── scripts/
 │   └── validate-content.ts   # integrity + metadata/rubric/coverage checks
 ├── public/
@@ -218,6 +232,7 @@ The scheduler is a compact SM-2-style algorithm in `src/lib/progress.ts`:
 │       ├── CardDetail.tsx
 │       ├── Playbook.tsx      # code-reading method, lenses, and practice routes
 │       ├── Review.tsx
+│       ├── Drills.tsx        # DrillListPage + DrillDetailPage
 │       ├── Labs.tsx          # LabListPage + LabDetailPage (kind="code"|"build")
 │       ├── Mock.tsx
 │       └── Settings.tsx
@@ -234,6 +249,7 @@ Routes:
 - `/learn/:cardId` — card detail
 - `/playbook` — code-reading method and practice routes
 - `/review` — spaced review session
+- `/drills` and `/drills/:drillId` — Practice Drills
 - `/labs/code` and `/labs/code/:labId` — Code Lab
 - `/labs/build` and `/labs/build/:labId` — Build Lab
 - `/mock` — Mock Interview setup/session/debrief
@@ -316,6 +332,12 @@ Guidelines:
 - **Build lab:** append to `buildLabs` in `content/buildLabs.ts` or `content/labs-staff.ts` with `kind: 'build'`. A code/build snippet is strongly recommended (validator warns if missing).
 
 Core fields: `id`, `phase`, `track`, `kind`, `title`, `scenario`, `prompt` (Markdown), `modelAnswer` (Markdown), `tags`, `minutes`; plus `level`, `competency`, `scope`, `artifact`, `rubric`, `staffSignal`, `familyId`, and `standard` on every lab in the current bank. Legacy seed labs get their explicit metadata backfilled from `content/legacy-meta.ts`; new labs should declare these fields directly so they appear with level/competency badges and rubric self-checks.
+
+### Adding a drill
+
+Add a `Drill` object in a `content/drills-*.ts` module and export it from `content/index.ts`. Drills are shorter than labs (typically 5–12 minutes) and focus on one mechanism.
+
+Required fields: `id`, `phase`, `track`, `kind` (`predict` | `debug` | `choose` | `trace` | `write`), `title`, `problem`, `prompt`, `answer`, `tags`, `minutes`, `difficulty`, `level`, `competency`, `scope`, `artifact`, `familyId`, `rubric`, `staffSignal`, and `standard`. Optional: `code`, `hints`, `checklist`, `references`, `cardId` (links back to a concept card in the same family). Drills use the same `id` namespace as cards and labs, so IDs must not collide.
 
 ### Adding a phase or role overlay
 

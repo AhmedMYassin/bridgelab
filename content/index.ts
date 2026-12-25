@@ -5,11 +5,14 @@ import { systemsCards } from './cards-systems';
 import { staffCards } from './cards-staff';
 import { debugCards } from './cards-debug';
 import { raiiCards } from './cards-raii';
+import { sharedGraphCards } from './cards-shared-graphs';
 import { cardReframes } from './reframe';
 import { codeLabs } from './labs';
 import { buildLabs } from './buildLabs';
 import { staffCodeLabs, staffBuildLabs } from './labs-staff';
 import { gapCodeLabs } from './labs-gaps';
+import { sharedGraphDrills } from './drills-shared-graphs';
+import { sharedGraphLabs } from './labs-shared-graphs';
 import { legacyCardMeta, legacyLabMeta, type ItemMeta } from './legacy-meta';
 import { phases, roles } from './curriculum';
 
@@ -37,16 +40,18 @@ export const allCodeLabs = [
   ...codeLabs.map((lab) => withLegacyMeta<Lab>(lab, legacyLabMeta[lab.id])),
   ...staffCodeLabs,
   ...gapCodeLabs,
+  ...sharedGraphLabs,
 ];
 export const allBuildLabs = [
   ...buildLabs.map((lab) => withLegacyMeta<Lab>(lab, legacyLabMeta[lab.id])),
   ...staffBuildLabs,
 ];
+export const drills = [...sharedGraphDrills];
 export const cards = [
   ...[...foundationCards, ...advancedCards, ...systemsCards].map((card) =>
     withReframe(withLegacyMeta<Card>(card, legacyCardMeta[card.id])),
   ),
-  ...[...staffCards, ...debugCards, ...raiiCards].map(withReframe),
+  ...[...staffCards, ...debugCards, ...raiiCards, ...sharedGraphCards].map(withReframe),
 ];
 export const labs = [...allCodeLabs, ...allBuildLabs];
 
