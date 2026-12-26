@@ -127,7 +127,7 @@ export const DIFFICULTY_LABEL: Record<number, string> = {
   4: 'Deep',
 };
 
-export const GRADES: Grade[] = [0, 1, 2, 3];
+export const GRADES: Grade[] = [1, 2, 3];
 
 export function phaseTone(phase: number): string {
   return `phase-${phase}`;

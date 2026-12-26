@@ -97,29 +97,6 @@ function ReviewSession({ mode }: { mode: LearningMode }) {
     [current, grade],
   );
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      const target = event.target as HTMLElement | null;
-      if (
-        target &&
-        (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable)
-      ) {
-        return;
-      }
-      if (done || !current) return;
-      if (!revealed && (event.key === ' ' || event.key === 'Enter')) {
-        event.preventDefault();
-        setRevealed(true);
-      } else if (revealed && ['0', '1', '2', '3'].includes(event.key)) {
-        event.preventDefault();
-        advance(Number(event.key) as Grade);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [advance, current, done, revealed]);
-
   const startFresh = () => {
     const next = buildReviewQueue(modeCards, store, new Date()).queue;
     setQueue(next);
@@ -161,8 +138,8 @@ function ReviewSession({ mode }: { mode: LearningMode }) {
             {accuracy >= 80
               ? 'Strong recall. Your intervals will stretch out.'
               : accuracy >= 50
-                ? 'Solid work. The cards you marked Again or Hard will come back sooner.'
-                : 'These ideas are still forming. Re-read the checklists and try again after a short break.'}
+                ? 'Solid work. The cards you marked Hard will come back sooner.'
+                : 'These ideas are still forming. Re-read the model answers and try again after a short break.'}
           </p>
           <div className="summary-stats">
             <div>
@@ -289,7 +266,7 @@ function ReviewSession({ mode }: { mode: LearningMode }) {
 
           {!revealed ? (
             <div className="reveal-panel">
-              <p>Recall your answer in your mind, then reveal and compare against the model answer and rubric.</p>
+              <p>Recall your answer in your mind, then reveal and compare against the model answer.</p>
               <button
                 type="button"
                 className="btn btn-primary btn-large"
@@ -297,7 +274,6 @@ function ReviewSession({ mode }: { mode: LearningMode }) {
               >
                 <Eye size={17} aria-hidden="true" />
                 Reveal model answer
-                <kbd>Space</kbd>
               </button>
             </div>
           ) : (
@@ -307,9 +283,6 @@ function ReviewSession({ mode }: { mode: LearningMode }) {
                 onGrade={advance}
                 label="Grade your recall"
               />
-              <p className="keyboard-hint">
-                Shortcuts: <kbd>0</kbd> Again · <kbd>1</kbd> Hard · <kbd>2</kbd> Good · <kbd>3</kbd> Easy
-              </p>
             </>
           )}
         </div>

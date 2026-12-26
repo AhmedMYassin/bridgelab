@@ -9,7 +9,6 @@ import {
   FileCode2,
   Hammer,
   Lightbulb,
-  ListChecks,
   PenLine,
   RotateCcw,
   Wrench,
@@ -21,7 +20,6 @@ import { formatRelative } from '../lib/progress';
 import { cardCompetency, labLevel } from '../lib/ui';
 import type { Lab, LearningMode, Track } from '../types';
 import { CodeBlock } from '../components/CodeBlock';
-import { RubricChecklist } from '../components/AnswerCapture';
 import { InlineMarkdown, Markdown } from '../components/Markdown';
 import {
   CompetencyBadge,
@@ -370,28 +368,6 @@ export function LabDetailPage({ kind }: { kind: LabKindParam }) {
                 </div>
                 <Markdown>{lab.modelAnswer}</Markdown>
               </section>
-
-              <RubricChecklist
-                rubric={lab.rubric}
-                staffSignal={lab.staffSignal}
-                standard={lab.standard}
-              />
-
-              {lab.checklist && lab.checklist.length > 0 && (
-                <section className="answer-card">
-                  <div className="section-label">
-                    <ListChecks size={15} aria-hidden="true" />
-                    Review checklist
-                  </div>
-                  <ul className="check-list">
-                    {lab.checklist.map((item) => (
-                      <li key={item}>
-                        <InlineMarkdown>{item}</InlineMarkdown>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
 
               {lab.references && lab.references.length > 0 && (
                 <section className="references">

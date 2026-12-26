@@ -1,6 +1,6 @@
 # BridgeLab
 
-A local-first web app that teaches C++ and Rust to experienced C developers through **concept-first Q&A, code-reading snippets, review/design/incident labs, rubric-based self-checks, spaced review, stratified mock loops, and evidence-based readiness gates**.
+A local-first web app that teaches C++ and Rust to experienced C developers through **concept-first Q&A, code-reading snippets, review/design/incident labs, model-answer comparison, spaced review, stratified mock loops, and evidence-based readiness gates**.
 
 No backend, no accounts, no analytics. All progress stays in the browser's `localStorage` and can be exported or imported as JSON.
 
@@ -89,7 +89,7 @@ The gates are an explicit local study signal, not a hiring prediction.
 - Search across titles, problems, questions, answers, tags, phase names, family titles, tracks, levels, competencies, and code snippets.
 - Track chips offer only the active language and Shared (never the other language); phase, **concept family**, question type, level (L1–L4), and study status filters operate on the mode-filtered bank.
 - Filter state lives in the URL query string, so views can be bookmarked/shared (including `/learn?family=raii`). Switching mode keeps valid filters and drops tracks or families that are no longer in the lens.
-- Card detail flow: read the merged **problem and question** brief with an optional code sample, **recall an answer in your mind before reveal**, reveal the model answer, compare alternative implementations, self-check rubric must-hits/red flags, then self-grade with `0`–`3` or buttons. A previous/next question pager and study footer stay visible before reveal; opening an out-of-mode card shows which mode it belongs to and a one-click switch.
+- Card detail flow: read the merged **problem and question** brief with an optional code sample, **recall an answer in your mind before reveal**, reveal the model answer, compare alternative implementations, then self-grade with **Hard**, **Good**, or **Easy** buttons. A previous/next question pager and study footer stay visible before reveal; opening an out-of-mode card shows which mode it belongs to and a one-click switch.
 - A **build-up path** shows every sibling question in the family that belongs to the active mode, in order, marks the current step, and the Next action follows the family sequence before moving on.
 - Grade preview shows the next scheduled interval before/while saving.
 - Level, competency, scope, type, and standard badges make the depth of each question visible.
@@ -106,8 +106,7 @@ The gates are an explicit local study signal, not a hiring prediction.
 
 - Builds a session queue from the active mode's concept bank: due reviews sorted by due time, then new cards up to the remaining daily allowance. The daily new-card allowance and next-due estimate are scoped to the mode; switching modes restarts the session cleanly.
 - Separate "Practice ahead · 5 cards" mode for extra reps without changing the schedule (until graded).
-- Recall-before-reveal: recall key points in your mind, reveal the model answer and rubric, then grade.
-- Keyboard workflow: `Space`/`Enter` reveals, `0`–`3` grades and advances.
+- Recall-before-reveal: recall key points in your mind, reveal the model answer, then grade.
 - Session summary with accuracy, grade distribution, and next due date.
 - Shows an empty state with the next scheduled review when nothing is due.
 
@@ -117,7 +116,7 @@ Short, focused reps that sit between concept cards and labs. Each drill isolates
 
 - List and counts are scoped to the active mode, grouped by concept family, with mode-valid track and drill-kind filters.
 - Recall an answer in your mind before reveal, open hints if stuck, then reveal the model answer.
-- Reveal links back to the related concept card, rubric must-hits/red flags, review checklist, references, and self-grade.
+- Reveal links back to the related concept card, references, and self-grade.
 - Drill attempts use the same compact spaced-review schedule as labs; due drills show on the list, dashboard, and sidebar badge for the active mode.
 - The first pack includes five Rust-mode drills for shared ownership and graph-shaped data; C++ mode shows an empty state pointing to the Rust pack.
 
@@ -127,12 +126,12 @@ Short, focused reps that sit between concept cards and labs. Each drill isolates
 
 - Read the scenario and code, optionally open hints. Lab lists, counts, and next-lab navigation are scoped to the active mode; out-of-mode links show the owning mode with a one-click switch.
 - Recall your reasoning in your mind before revealing the model analysis.
-- Reveal model analysis, rubric must-hits/red flags, checklist, references, and self-grade each attempt.
+- Reveal model analysis, references, and self-grade each attempt.
 - Retry attempts are tracked; lab attempts are scheduled for another pass. Re-attempting is encouraged.
 
 ### Build Lab (`/labs/build`, `/labs/build/:labId`)
 
-Five build/contract diagnosis scenarios: missing target source/linker failure, CMake `PRIVATE` vs. `PUBLIC` usage requirements, Cargo feature gating, FFI/ABI layout issues, and CI-only/release-only build triage. Same recall → reveal → rubric → self-grade workflow as Code Lab.
+Five build/contract diagnosis scenarios: missing target source/linker failure, CMake `PRIVATE` vs. `PUBLIC` usage requirements, Cargo feature gating, FFI/ABI layout issues, and CI-only/release-only build triage. Same recall → reveal → self-grade workflow as Code Lab.
 
 ### Mock Interview (`/mock`)
 
@@ -141,7 +140,7 @@ Five build/contract diagnosis scenarios: missing target source/linker failure, C
   - **Staff loop** — 8 blueprinted prompts covering semantics/prediction, unfamiliar code reading, senior review, performance/low-level, concurrency/async, build/ABI/FFI, design/incident, and staff-scope/communication, preferring role-relevant prompts and never repeating one.
 - Configure focus from options scoped to the active mode: `<Mode> mode`, `<Language> only`, or Shared bridge, drawing from the combined pool of that mode's concept cards and labs.
 - Sessions save `learningMode` and `focus`. Recent mock history and pool counts are filtered to the active mode; legacy sessions without `learningMode` are attributed only when their focus exactly matches the mode (or is Shared).
-- Timed session with a sticky timer/progress bar, recall before reveal, rubric self-check, self-grade, and optional early finish (only answered questions are saved).
+- Timed session with a sticky timer/progress bar, recall before reveal, model-answer comparison, self-grade, and optional early finish (only answered questions are saved).
 - Quality score uses weights `Again=0`, `Hard=0.5`, `Good=0.85`, `Easy=1`. Results are labelled as a quick drill or staff-loop simulation, **not** "interview-ready".
 - Debrief lists every answer with its grade pill and model answer; low-confidence answers open by default.
 - Recent mock history shows format, focus, question count, time, score, and relative date. Completed staff loops (6+ prompts, 70%+ quality) feed the staff-loop evidence gate.
@@ -168,7 +167,7 @@ Five build/contract diagnosis scenarios: missing target source/linker failure, C
 
 The scheduler is a compact SM-2-style algorithm in `src/lib/progress.ts`:
 
-- Grades: `0 Again`, `1 Hard`, `2 Good`, `3 Easy`.
+- Grades: `0 Again` (legacy data), `1 Hard`, `2 Good`, `3 Easy`; the UI offers **Hard**, **Good**, and **Easy**.
 - **Again (0):** ~10 minute interval, repetitions reset to 0, ease −0.2, lapse count increases.
 - **Hard (1):** 0.5 day for new/short intervals, otherwise previous interval × 1.2 (capped at 3650 days), ease −0.12.
 - **Good (2):** 1 day for new cards, 3 days after the first repetition, otherwise previous interval × ease; ease unchanged.
@@ -225,8 +224,7 @@ The scheduler is a compact SM-2-style algorithm in `src/lib/progress.ts`:
 │   │   ├── ui.tsx            # badges (track/type/level/competency/scope), progress, self-grade, empty state
 │   │   ├── Markdown.tsx      # Markdown + InlineMarkdown renderers
 │   │   ├── CodeBlock.tsx     # code sample with copy button
-│   │   ├── CardContent.tsx   # CardPrompt, CardAnswer
-│   │   └── AnswerCapture.tsx # rubric self-check and staff signal
+│   │   └── CardContent.tsx   # CardPrompt, CardAnswer
 │   ├── context/
 │   │   └── ProgressContext.tsx
 │   ├── lib/
@@ -458,7 +456,6 @@ The app was smoke-tested in a Chromium browser across:
 Additional checks for the leveled/staff pass (to run in a browser):
 
 - Reveal flow resets cleanly across card/review navigation and reload, with no pre-reveal text capture.
-- Rubric checklists reset when moving to a different card or lab and show hit counts and staff signals.
 - Learn level filter works with existing track/phase/type/status/search filters.
 - Dashboard evidence gates show “Evidence missing” for zero-evidence gates and update after solving a lab or completing a staff loop.
 - Mock setup switches between quick drill and the 8-slot staff loop, saves `mode`, and shows blueprint slot labels in session and history.

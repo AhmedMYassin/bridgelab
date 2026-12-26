@@ -9,7 +9,6 @@ import {
   Eye,
   FileCode2,
   Lightbulb,
-  ListChecks,
   PenLine,
   RotateCcw,
 } from 'lucide-react';
@@ -20,7 +19,6 @@ import { formatRelative } from '../lib/progress';
 import { COMPETENCY_LABEL, cardCompetency, cardLevel } from '../lib/ui';
 import type { Drill, DrillKind, LearningMode, Track } from '../types';
 import { CodeBlock } from '../components/CodeBlock';
-import { RubricChecklist } from '../components/AnswerCapture';
 import { InlineMarkdown, Markdown } from '../components/Markdown';
 import {
   CompetencyBadge,
@@ -441,24 +439,6 @@ export function DrillDetailPage() {
                 </div>
                 <Markdown>{drill.answer}</Markdown>
               </section>
-
-              <RubricChecklist rubric={drill.rubric} staffSignal={drill.staffSignal} standard={drill.standard} />
-
-              {drill.checklist && drill.checklist.length > 0 && (
-                <section className="answer-card">
-                  <div className="section-label">
-                    <ListChecks size={15} aria-hidden="true" />
-                    Review checklist
-                  </div>
-                  <ul className="check-list">
-                    {drill.checklist.map((item) => (
-                      <li key={item}>
-                        <InlineMarkdown>{item}</InlineMarkdown>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
 
               {linkedCard && (
                 <section className="answer-card">

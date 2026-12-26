@@ -142,12 +142,9 @@ export function SelfGrade({
               type="button"
               className={`grade-btn ${meta.tone}${selected === grade ? ' selected' : ''}`}
               onClick={() => onGrade(grade)}
-              title={meta.description}
             >
-              <span className="grade-key">{grade}</span>
               <span className="grade-text">
                 <strong>{meta.label}</strong>
-                <small>{meta.description}</small>
               </span>
             </button>
           );

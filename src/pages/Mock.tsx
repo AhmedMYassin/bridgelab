@@ -43,7 +43,6 @@ import type {
   Track,
 } from '../types';
 import { CardAnswer, CardPrompt } from '../components/CardContent';
-import { RubricChecklist } from '../components/AnswerCapture';
 import { CodeBlock } from '../components/CodeBlock';
 import { InlineMarkdown, Markdown } from '../components/Markdown';
 import {
@@ -319,23 +318,6 @@ function MockAnswer({ item, mode }: { item: MockItem; mode: LearningMode }) {
         <div className="section-label">Model analysis</div>
         <Markdown>{item.lab.modelAnswer}</Markdown>
       </section>
-      <RubricChecklist
-        rubric={item.lab.rubric}
-        staffSignal={item.lab.staffSignal}
-        standard={item.lab.standard}
-      />
-      {item.lab.checklist && item.lab.checklist.length > 0 && (
-        <section className="answer-card">
-          <div className="section-label">Review checklist</div>
-          <ul className="check-list">
-            {item.lab.checklist.map((entry) => (
-              <li key={entry}>
-                <InlineMarkdown>{entry}</InlineMarkdown>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </div>
   );
 }
@@ -563,7 +545,7 @@ function MockInterviewSession({ mode }: { mode: LearningMode }) {
         <PageHeader
           eyebrow="Mock interview"
           title="Debrief"
-          description="Review the answers you found hardest first. Then revisit the concepts and labs you marked Again or Hard."
+          description="Review the answers you found hardest first. Then revisit the concepts and labs you marked Hard."
           actions={
             <button type="button" className="btn btn-ghost" onClick={() => setStage('setup')}>
               <ArrowLeft size={16} aria-hidden="true" />
@@ -681,7 +663,7 @@ function MockInterviewSession({ mode }: { mode: LearningMode }) {
       <PageHeader
         eyebrow={`Mock interview · ${MODE_META[mode].label} mode`}
         title="Practice thinking out loud"
-        description={`A timed practice loop with quick drills or a blueprinted staff loop. Prompts come from ${MODE_META[mode].label} and shared bridge material. Recall an answer, reveal the model and rubric, then grade yourself honestly.`}
+        description={`A timed practice loop with quick drills or a blueprinted staff loop. Prompts come from ${MODE_META[mode].label} and shared bridge material. Recall an answer, reveal the model answer, then grade yourself honestly.`}
       />
 
       <div className="mock-layout">
@@ -811,8 +793,8 @@ function MockInterviewSession({ mode }: { mode: LearningMode }) {
               <li>
                 <span>2</span>
                 <div>
-                  <strong>Reveal and self-check the rubric.</strong>
-                  <p>Compare against must-hit points and red flags. Mark Good only if your explanation was complete and accurate.</p>
+                  <strong>Reveal and compare the model answer.</strong>
+                  <p>Mark Good only if your explanation was complete and accurate.</p>
                 </div>
               </li>
               <li>

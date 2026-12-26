@@ -78,29 +78,6 @@ export function CardDetail() {
     setResult({ grade: value, due: preview.due });
   };
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (!card || !modeIncludesTrack(mode, card.track)) return;
-      const target = event.target as HTMLElement | null;
-      if (
-        target &&
-        (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable)
-      ) {
-        return;
-      }
-      if (!revealed && (event.key === ' ' || event.key === 'Enter')) {
-        event.preventDefault();
-        reveal();
-      } else if (revealed && ['0', '1', '2', '3'].includes(event.key)) {
-        event.preventDefault();
-        handleGrade(Number(event.key) as Grade);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  });
-
   if (!card) {
     return (
       <EmptyState
@@ -205,7 +182,6 @@ export function CardDetail() {
             <button type="button" className="btn btn-primary btn-large card-reveal" onClick={reveal}>
               <Eye size={17} aria-hidden="true" />
               Reveal model answer
-              <kbd>Space</kbd>
             </button>
           ) : (
             <>
@@ -222,16 +198,13 @@ export function CardDetail() {
                     <p>
                       Next review {formatDue(result.due)}.{' '}
                       {result.grade < 2
-                        ? 'You will see this again soon—re-read the checklist before moving on.'
+                        ? 'You will see this again soon—re-read the model answer before moving on.'
                         : 'The interval grows as your recall stays strong.'}
                     </p>
                   </div>
                 </div>
               )}
 
-              <p className="keyboard-hint">
-                Shortcuts after reveal: <kbd>0</kbd><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> to grade.
-              </p>
             </>
           )}
 

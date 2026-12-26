@@ -262,7 +262,7 @@ function DashboardForMode({ mode }: { mode: LearningMode }) {
           </h1>
           <p className="hero-description">
             {modeCards.length} leveled concept and code-reading cards across {phases.length} phases, with{' '}
-            {modeLabs.length} diagnosis and review labs, rubric-based self-checks, and timed mock loops.
+            {modeLabs.length} diagnosis and review labs, model-answer comparison, and timed mock loops.
             Shared bridge concepts compare both languages. No syntax trivia—build the mental models that
             let you read any {MODE_META[mode].label} snippet.
           </p>

@@ -1,9 +1,8 @@
-import { ArrowRight, BookOpen, ExternalLink, GitBranch, ListChecks } from 'lucide-react';
+import { ArrowRight, BookOpen, ExternalLink, GitBranch } from 'lucide-react';
 import type { Card, LearningMode } from '../types';
 import { resolveCode } from '../lib/code';
 import { CodeBlock } from './CodeBlock';
 import { InlineMarkdown, Markdown } from './Markdown';
-import { RubricChecklist } from './AnswerCapture';
 
 export function CardPrompt({
   card,
@@ -88,45 +87,20 @@ export function CardAnswer({ card, mode }: { card: Card; mode: LearningMode }) {
         </section>
       )}
 
-      <RubricChecklist
-        rubric={card.rubric}
-        staffSignal={card.staffSignal}
-        standard={card.standard}
-      />
-
-      {(card.checklist?.length || card.followUps?.length) && (
-        <div className="answer-columns">
-          {card.checklist && card.checklist.length > 0 && (
-            <section className="answer-card">
-              <div className="section-label">
-                <ListChecks size={15} aria-hidden="true" />
-                Review checklist
-              </div>
-              <ul className="check-list">
-                {card.checklist.map((item) => (
-                  <li key={item}>
-                    <InlineMarkdown>{item}</InlineMarkdown>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-          {card.followUps && card.followUps.length > 0 && (
-            <section className="answer-card answer-followups">
-              <div className="section-label">
-                <ArrowRight size={15} aria-hidden="true" />
-                Follow-up questions
-              </div>
-              <ul className="followup-list">
-                {card.followUps.map((item) => (
-                  <li key={item}>
-                    <InlineMarkdown>{item}</InlineMarkdown>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </div>
+      {card.followUps && card.followUps.length > 0 && (
+        <section className="answer-card answer-followups">
+          <div className="section-label">
+            <ArrowRight size={15} aria-hidden="true" />
+            Follow-up questions
+          </div>
+          <ul className="followup-list">
+            {card.followUps.map((item) => (
+              <li key={item}>
+                <InlineMarkdown>{item}</InlineMarkdown>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {card.references && card.references.length > 0 && (

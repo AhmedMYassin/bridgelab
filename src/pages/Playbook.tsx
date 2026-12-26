@@ -90,7 +90,7 @@ const PRACTICE_LINKS = [
     to: '/learn?type=reading',
     icon: BookOpen,
     title: 'Code-reading cards',
-    body: 'Read a snippet, state its contract, then reveal the model and rubric.',
+    body: 'Read a snippet, state its contract, then reveal the model answer.',
   },
   {
     to: '/learn?type=debug',
@@ -335,7 +335,7 @@ export function Playbook() {
         </div>
         <p className="panel-note">
           Recalling an answer in your mind before revealing is the core exercise: it trains retrieval, exposes gaps, and makes
-          the rubric meaningful. Check the rubric self-check after revealing, then grade yourself honestly.
+          comparison against the model answer meaningful. Reveal the answer, then grade yourself honestly.
         </p>
       </section>
     </div>
