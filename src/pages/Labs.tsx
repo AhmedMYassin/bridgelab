@@ -205,7 +205,7 @@ export function LabListPage({ kind }: { kind: LabKindParam }) {
 
 export function LabDetailPage({ kind }: { kind: LabKindParam }) {
   const { labId } = useParams<{ labId: string }>();
-  const { store, gradeLabAttempt, setLabNotes, updateSettings } = useProgress();
+  const { store, gradeLabAttempt, updateSettings } = useProgress();
   const config = LAB_CONFIG[kind];
   const Icon = config.icon;
   const items = config.items;
@@ -216,15 +216,13 @@ export function LabDetailPage({ kind }: { kind: LabKindParam }) {
   const labInOtherMode = lab ? undefined : items.find((item) => item.id === labId);
   const progress = lab ? store.labs[lab.id] : undefined;
 
-  const [notes, setNotes] = useState(progress?.notes ?? '');
   const [revealed, setRevealed] = useState(false);
   const [result, setResult] = useState<number | null>(null);
 
   useEffect(() => {
-    setNotes(store.labs[labId ?? '']?.notes ?? '');
     setRevealed(false);
     setResult(null);
-    // Only reset when navigating to another lab; notes are saved on blur/grade.
+    // Reset only when navigating to another lab.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [labId]);
 
@@ -278,15 +276,13 @@ export function LabDetailPage({ kind }: { kind: LabKindParam }) {
 
   const phase = phases.find((item) => item.id === lab.phase);
   const listPath = `/labs/${kind}`;
-  const previousNoteSaved = progress?.notes === notes;
 
   const handleReveal = () => {
-    if (notes.trim()) setLabNotes(lab.id, notes);
     setRevealed(true);
   };
 
   const handleGrade = (value: 0 | 1 | 2 | 3) => {
-    gradeLabAttempt(lab.id, value, notes);
+    gradeLabAttempt(lab.id, value, progress?.notes ?? '');
     setResult(value);
   };
 
@@ -357,29 +353,9 @@ export function LabDetailPage({ kind }: { kind: LabKindParam }) {
             </details>
           )}
 
-          <section className="notes-section">
-            <label htmlFor="lab-notes">
-              <span className="section-label">
-                <PenLine size={15} aria-hidden="true" />
-                Your analysis
-              </span>
-              <span className="muted small">
-                {notes.length > 0 && !previousNoteSaved ? 'Saving on blur…' : 'Saved locally when you click away or reveal'}
-              </span>
-            </label>
-            <textarea
-              id="lab-notes"
-              value={notes}
-              onChange={(event) => setNotes(event.target.value)}
-              onBlur={() => setLabNotes(lab.id, notes)}
-              placeholder="Name the bug or broken contract, trace the failure, propose a fix, and note what you would check in review…"
-              rows={5}
-            />
-          </section>
-
           {!revealed ? (
             <div className="reveal-panel">
-              <p>Commit to a diagnosis first. Your notes are kept for comparison.</p>
+              <p>Recall your reasoning in your mind first: assumptions, units, decision, and what you would check.</p>
               <button type="button" className="btn btn-primary btn-large" onClick={handleReveal}>
                 <Eye size={17} aria-hidden="true" />
                 Reveal model analysis

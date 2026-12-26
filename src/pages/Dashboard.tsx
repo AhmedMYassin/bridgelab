@@ -138,7 +138,7 @@ function ModeChooser() {
         <Layers size={18} aria-hidden="true" />
         <p>
           <strong>Switch whenever you want.</strong> The mode toggle stays in the sidebar on desktop and
-          in the top bar on mobile. Progress, notes, and schedules are shared across both modes, so
+          in the top bar on mobile. Progress and schedules are shared across both modes, so
           nothing is lost when you change focus.
         </p>
       </div>

@@ -22,7 +22,6 @@ import {
 import { GRADE_META, GRADES, cardCompetency, cardLevel, pluralize, shuffle } from '../lib/ui';
 import type { Grade, LearningMode, ReviewQueueItem } from '../types';
 import { CardAnswer, CardPrompt } from '../components/CardContent';
-import { AnswerCapture } from '../components/AnswerCapture';
 import {
   CompetencyBadge,
   DifficultyDots,
@@ -64,13 +63,12 @@ export function Review() {
 }
 
 function ReviewSession({ mode }: { mode: LearningMode }) {
-  const { store, grade, setCardAnswer } = useProgress();
+  const { store, grade } = useProgress();
   const now = useMemo(() => new Date(), []);
   const modeCards = useMemo(() => filterByMode(cards, mode), [mode]);
   const [queue, setQueue] = useState<ReviewQueueItem[]>(() => buildReviewQueue(modeCards, store, now).queue);
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
-  const [answer, setAnswer] = useState('');
   const [summary, setSummary] = useState<SessionSummary>({ grades: [], total: 0 });
   const [result, setResult] = useState<{ grade: Grade; due: string } | null>(null);
 
@@ -79,21 +77,13 @@ function ReviewSession({ mode }: { mode: LearningMode }) {
   const nextDue = getNextDue(store, now, modeCards);
 
   useEffect(() => {
-    const id = current?.card.id;
-    setAnswer(id ? (store.cardAnswers[id] ?? '') : '');
     setRevealed(false);
-    // Load a draft when the queue advances; save explicitly on reveal/grade.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current?.card.id]);
-
-  const saveAnswer = useCallback(() => {
-    if (current && answer.trim()) setCardAnswer(current.card.id, answer);
-  }, [answer, current, setCardAnswer]);
 
   const advance = useCallback(
     (value: Grade) => {
       if (!current) return;
-      saveAnswer();
       const preview = scheduleCard(current.progress, current.card.id, value);
       grade(current.card.id, value);
       setSummary((previous) => ({
@@ -104,7 +94,7 @@ function ReviewSession({ mode }: { mode: LearningMode }) {
       setRevealed(false);
       setIndex((previous) => previous + 1);
     },
-    [current, grade, saveAnswer],
+    [current, grade],
   );
 
   useEffect(() => {
@@ -120,7 +110,6 @@ function ReviewSession({ mode }: { mode: LearningMode }) {
       if (done || !current) return;
       if (!revealed && (event.key === ' ' || event.key === 'Enter')) {
         event.preventDefault();
-        saveAnswer();
         setRevealed(true);
       } else if (revealed && ['0', '1', '2', '3'].includes(event.key)) {
         event.preventDefault();
@@ -129,7 +118,7 @@ function ReviewSession({ mode }: { mode: LearningMode }) {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [advance, current, done, revealed, saveAnswer]);
+  }, [advance, current, done, revealed]);
 
   const startFresh = () => {
     const next = buildReviewQueue(modeCards, store, new Date()).queue;
@@ -299,39 +288,20 @@ function ReviewSession({ mode }: { mode: LearningMode }) {
           <CardPrompt card={current.card} showTitle={false} />
 
           {!revealed ? (
-            <>
-              <AnswerCapture
-                id={`review-answer-${current.card.id}`}
-                value={answer}
-                onChange={setAnswer}
-                onBlur={saveAnswer}
-                label="Recall before you reveal"
-                hint="Write the key points from memory. Saved locally as a draft."
-              />
-              <div className="reveal-panel">
-                <p>Answer aloud or write it first, then reveal and compare against the model answer and rubric.</p>
-                <button
-                  type="button"
-                  className="btn btn-primary btn-large"
-                  onClick={() => {
-                    saveAnswer();
-                    setRevealed(true);
-                  }}
-                >
-                  <Eye size={17} aria-hidden="true" />
-                  Reveal model answer
-                  <kbd>Space</kbd>
-                </button>
-              </div>
-            </>
+            <div className="reveal-panel">
+              <p>Recall your answer in your mind, then reveal and compare against the model answer and rubric.</p>
+              <button
+                type="button"
+                className="btn btn-primary btn-large"
+                onClick={() => setRevealed(true)}
+              >
+                <Eye size={17} aria-hidden="true" />
+                Reveal model answer
+                <kbd>Space</kbd>
+              </button>
+            </div>
           ) : (
             <>
-              {answer.trim() && (
-                <section className="your-answer">
-                  <div className="section-label">Your recalled answer</div>
-                  <p>{answer}</p>
-                </section>
-              )}
               <CardAnswer card={current.card} />
               <SelfGrade
                 onGrade={advance}

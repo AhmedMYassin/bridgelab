@@ -3938,6 +3938,8 @@ kbd {
    Concept families, problem framing, and solution variants
    -------------------------------------------------------------------------- */
 .problem-brief {
+  display: grid;
+  gap: 12px;
   padding: 13px 16px;
   border: 1px solid var(--border);
   border-left: 3px solid var(--accent);
@@ -3945,8 +3947,14 @@ kbd {
   background: var(--surface-2);
 }
 
+.problem-brief .question-block {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
 .problem-brief .section-label {
   color: var(--accent);
+  margin-bottom: 3px;
 }
 
 .problem-markdown {
@@ -3960,6 +3968,10 @@ kbd {
 
 .question-block {
   display: grid;
+}
+
+.card-reveal {
+  margin-top: 22px;
 }
 
 .question-block .section-label {
@@ -4055,7 +4067,7 @@ kbd {
   font-size: 10.5px;
 }
 
-.family-path {
+.family-pager {
   margin-top: 22px;
   padding: 16px 18px;
   border: 1px solid var(--border);
@@ -4063,7 +4075,7 @@ kbd {
   background: var(--surface-2);
 }
 
-.family-path-head {
+.family-pager-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -4071,20 +4083,12 @@ kbd {
   margin-bottom: 12px;
 }
 
-.family-path-head h2 {
-  margin: 0 0 4px;
+.family-pager-head h2 {
+  margin: 0;
   font-size: 16px;
 }
 
-.family-path-head p {
-  max-width: 640px;
-  margin: 0;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.55;
-}
-
-.family-path-count {
+.family-pager-count {
   flex-shrink: 0;
   color: var(--faint);
   font-family: var(--mono);
@@ -4092,79 +4096,71 @@ kbd {
   white-space: nowrap;
 }
 
-.family-path-list {
+.family-pager-links {
   display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 
-.family-path-list a {
+.family-pager-link {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  color: var(--muted);
-  text-decoration: none;
-}
-
-.family-path-list a:hover {
-  border-color: var(--border);
-  background: var(--surface);
-  color: var(--text);
-}
-
-.family-path-list li.current a {
-  border-color: color-mix(in srgb, var(--accent) 32%, transparent);
-  background: var(--accent-soft);
-  color: var(--text);
-}
-
-.family-path-index {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 22px;
-  height: 22px;
+  min-width: 0;
+  padding: 10px 12px;
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: 10px;
   background: var(--surface);
-  color: var(--faint);
-  font-family: var(--mono);
-  font-size: 10px;
-  font-weight: 700;
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 0.15s, background 0.15s;
 }
 
-.family-path-list li.current .family-path-index {
-  border-color: var(--accent);
-  color: var(--accent);
+.family-pager-link.next {
+  justify-content: flex-end;
+  text-align: right;
 }
 
-.family-path-body {
+.family-pager-link > span {
   display: grid;
   gap: 2px;
   min-width: 0;
 }
 
-.family-path-title {
-  font-size: 12.5px;
-  font-weight: 650;
-}
-
-.family-path-question {
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.45;
-}
-
-.family-path-status {
-  margin-left: auto;
+.family-pager-link small {
   color: var(--faint);
   font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.family-pager-link strong {
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.35;
+  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.family-pager-link svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+a.family-pager-link:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+a.family-pager-link:hover svg {
+  color: var(--accent);
+}
+
+.family-pager-link.is-disabled {
+  background: transparent;
+  opacity: 0.55;
 }
 
 .family-groups {
@@ -4251,13 +4247,19 @@ kbd {
   }
 
   .family-group-head,
-  .family-path-head {
+  .family-pager-head {
     flex-wrap: wrap;
   }
 
   .family-group-count,
-  .family-path-count {
+  .family-pager-count {
     margin-left: 0;
+  }
+}
+
+@media (max-width: 620px) {
+  .family-pager-links {
+    grid-template-columns: 1fr;
   }
 }
 

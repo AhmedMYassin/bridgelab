@@ -181,7 +181,7 @@ export function Learn() {
       <PageHeader
         eyebrow={`${MODE_META[mode].label} mode · Concept bank`}
         title="Learn the why behind the code"
-        description={`Each question starts with the problem it solves, asks one focused question, and builds toward a solution within a concept family. This bank shows ${MODE_META[mode].label} and shared bridge concepts; switch modes to change the lens.`}
+        description={`Each question starts with the problem it solves, asks one focused question, and builds toward a solution within a concept family. Recall the answer in your mind before you reveal the model and rubric. This bank shows ${MODE_META[mode].label} and shared bridge concepts; switch modes to change the lens.`}
         actions={
           <Link to="/review" className="btn btn-secondary">
             <BookOpen size={16} aria-hidden="true" />

@@ -334,7 +334,7 @@ export function Playbook() {
           ))}
         </div>
         <p className="panel-note">
-          Committing to an answer before revealing is the core exercise: it trains recall, exposes gaps, and makes
+          Recalling an answer in your mind before revealing is the core exercise: it trains retrieval, exposes gaps, and makes
           the rubric meaningful. Check the rubric self-check after revealing, then grade yourself honestly.
         </p>
       </section>

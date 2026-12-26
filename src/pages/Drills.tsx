@@ -252,7 +252,7 @@ export function DrillListPage() {
                           <span className="meta-time">
                             <Clock3 size={13} aria-hidden="true" /> {drill.minutes} min
                           </span>
-                          <span className="muted small">Answer → reveal → self-grade</span>
+                          <span className="muted small">Recall → reveal → self-grade</span>
                           <ArrowRight size={16} className="concept-card-arrow" aria-hidden="true" />
                         </div>
                       </Link>
@@ -270,7 +270,7 @@ export function DrillListPage() {
 
 export function DrillDetailPage() {
   const { drillId } = useParams<{ drillId: string }>();
-  const { store, gradeDrillAttempt, setDrillNotes, updateSettings } = useProgress();
+  const { store, gradeDrillAttempt, updateSettings } = useProgress();
   const mode = store.settings.mode ?? 'cpp';
   const modeDrills = useMemo(() => filterByMode(drills, mode), [mode]);
 
@@ -279,15 +279,13 @@ export function DrillDetailPage() {
   const linkedCard = drill?.cardId ? cards.find((card) => card.id === drill.cardId) : undefined;
   const progress = drill ? store.drills[drill.id] : undefined;
 
-  const [notes, setNotes] = useState(progress?.notes ?? '');
   const [revealed, setRevealed] = useState(false);
   const [result, setResult] = useState<number | null>(null);
 
   useEffect(() => {
-    setNotes(store.drills[drillId ?? '']?.notes ?? '');
     setRevealed(false);
     setResult(null);
-    // Only reset when navigating to another drill; notes are saved on blur/grade.
+    // Reset only when navigating to another drill.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drillId]);
 
@@ -341,15 +339,13 @@ export function DrillDetailPage() {
 
   const phase = phases.find((item) => item.id === drill.phase);
   const family = familiesById.get(drill.familyId);
-  const previousNoteSaved = progress?.notes === notes;
 
   const handleReveal = () => {
-    if (notes.trim()) setDrillNotes(drill.id, notes);
     setRevealed(true);
   };
 
   const handleGrade = (value: 0 | 1 | 2 | 3) => {
-    gradeDrillAttempt(drill.id, value, notes);
+    gradeDrillAttempt(drill.id, value, progress?.notes ?? '');
     setResult(value);
   };
 
@@ -428,31 +424,9 @@ export function DrillDetailPage() {
             </details>
           )}
 
-          <section className="notes-section">
-            <label htmlFor="drill-notes">
-              <span className="section-label">
-                <PenLine size={15} aria-hidden="true" />
-                Your answer
-              </span>
-              <span className="muted small">
-                {notes.length > 0 && !previousNoteSaved
-                  ? 'Saving on blur…'
-                  : 'Saved locally when you click away or reveal'}
-              </span>
-            </label>
-            <textarea
-              id="drill-notes"
-              value={notes}
-              onChange={(event) => setNotes(event.target.value)}
-              onBlur={() => setDrillNotes(drill.id, notes)}
-              placeholder="Commit to an answer before revealing the model response. Name the mechanism, the exact result, and the fix."
-              rows={4}
-            />
-          </section>
-
           {!revealed ? (
             <div className="reveal-panel">
-              <p>Commit to an answer first. Your notes are kept for comparison.</p>
+              <p>Recall your answer in your mind first: name the mechanism, the exact result, and the fix.</p>
               <button type="button" className="btn btn-primary btn-large" onClick={handleReveal}>
                 <Eye size={17} aria-hidden="true" />
                 Reveal model answer

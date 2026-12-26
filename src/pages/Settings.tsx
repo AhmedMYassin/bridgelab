@@ -92,7 +92,7 @@ export function SettingsPage() {
   const handleReset = () => {
     if (
       !window.confirm(
-        'Reset all BridgeLab progress in this browser? Cards, lab notes, mock sessions, and settings will be cleared.',
+        'Reset all BridgeLab progress in this browser? Cards, labs, mock sessions, and settings will be cleared.',
       )
     ) {
       return;
@@ -318,7 +318,7 @@ export function SettingsPage() {
               </li>
               <li>
                 <Info size={15} aria-hidden="true" />
-                Progress is saved after every grade, notes edit, mock, and settings change.
+                Progress is saved after every grade, reveal, mock, and settings change.
               </li>
               <li>
                 <Info size={15} aria-hidden="true" />
@@ -336,7 +336,7 @@ export function SettingsPage() {
               <AlertTriangle size={18} className="muted" aria-hidden="true" />
             </div>
             <p className="panel-note">
-              Clears all review scheduling, mastery, lab notes, mock sessions, and settings. This cannot be undone
+              Clears all review scheduling, mastery, lab progress, mock sessions, and settings. This cannot be undone
               unless you exported a backup.
             </p>
             <button type="button" className="btn btn-danger" onClick={handleReset}>

@@ -16,7 +16,6 @@ import { formatDue, formatRelative, scheduleCard } from '../lib/progress';
 import { cardCompetency, cardLevel } from '../lib/ui';
 import type { Grade, LearningMode } from '../types';
 import { CardAnswer, CardPrompt } from '../components/CardContent';
-import { AnswerCapture } from '../components/AnswerCapture';
 import { InlineMarkdown } from '../components/Markdown';
 import {
   CompetencyBadge,
@@ -37,10 +36,9 @@ interface GradeResult {
 
 export function CardDetail() {
   const { cardId } = useParams<{ cardId: string }>();
-  const { store, grade, setCardAnswer, updateSettings } = useProgress();
+  const { store, grade, updateSettings } = useProgress();
   const mode = store.settings.mode ?? 'cpp';
   const [revealed, setRevealed] = useState(false);
-  const [answer, setAnswer] = useState('');
   const [result, setResult] = useState<GradeResult | null>(null);
 
   const card = cards.find((item) => item.id === cardId);
@@ -58,40 +56,23 @@ export function CardDetail() {
   useEffect(() => {
     setRevealed(false);
     setResult(null);
-    setAnswer(cardId ? (store.cardAnswers[cardId] ?? '') : '');
-    // Load the saved draft only when the card changes; saving on blur/reveal
-    // must not overwrite what the learner is currently typing.
+    // Reset the reveal state when the card changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cardId]);
 
-  const nextCard = useMemo(() => {
-    if (!card) return undefined;
-    // Follow the family build-up first: the next question in the same
-    // category is usually the next step toward the same problem.
-    const index = siblings.findIndex((item) => item.id === card.id);
-    const nextSibling = index >= 0 ? siblings[index + 1] : undefined;
-    if (nextSibling) return nextSibling;
-    const currentIndex = modeCards.findIndex((item) => item.id === card.id);
-    const after = [...modeCards.slice(currentIndex + 1), ...modeCards.slice(0, currentIndex)];
-    return (
-      after.find((item) => !store.cards[item.id]) ??
-      after.find((item) => (store.cards[item.id]?.lastGrade ?? 0) < 2) ??
-      after[0]
-    );
-  }, [card, modeCards, siblings, store.cards]);
-
-  const saveAnswer = () => {
-    if (card && answer.trim()) setCardAnswer(card.id, answer);
-  };
+  const siblingIndex = card ? siblings.findIndex((item) => item.id === card.id) : -1;
+  const previousSibling = siblingIndex > 0 ? siblings[siblingIndex - 1] : undefined;
+  const nextSibling =
+    siblingIndex >= 0 && siblingIndex < siblings.length - 1
+      ? siblings[siblingIndex + 1]
+      : undefined;
 
   const reveal = () => {
-    saveAnswer();
     setRevealed(true);
   };
 
   const handleGrade = (value: Grade) => {
     if (!card) return;
-    saveAnswer();
     const preview = scheduleCard(progress, card.id, value);
     grade(card.id, value);
     setResult({ grade: value, due: preview.due });
@@ -157,8 +138,8 @@ export function CardDetail() {
           </div>
         }
       >
-        Your current mode is {MODE_META[mode].label}. Switch modes to open this concept; your progress,
-        drafts, and schedule stay intact.
+        Your current mode is {MODE_META[mode].label}. Switch modes to open this concept; your progress
+        and schedule stay intact.
       </EmptyState>
     );
   }
@@ -221,32 +202,13 @@ export function CardDetail() {
           <CardPrompt card={card} showTitle={false} />
 
           {!revealed ? (
-            <>
-              <AnswerCapture
-                id={`card-answer-${card.id}`}
-                value={answer}
-                onChange={setAnswer}
-                onBlur={saveAnswer}
-                label="Commit to your answer first"
-                hint="Say it aloud or write the key points. Saved locally as a draft."
-              />
-              <div className="reveal-panel">
-                <p>Reveal only after committing. A strong answer names the rule, explains why it exists, and gives a concrete failure mode or trade-off.</p>
-                <button type="button" className="btn btn-primary btn-large" onClick={reveal}>
-                  <Eye size={17} aria-hidden="true" />
-                  Reveal model answer
-                  <kbd>Space</kbd>
-                </button>
-              </div>
-            </>
+            <button type="button" className="btn btn-primary btn-large card-reveal" onClick={reveal}>
+              <Eye size={17} aria-hidden="true" />
+              Reveal model answer
+              <kbd>Space</kbd>
+            </button>
           ) : (
             <>
-              {answer.trim() && (
-                <section className="your-answer">
-                  <div className="section-label">Your committed answer</div>
-                  <p>{answer}</p>
-                </section>
-              )}
               <CardAnswer card={card} />
               <SelfGrade onGrade={handleGrade} selected={result?.grade} />
 
@@ -267,73 +229,86 @@ export function CardDetail() {
                 </div>
               )}
 
-              {family && siblings.length > 1 && (
-                <section className="family-path" aria-label={`Build-up in ${family.title}`}>
-                  <div className="family-path-head">
-                    <div>
-                      <div className="section-label">Build-up in this category</div>
-                      <h2>{family.title}</h2>
-                      <p>{family.problem}</p>
-                    </div>
-                    <span className="family-path-count">
-                      Step {card.step} of {siblings.length}
-                    </span>
-                  </div>
-                  <ol className="family-path-list">
-                    {siblings.map((item) => {
-                      const isCurrent = item.id === card.id;
-                      const itemProgress = store.cards[item.id];
-                      return (
-                        <li key={item.id} className={isCurrent ? 'current' : undefined}>
-                          <Link
-                            to={`/learn/${item.id}`}
-                            aria-current={isCurrent ? 'step' : undefined}
-                          >
-                            <span className="family-path-index">{item.step}</span>
-                            <span className="family-path-body">
-                              <span className="family-path-title">
-                                <InlineMarkdown>{item.title}</InlineMarkdown>
-                              </span>
-                              <span className="family-path-question">
-                                <InlineMarkdown>{item.question}</InlineMarkdown>
-                              </span>
-                            </span>
-                            {itemProgress && (
-                              <span className="family-path-status">
-                                {['Again', 'Hard', 'Good', 'Easy'][itemProgress.lastGrade]}
-                              </span>
-                            )}
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ol>
-                </section>
-              )}
-
-              <div className="study-footer">
-                <Link to="/learn" className="btn btn-ghost">
-                  <ArrowLeft size={16} aria-hidden="true" />
-                  Back to bank
-                </Link>
-                <div className="study-footer-right">
-                  <Link to="/review" className="btn btn-secondary">
-                    <RotateCcw size={15} aria-hidden="true" />
-                    Review queue
-                  </Link>
-                  {nextCard && (
-                    <Link to={`/learn/${nextCard.id}`} className="btn btn-primary">
-                      Next concept
-                      <ArrowRight size={16} aria-hidden="true" />
-                    </Link>
-                  )}
-                </div>
-              </div>
               <p className="keyboard-hint">
                 Shortcuts after reveal: <kbd>0</kbd><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> to grade.
               </p>
             </>
           )}
+
+          {family && siblings.length > 1 && (
+            <nav className="family-pager" aria-label={`${family.title} question navigation`}>
+              <div className="family-pager-head">
+                <div>
+                  <div className="section-label">Build-up in this category</div>
+                  <h2>{family.title}</h2>
+                </div>
+                <span className="family-pager-count">
+                  Step {card.step} of {siblings.length}
+                </span>
+              </div>
+              <div className="family-pager-links">
+                {previousSibling ? (
+                  <Link
+                    to={`/learn/${previousSibling.id}`}
+                    className="family-pager-link prev"
+                    rel="prev"
+                  >
+                    <ArrowLeft size={16} aria-hidden="true" />
+                    <span>
+                      <small>Previous question</small>
+                      <strong>
+                        <InlineMarkdown>{previousSibling.title}</InlineMarkdown>
+                      </strong>
+                    </span>
+                  </Link>
+                ) : (
+                  <span className="family-pager-link prev is-disabled" aria-disabled="true">
+                    <ArrowLeft size={16} aria-hidden="true" />
+                    <span>
+                      <small>Previous question</small>
+                      <strong>Start of category</strong>
+                    </span>
+                  </span>
+                )}
+                {nextSibling ? (
+                  <Link
+                    to={`/learn/${nextSibling.id}`}
+                    className="family-pager-link next"
+                    rel="next"
+                  >
+                    <span>
+                      <small>Next question</small>
+                      <strong>
+                        <InlineMarkdown>{nextSibling.title}</InlineMarkdown>
+                      </strong>
+                    </span>
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </Link>
+                ) : (
+                  <span className="family-pager-link next is-disabled" aria-disabled="true">
+                    <span>
+                      <small>Next question</small>
+                      <strong>End of category</strong>
+                    </span>
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </span>
+                )}
+              </div>
+            </nav>
+          )}
+
+          <div className="study-footer">
+            <Link to="/learn" className="btn btn-ghost">
+              <ArrowLeft size={16} aria-hidden="true" />
+              Back to bank
+            </Link>
+            <div className="study-footer-right">
+              <Link to="/review" className="btn btn-secondary">
+                <RotateCcw size={15} aria-hidden="true" />
+                Review queue
+              </Link>
+            </div>
+          </div>
         </div>
       </article>
     </div>

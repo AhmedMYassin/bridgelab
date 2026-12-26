@@ -14,16 +14,13 @@ export function CardPrompt({
   return (
     <div className="prompt-block">
       {showTitle && <h2 className="prompt-title">{card.title}</h2>}
-      {card.problem && (
-        <section className="problem-brief" aria-label="The problem">
-          <div className="section-label">The problem</div>
-          <Markdown className="problem-markdown">{card.problem}</Markdown>
-        </section>
-      )}
-      <div className="question-block">
-        <div className="section-label">Question</div>
-        <Markdown className="question-markdown">{card.question}</Markdown>
-      </div>
+      <section className="problem-brief" aria-label="Problem and question">
+        {card.problem && <Markdown className="problem-markdown">{card.problem}</Markdown>}
+        <div className="question-block">
+          <div className="section-label">Question</div>
+          <Markdown className="question-markdown">{card.question}</Markdown>
+        </div>
+      </section>
       {card.code && <CodeBlock code={card.code} />}
     </div>
   );

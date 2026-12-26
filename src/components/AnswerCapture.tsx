@@ -1,47 +1,7 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, PenLine, ShieldAlert, Target } from 'lucide-react';
+import { CheckCircle2, ShieldAlert, Target } from 'lucide-react';
 import type { Rubric } from '../types';
 import { InlineMarkdown } from './Markdown';
-
-export function AnswerCapture({
-  id,
-  value,
-  onChange,
-  onBlur,
-  label = 'Your answer',
-  hint = 'Write the mechanism, why it exists, a failure mode, and what you would check in review.',
-  placeholder = 'Name the rule or invariant, trace what happens, give a failure mode, and propose a fix or test…',
-  rows = 5,
-}: {
-  id: string;
-  value: string;
-  onChange: (value: string) => void;
-  onBlur?: () => void;
-  label?: string;
-  hint?: string;
-  placeholder?: string;
-  rows?: number;
-}) {
-  return (
-    <section className="notes-section answer-capture">
-      <label htmlFor={id}>
-        <span className="section-label">
-          <PenLine size={15} aria-hidden="true" />
-          {label}
-        </span>
-        <span className="muted small">{hint}</span>
-      </label>
-      <textarea
-        id={id}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        onBlur={onBlur}
-        placeholder={placeholder}
-        rows={rows}
-      />
-    </section>
-  );
-}
 
 export function RubricChecklist({
   rubric,
