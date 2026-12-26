@@ -23,7 +23,7 @@ export const staffCards: Card[] = [
     scope: 'snippet',
     artifact: 'answer',
     familyId: 'compiler-diagnostics',
-    title: 'What does this template or generic diagnostic actually tell you?',
+    title: 'How do C++ template instantiation and Rust generic bound errors report a missing method?',
     question:
       'The compiler points at `value.prepare()` and says `Job` has no member named `prepare`. What is the first useful question, and why is the error at the template or generic body rather than at the call site?',
     code: {
@@ -106,7 +106,7 @@ fn main() {
     scope: 'snippet',
     artifact: 'answer',
     familyId: 'borrow-checking',
-    title: 'Which line does the borrow checker reject, and what is it protecting?',
+    title: 'Which line does Rust’s borrow checker reject, and which aliasing rule is it enforcing?',
     question:
       'This safe Rust program does not compile. Identify the rejected line, explain what `first` would point into, and give two fixes with different costs.',
     code: {
@@ -168,7 +168,7 @@ fn main() {
     scope: 'module',
     artifact: 'answer',
     familyId: 'build-triage',
-    title: 'Is this a compiler problem or a linker problem?',
+    title: 'Which missing symbol, library, or ABI mismatch causes a linker error after compilation?',
     question:
       'The source compiles, then the link fails. What has already been proven, what has not, and what are the first three things you would inspect?',
     code: {
@@ -232,7 +232,7 @@ collect2: error: ld returned 1 exit status`,
     scope: 'module',
     artifact: 'answer',
     familyId: 'abi-symbols',
-    title: 'What does `nm -C` tell you about a shared library ABI?',
+    title: 'Which ABI facts do `nm -C` symbols expose in a shared library?',
     question:
       'A vendor ships `libauth.so`. You inspect its exported symbols and see this. What is useful here, and why can an application still fail to link or crash at runtime?',
     code: {
@@ -291,7 +291,7 @@ collect2: error: ld returned 1 exit status`,
     scope: 'module',
     artifact: 'diff',
     familyId: 'odr-and-linkage',
-    title: 'Two shared libraries, one header, two different types',
+    title: 'Which ODR, layout, or visibility mismatch breaks this shared-library boundary?',
     question:
       'A header defines `Config` differently depending on a macro. Two shared libraries include it with different macro settings, and an application passes a `Config` between them. What is wrong, and why might no compiler diagnose it?',
     code: {
@@ -357,7 +357,7 @@ void configure(const Config& c);`,
     scope: 'module',
     artifact: 'answer',
     familyId: 'cargo-graph',
-    title: 'What is `cargo tree -i` telling you?',
+    title: 'How does Cargo resolve duplicate `rand` versions and semver compatibility?',
     question:
       'The reverse dependency tree shows `rand` is used both directly and through `json`. Why can two versions of the same crate coexist, and when does that become a problem?',
     code: {
@@ -422,7 +422,7 @@ rand v0.8.5
     scope: 'snippet',
     artifact: 'answer',
     familyId: 'move-and-elision',
-    title: 'What gets copied or moved in this return and initialization?',
+    title: 'Which constructors and guaranteed copy elision run in this C++17 snippet?',
     question:
       'Assume the compiler performs standard copy elision where permitted. What constructors run for `a` and `b`, and why is `std::move(a)` not itself a move?',
     code: {
@@ -490,7 +490,7 @@ int main() {
     scope: 'snippet',
     artifact: 'answer',
     familyId: 'borrow-checking',
-    title: 'Why can this function return two mutable borrows from one slice?',
+    title: 'How does `split_first_mut` return two disjoint mutable borrows from one slice?',
     question:
       'This safe function compiles and returns two `&mut` values. What makes that legal, and what would a hand-written index version fail to prove?',
     code: {
@@ -557,7 +557,7 @@ fn main() {
     scope: 'module',
     artifact: 'diff',
     familyId: 'views-and-lifetimes',
-    title: 'Review this view-returning API before it reaches callers',
+    title: 'Which dangling `string_view` lifetime bug affects this label helper?',
     question:
       'A teammate proposes this helper to avoid copying labels. What is the defect, why can it compile, and how would you redesign the API for callers that already own storage?',
     code: {
@@ -623,7 +623,7 @@ void log_label(std::string_view label);`,
     scope: 'snippet',
     artifact: 'answer',
     familyId: 'pin-and-movement',
-    title: 'Why does moving a self-referential value after polling break it?',
+    title: 'How does moving a self-referential future after polling invalidate its internal pointer?',
     question:
       'A future stores a pointer to one of its own fields. Why is moving the future after it has been polled unsafe, and what exactly does `Pin<&mut T>` promise?',
     code: {
@@ -694,7 +694,7 @@ fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
     scope: 'snippet',
     artifact: 'answer',
     familyId: 'exception-safety',
-    title: 'What state is left behind when `at(99)` throws?',
+    title: 'Which exception-safety guarantee does `update` provide when `at(99)` throws?',
     question:
       'The caller catches the exception and continues. What guarantee does `update` provide for the vector, and how would you make it strong?',
     code: {
@@ -754,7 +754,7 @@ fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
     scope: 'module',
     artifact: 'design',
     familyId: 'error-models',
-    title: 'Design the error surface for a reusable Rust client library',
+    title: 'How do typed error enums, boxed `dyn Error`, `#[non_exhaustive]`, and panics shape a Rust library API?',
     question:
       'You are writing a client library used by an application, a CLI, and a service. When should the API return a typed error, a boxed error, or panic, and what must stay stable for callers?',
     code: {
@@ -815,7 +815,7 @@ fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
     scope: 'service',
     artifact: 'design',
     familyId: 'ffi-boundaries',
-    title: 'One error model across C++, Rust, and C',
+    title: 'How should C++/Rust errors and panics cross an `extern "C"` boundary?',
     question:
       'A core service in Rust must be callable from a C++ application and a C tool. Design the error boundary. How do errors cross, who owns messages, and what must never unwind across the boundary?',
     code: {
@@ -881,7 +881,7 @@ bl_status bl_submit(const char *payload, size_t len, bl_handle *out);`,
     scope: 'module',
     artifact: 'diff',
     familyId: 'abstraction-cost',
-    title: 'Is `std::function` the right abstraction here?',
+    title: 'How do `std::function` type erasure and template callbacks differ in allocation and dispatch cost?',
     question:
       'A hot path stores a callback in `std::function<void(int)>`. What costs and design constraints does that introduce, and when would a template or another abstraction be better?',
     code: {
@@ -952,7 +952,7 @@ private:
     scope: 'snippet',
     artifact: 'answer',
     familyId: 'constraints',
-    title: 'What does this concept require, and what does it not require?',
+    title: 'Which member expression does this C++20 concept require on `Buf`?',
     question:
       'The compiler says `Buf` does not satisfy `Sized`. Explain what the concept actually checks, why the name is misleading, and how you would fix the contract.',
     code: {
@@ -1019,7 +1019,7 @@ struct Buf { int len(); };`,
     scope: 'snippet',
     artifact: 'answer',
     familyId: 'trait-design',
-    title: 'Why is this trait not usable as `dyn Store`?',
+    title: 'Which method’s `Self` return type prevents `dyn Store`?',
     question:
       'The trait has two methods. Which one prevents `dyn Store`, why does Rust care, and what are two ways to keep dynamic dispatch?',
     code: {
@@ -1083,7 +1083,7 @@ fn use_store(store: &dyn Store) {
     scope: 'module',
     artifact: 'design',
     familyId: 'compile-time',
-    title: 'Cut build time 40% without breaking the generic API',
+    title: 'How do templates, monomorphization, and headers drive C++/Rust build time?',
     question:
       'A C++/Rust library has a large generic public API and a build that keeps getting slower. What do you measure first, and which changes are safe?',
     answer: md(
@@ -1139,7 +1139,7 @@ fn use_store(store: &dyn Store) {
     scope: 'snippet',
     artifact: 'answer',
     familyId: 'aliasing-and-ub',
-    title: 'Is reading the float through an int pointer defined?',
+    title: 'Which strict-aliasing rule makes reading this `float` through `int*` undefined behavior?',
     question:
       'This code often “prints 0” in a debug build. Is it valid C++? What is the difference between copying bytes and accessing an object through an incompatible type?',
     code: {
@@ -1200,7 +1200,7 @@ std::cout << f << '\\n';`,
     scope: 'module',
     artifact: 'diff',
     familyId: 'unsafe-soundness',
-    title: 'This safe Rust function is unsound on an empty slice',
+    title: 'Which `get_unchecked(0)` precondition does this safe wrapper fail to check?',
     question:
       'The function is safe and the unsafe block is small. What contract must a safe function uphold, what happens when `xs` is empty, and how would you fix or redesign it?',
     code: {
@@ -1265,7 +1265,7 @@ fn main() {
     scope: 'service',
     artifact: 'design',
     familyId: 'measurement',
-    title: 'A service is 20% slower after a refactor. What is your first hour?',
+    title: 'How do profiling tools separate CPU, allocation, lock, and layout regressions after a deploy?',
     question:
       'Latency and CPU are both up after a change. Describe a measurement plan that separates noise, workload change, algorithmic cost, allocation, locking, and code generation.',
     code: {
@@ -1328,7 +1328,7 @@ $ perf report --stdio`,
     scope: 'module',
     artifact: 'diff',
     familyId: 'locking',
-    title: 'Can these two transfers deadlock each other?',
+    title: 'Which lock-ordering inversion between two mutexes can deadlock?',
     question:
       'Two functions lock two account mutexes in opposite orders. Explain the deadlock interleaving, whether `scoped_lock` alone fixes it, and what invariant you would enforce.',
     code: {
@@ -1400,7 +1400,7 @@ void audit(Account& a, Account& b) {
     scope: 'snippet',
     artifact: 'answer',
     familyId: 'cancellation',
-    title: 'What happens to pending work when the other `select!` branch wins?',
+    title: 'What partial state can `pending` hold when `select!` drops the `flush` future?',
     question:
       'The `flush` future is cancelled when a new job arrives. What state can `pending` be left in, and how would you make the operation cancellation-safe?',
     code: {
@@ -1468,7 +1468,7 @@ void audit(Account& a, Account& b) {
     scope: 'service',
     artifact: 'design',
     familyId: 'queueing',
-    title: 'Design backpressure for a bounded work queue',
+    title: 'Which bounded-queue policy should apply when producers outrun workers?',
     question:
       'Producers submit jobs faster than workers can process them. Design the queue contract: what happens when it is full, which latency is bounded, and what would you measure?',
     answer: md(
@@ -1526,7 +1526,7 @@ void audit(Account& a, Account& b) {
     scope: 'module',
     artifact: 'answer',
     familyId: 'cmake-usage',
-    title: 'Why does the library build but its consumer cannot find a header?',
+    title: 'Which CMake `target_link_libraries` visibility keyword hides fmt’s include path?',
     question:
       'The library compiles and links. A consumer includes `geo/format.hpp`, which includes `<fmt/core.h>`, and compile fails. What is the CMake mistake, and what is the correct visibility keyword?',
     code: {
@@ -1585,7 +1585,7 @@ target_link_libraries(geo PRIVATE fmt::fmt)`,
     scope: 'module',
     artifact: 'answer',
     familyId: 'cargo-features',
-    title: 'Two TLS features are enabled in one build. What does Cargo assume?',
+    title: 'How does Cargo feature unification of two TLS features enable both backends?',
     question:
       'A crate exposes mutually exclusive TLS implementations as features. A downstream application enables both directly and through another dependency. What goes wrong, and how should the features be designed?',
     code: {
@@ -1649,7 +1649,7 @@ tls-rustls = ["dep:rustls"]
     scope: 'module',
     artifact: 'diff',
     familyId: 'ffi-boundaries',
-    title: 'Who owns this `char*`, and what can go wrong in the Rust wrapper?',
+    title: 'Which ownership and panic-safety traps affect this Rust wrapper around C `char*`?',
     question:
       'A C library returns an allocated name and provides a matching free function. Review the proposed Rust wrapper for ownership, null, UTF-8, panic, and error-handling hazards.',
     code: {
@@ -1717,7 +1717,7 @@ void free_name(char *p);
     scope: 'service',
     artifact: 'diff',
     familyId: 'pr-review',
-    title: 'Review this cache PR as a staff engineer',
+    title: 'Which ownership, iterator, locking, and lifetime bugs block this cache PR?',
     question:
       'A teammate adds this cache lookup to a service. What are the blocking correctness issues, what would you ask for in tests, and what design concerns would you raise separately from style?',
     code: {
@@ -1792,7 +1792,7 @@ private:
     scope: 'service',
     artifact: 'design',
     familyId: 'incident-response',
-    title: 'You are on call: what are your first five minutes?',
+    title: 'Which unbounded queue, leak, lock, and retry failures should you inspect first during an OOM incident?',
     question:
       'At 14:02 the service starts timing out and is then OOM-killed. Give a first-five-minutes plan: immediate mitigation, evidence preservation, hypotheses, and what you would write in the postmortem.',
     code: {
@@ -1853,7 +1853,7 @@ private:
     scope: 'org',
     artifact: 'design',
     familyId: 'migration',
-    title: 'Plan a C++ to Rust migration used by three teams',
+    title: 'Which C ABI, ownership, and rollback contracts keep a C++ to Rust migration incremental?',
     question:
       'You own a C++ module with a stable C API and three internal consumers. You have two engineers and one quarter. How do you scope, sequence, de-risk, and measure the migration?',
     answer: md(
@@ -1908,7 +1908,7 @@ private:
     scope: 'org',
     artifact: 'story',
     familyId: 'behavioral',
-    title: 'Tell me about a technical disagreement you influenced',
+    title: 'How do you resolve a technical disagreement over C++ and Rust ownership or API design?',
     question:
       'Describe a time you disagreed with a senior engineer or another team about a technical direction. What was at stake, how did you handle it, and what changed?',
     answer: md(
@@ -1961,7 +1961,7 @@ private:
     scope: 'service',
     artifact: 'design',
     familyId: 'system-design',
-    title: 'Design a multi-tenant job queue at 100k jobs/second',
+    title: 'Which queue, leasing, fairness, and backpressure mechanisms design a 100k jobs/second scheduler?',
     question:
       'Design the core of a multi-tenant job scheduler. Cover API, data model, ordering/fairness, failure/retry, backpressure, observability, and a C++/Rust implementation view.',
     answer: md(
@@ -2016,7 +2016,7 @@ private:
     scope: 'service',
     artifact: 'design',
     familyId: 'public-api',
-    title: 'Design a public async client API that can evolve',
+    title: 'Which Rust type, trait, error, and `Send` choices keep a public async API evolvable?',
     question:
       'Design the public API for an async Rust client used by many teams. How do you handle errors, cancellation, timeouts, retries, concurrency limits, trait boundaries, and semver?',
     answer: md(

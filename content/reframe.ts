@@ -36,21 +36,21 @@ export const cardReframes: Record<string, CardReframe> = {
     step: 1,
     problem:
       'You already know C pointers, manual memory, translation units, and undefined behavior.',
-    question: 'When I move from C to C++ or Rust, which mental models still hold?',
+    question: 'How do C++ references, constructors/destructors, overloading, and templates and Rust ownership, moves, and borrowing change the C pointer-and-manual-free model?',
     followUps: ['Which ones actively cause bugs?'],
   },
   'rust-safety-meaning': {
     familyId: 'safety-models',
     step: 1,
     problem: 'Rust’s safety claim is often repeated, but it has precise boundaries.',
-    question: 'If I stick to safe Rust, what does the compiler actually guarantee?',
+    question: 'How do Rust ownership, moves, references, bounds checks, and thread-safety rules prevent undefined behavior in safe code?',
     followUps: ['What can still go wrong?'],
   },
   'shared-source-is-not-the-build': {
     familyId: 'diagnostics',
     step: 1,
     problem: 'A file looks correct, yet the program fails only in one build.',
-    question: 'What can make a build fail when the source text looks correct?',
+    question: 'Which compiler flags, macros, target triples, include paths, crate features, and linked libraries change the binary produced from the same source?',
     followUps: ['What should you inspect first when a build differs from the source you are reading?'],
   },
   'shared-compiler-error-triage': {
@@ -58,16 +58,14 @@ export const cardReframes: Record<string, CardReframe> = {
     step: 2,
     problem:
       'The compiler points at `value.prepare()` and says `Job` has no member named `prepare`.',
-    question:
-      'When `Job` has no member `prepare` inside a template or generic, what would you check first?',
+    question:'How do C++ template instantiation traces and Rust trait-bound errors identify the missing `prepare` operation on `Job` in a generic body?',
     followUps: ['Why is the error reported at the template body rather than at the call site?'],
   },
   'shared-build-log-triage': {
     familyId: 'diagnostics',
     step: 3,
     problem: 'The source compiles, then the link fails.',
-    question:
-      'What has the compiler actually proven when the code compiles but linking fails?',
+    question:'Which missing symbol definition, library search path, C++ name-mangling mismatch, or ABI setting causes linking to fail after C++ or Rust compilation succeeds?',
     followUps: [
       'What has it not proven?',
       'What are the first three things you would inspect?',
@@ -77,14 +75,14 @@ export const cardReframes: Record<string, CardReframe> = {
     familyId: 'diagnostics',
     step: 4,
     problem: 'This program produces two compiler errors.',
-    question: 'Which of these two compiler errors would you fix first?',
+    question: 'How do you identify the missing semicolon as the root cause in a C++ compiler transcript and treat the later brace error as a cascade?',
     followUps: ['Why should you not start editing near the last error?'],
   },
   'rust-first-diagnostic-triage': {
     familyId: 'diagnostics',
     step: 5,
     problem: 'A Rust program fails with the transcript below.',
-    question: 'What is the root cause of the error in this Rust snippet?',
+    question: 'How do Rust’s `use` imports and path resolution fix the `use of undeclared type Path` error in this snippet?',
     followUps: [
       'What is the compiler suggesting?',
       'Why should you fix that before changing the type to `String`?',
@@ -94,29 +92,28 @@ export const cardReframes: Record<string, CardReframe> = {
     familyId: 'diagnostics',
     step: 6,
     problem: 'A vendor ships `libauth.so`. You inspect its exported symbols and see this.',
-    question: 'What do these exported symbols from `libauth.so` tell me about its ABI?',
+    question: 'Which ABI facts—C++ mangling, `std::__cxx11` string namespace, and weak versus defined symbols—do these `nm -C` exports from `libauth.so` reveal?',
     followUps: ['Why can an application still fail to link or crash at runtime?'],
   },
   'cpp-odr': {
     familyId: 'program-model',
     step: 1,
     problem: 'C++ headers are textually included into many translation units.',
-    question:
-      'What does the One Definition Rule allow when one header is included by two `.cpp` files?',
+    question:'How do declarations, definitions, inline functions, templates, and class definitions satisfy the C++ One Definition Rule across translation units?',
     followUps: ['Why is `inline` special?', 'Why do violations sometimes go undiagnosed?'],
   },
   'cpp-name-mangling': {
     familyId: 'program-model',
     step: 2,
     problem: 'C++ supports namespaces, overloading, and templates.',
-    question: 'Why does `nm` show a strange `_Z...` name instead of my C++ function’s name?',
+    question: 'How does C++ name mangling turn namespaces, overloads, templates, and parameter types into linker symbols such as `_Z...`?',
     followUps: ['Why is `extern "C"` the usual interoperability escape hatch?'],
   },
   'rust-crates-modules': {
     familyId: 'program-model',
     step: 3,
     problem: 'Rust has no preprocessor and no header files.',
-    question: 'In Rust, how does code in one file see code in another?',
+    question: 'How do `mod`, `pub`, `use`, crates, and Cargo packages make items in one Rust file visible to another?',
     followUps: ['What is the difference between a module, a crate, and a package?'],
   },
   'rust-monomorphization': {
@@ -124,15 +121,13 @@ export const cardReframes: Record<string, CardReframe> = {
     step: 4,
     problem:
       'C++ templates usually need their definitions in headers because each translation unit instantiates them.',
-    question:
-      'How can a Rust library ship a generic function without knowing the caller’s type?',
+    question: 'How does Rust monomorphization specialize a generic function for each concrete type using compiler metadata instead of source headers?',
   },
   'shared-abi': {
     familyId: 'program-model',
     step: 5,
     problem: 'Two programs can agree on a function’s name and still fail to call each other.',
-    question:
-      'What else has to match for two programs to call each other besides the function name?',
+    question:'Which calling-convention, symbol-naming, struct-layout, alignment, and ownership rules must match for C++ and Rust code to share a C ABI?',
     followUps: ['Why do C++ and Rust expose C-style interfaces for FFI?'],
   },
   'cpp-dso-odr-review': {
@@ -140,29 +135,28 @@ export const cardReframes: Record<string, CardReframe> = {
     step: 6,
     problem:
       'A header defines `Config` differently depending on a macro. Two shared libraries include it with different macro settings, and an application passes a `Config` between them.',
-    question: 'What is wrong with the shared-library boundary shown here?',
+    question: 'Which ODR violation, class-layout difference, macro configuration, or symbol-visibility mistake breaks the boundary between the two shared libraries and their consumer?',
     followUps: ['Why might no compiler diagnose it?'],
   },
   'rust-crate-graph-read': {
     familyId: 'program-model',
     step: 7,
     problem: 'The reverse dependency tree shows `rand` is used both directly and through `json`.',
-    question: 'Why does Cargo allow two versions of `rand` in my dependency tree?',
+    question: 'How does Cargo’s semver resolver unify compatible `rand 0.8.x` requirements while compiling separate major versions like `0.7` and `0.8`?',
     followUps: ['When does that become a problem?'],
   },
   'cpp-static-init': {
     familyId: 'initialization',
     step: 1,
     problem: 'Two global objects in different translation units use each other during construction.',
-    question:
-      'Which global gets constructed first when two translation units depend on each other?',
+    question:'How does the C++ static initialization order fiasco affect dynamically initialized globals across translation units?',
     followUps: ['How does Rust avoid the same trap?'],
   },
   'cpp-initialization-traps': {
     familyId: 'initialization',
     step: 2,
     problem: 'C++ has default-, value-, zero-, direct-, copy-, and aggregate initialization.',
-    question: 'Why does `T x;` leave my scalar uninitialized while `T x{};` sets it to zero?',
+    question: 'How do default-initialization, value-initialization, and aggregate initialization differ for `T x;`, `T x{};`, and class member order?',
     followUps: ['What happens to members inside a class?'],
   },
   'cpp-raii-intro': {
@@ -170,7 +164,7 @@ export const cardReframes: Record<string, CardReframe> = {
     step: 3,
     problem:
       'C++ ties cleanup to object lifetime instead of a manual call at the end of every function.',
-    question: 'How does RAII make cleanup automatic in C++?',
+    question: 'How do C++ constructors, destructors, and automatic scope exit implement RAII cleanup?',
     followUps: ['What order does cleanup run in?', 'What happens if cleanup itself fails?'],
     solutions: [
       {
@@ -194,7 +188,7 @@ export const cardReframes: Record<string, CardReframe> = {
     familyId: 'move-semantics',
     step: 1,
     problem: '`std::move(x)` produces an rvalue expression, but it performs no transfer itself.',
-    question: 'What actually happens when I pass `std::move(x)` to a move constructor?',
+    question: 'How do C++ value categories, `std::move`, rvalue references, and overload resolution select a move constructor or move assignment operator?',
     followUps: [
       'How do value categories and overload resolution choose that constructor?',
       'What is a moved-from object allowed to do?',
@@ -221,8 +215,7 @@ export const cardReframes: Record<string, CardReframe> = {
     familyId: 'move-semantics',
     step: 2,
     problem: 'Rust often implements moves as a bitwise copy.',
-    question:
-      'If a Rust move is just a bitwise copy, why can’t I use the original binding afterward?',
+    question:'How do Rust move semantics and the `Copy` trait invalidate the source binding after a non-`Copy` value is assigned or passed by value?',
     followUps: ['How do `Copy` and `Clone` change the story?'],
     solutions: [
       {
@@ -246,8 +239,7 @@ export const cardReframes: Record<string, CardReframe> = {
     familyId: 'borrowing-lifetimes',
     step: 1,
     problem: 'Rust allows many shared references or one mutable reference, but not both at the same time.',
-    question:
-      'Why can’t Rust have a shared and a mutable reference to the same value at once?',
+    question:'How do Rust’s `&T` and `&mut T` borrow rules enforce aliasing XOR mutation for references to the same value?',
     followUps: ['What does interior mutability change?'],
     solutions: [
       {
@@ -271,8 +263,7 @@ export const cardReframes: Record<string, CardReframe> = {
     familyId: 'borrowing-lifetimes',
     step: 2,
     problem: 'Both `std::string_view` and `&str` are non-owning views into text.',
-    question:
-      'Why can C++ `string_view` dangle at runtime while safe Rust rejects a dangling `&str` at compile time?',
+    question:'How do C++ `std::string_view` and Rust `&str` differ in lifetime tracking when the underlying string is destroyed or reallocated?',
     followUps: ['What should you check in an API that stores a view?'],
     solutions: [
       {
@@ -297,8 +288,7 @@ export const cardReframes: Record<string, CardReframe> = {
     step: 6,
     problem:
       'A class owns a raw pointer and adds a destructor. Copying now leaves two objects pointing at the same allocation.',
-    question:
-      'Why did copying suddenly break after I added a destructor to a class that owns a raw pointer?',
+    question:'Which copy and move operations change when a C++ class that owns a raw pointer declares a destructor or copy constructor?',
     followUps: ['What does the Rule of Zero avoid?'],
     solutions: [
       {
@@ -327,7 +317,7 @@ export const cardReframes: Record<string, CardReframe> = {
     familyId: 'borrowing-lifetimes',
     step: 3,
     problem: 'Lifetimes look like runtime bookkeeping, but they are a compile-time constraint.',
-    question: 'What does a lifetime like `\'a` actually describe in Rust?',
+    question: 'How do lifetime parameters, borrow checking, and elision constrain the duration that references and structs may borrow their data?',
     followUps: ['When are lifetimes erased?', 'Why can a struct need a lifetime parameter?'],
   },
   'shared-ownership-cycles': {
@@ -335,8 +325,7 @@ export const cardReframes: Record<string, CardReframe> = {
     step: 9,
     problem:
       'Two objects own each other through `shared_ptr`, and the last outside pointer has just been dropped.',
-    question:
-      'Why does a `shared_ptr` cycle leak memory?',
+    question:'How do `weak_ptr` and `Weak` break reference cycles formed by C++ `shared_ptr` and Rust `Rc<RefCell<T>>`?',
     followUps: ['What is the standard way to break the cycle?'],
     solutions: [
       {
@@ -360,14 +349,14 @@ export const cardReframes: Record<string, CardReframe> = {
     familyId: 'move-semantics',
     step: 3,
     problem: 'Assume the compiler performs standard copy elision where permitted.',
-    question: 'Under C++17, which constructors actually run for `a` and `b` in this snippet?',
+    question: 'Which constructors and guaranteed copy elision explain the constructor calls for `a` and `b` in this C++17 snippet?',
     followUps: ['Why is `std::move(a)` not itself a move?'],
   },
   'rust-borrow-conflict-read': {
     familyId: 'borrowing-lifetimes',
     step: 4,
     problem: 'This safe Rust program does not compile.',
-    question: 'Which line is the borrow checker rejecting in this Rust code?',
+    question: 'Which line in this Rust code does the borrow checker reject because `names.push` needs mutable access while `first` borrows the vector?',
     followUps: [
       'What is the borrow checker protecting?',
       'What would `first` point into?',
@@ -378,15 +367,14 @@ export const cardReframes: Record<string, CardReframe> = {
     familyId: 'borrowing-lifetimes',
     step: 5,
     problem: 'This safe function compiles and returns two `&mut` values.',
-    question: 'Why is it legal to return two mutable slices from one vector here?',
+    question: 'How does `split_first_mut` let this function return two disjoint `&mut` slices from one vector?',
     followUps: ['What would a hand-written index version fail to prove?'],
   },
   'cpp-view-lifetime-review': {
     familyId: 'borrowing-lifetimes',
     step: 6,
     problem: 'A teammate proposes this helper to avoid copying labels.',
-    question:
-      'What lifetime bug is hiding in this helper a teammate wrote to avoid copying labels?',
+    question:'Which `std::string_view` lifetime bug occurs when `current_label()` returns a view into a destroyed local `std::string`?',
     followUps: [
       'Why can it compile?',
       'How would you redesign the API for callers that already own storage?',
@@ -405,14 +393,14 @@ export const cardReframes: Record<string, CardReframe> = {
     familyId: 'borrowing-lifetimes',
     step: 8,
     problem: 'Modifying a container can invalidate iterators and references.',
-    question: 'Which C++ container operations invalidate my iterators?',
+    question: 'How do C++ container mutations invalidate iterators, references, and pointers differently from Rust borrow checking?',
     followUps: ['Why does Rust often turn the same mistake into a compile error?'],
   },
   'cpp-moved-from-state': {
     familyId: 'move-semantics',
     step: 4,
     problem: 'After `auto b = std::move(a);`, a colleague reads `a` and expects it to be empty.',
-    question: 'After I move from an object, what am I allowed to assume about it?',
+    question: 'Which operations on a moved-from C++ standard-library object are guaranteed to remain valid after its resources have been transferred?',
     followUps: [
       'Which operations are safe on it?',
       'How should a type document its moved-from state?',
@@ -443,23 +431,21 @@ export const cardReframes: Record<string, CardReframe> = {
     familyId: 'pin',
     step: 1,
     problem: 'Async futures and other self-referential types refer to their own fields.',
-    question: 'What does `Pin` actually prevent once a value is pinned?',
+    question: 'How do `Pin<Ptr<T>>` and `Unpin` prevent moving self-referential futures after polling?',
     followUps: ['How does `Pin` prevent it without forbidding all movement?'],
   },
   'rust-pin-self-ref-read': {
     familyId: 'pin',
     step: 2,
     problem: 'A future stores a pointer to one of its own fields.',
-    question:
-      'Why is moving this future after polling a problem if it stores a pointer into its own buffer?',
+    question:'How does `Pin` prevent moving a self-referential future after polling has created an internal pointer into its own buffer?',
     followUps: ['What exactly does `Pin<&mut T>` promise?'],
   },
   'cpp-virtual-dispatch': {
     familyId: 'dynamic-dispatch',
     step: 1,
     problem: 'A virtual function lets a base-class pointer call a derived implementation.',
-    question:
-      'When I call a virtual function through `Base*`, how does it reach the right override?',
+    question:'How do virtual functions, vtables, and virtual destructors control dispatch and cleanup through a `Base*`?',
     followUps: ['Why does the base class need a virtual destructor?', 'What is object slicing?'],
     solutions: [
       {
@@ -483,7 +469,7 @@ export const cardReframes: Record<string, CardReframe> = {
     familyId: 'dynamic-dispatch',
     step: 2,
     problem: 'Generic `T` and `dyn Trait` can both call trait methods, but they make different trade-offs.',
-    question: 'When should I reach for `dyn Trait` instead of a generic `T: Trait`?',
+    question: 'How do generic `T: Trait` parameters, monomorphization, and `dyn Trait` vtables differ in dispatch, code size, and API flexibility?',
     solutions: [
       {
         approach: 'Generic `T: Trait`',
@@ -506,8 +492,7 @@ export const cardReframes: Record<string, CardReframe> = {
     familyId: 'error-models',
     step: 1,
     problem: '“Exception safe” is not one promise.',
-    question:
-      'When someone says a function is exception safe, what are the three levels they might mean?',
+    question:'How do C++’s basic, strong, and no-throw exception-safety guarantees differ for object state and resource cleanup during unwinding?',
     followUps: ['Why does `noexcept` affect move semantics and container behavior?'],
     solutions: [
       {
@@ -531,7 +516,7 @@ export const cardReframes: Record<string, CardReframe> = {
     familyId: 'error-models',
     step: 2,
     problem: '`Result` and `panic!` both represent failure.',
-    question: 'When should a Rust function return `Result` instead of calling `panic!`?',
+    question: 'How should a Rust function choose between `Result` with its propagation operator and a panic via `panic!`, `unwrap`, or `expect` for recoverable errors and programmer bugs?',
     followUps: [
       'Which failures are bugs instead?',
       'What changes under `panic = "abort"` or across FFI?',
@@ -559,8 +544,7 @@ export const cardReframes: Record<string, CardReframe> = {
     step: 8,
     problem:
       'A teammate wants to pass `shared_ptr<T>` to every function. The API becomes noisy and stops saying who really owns the object.',
-    question:
-      'How should a function signature say whether it owns, shares, or only uses an object?',
+    question:'How do `unique_ptr<T>`, `shared_ptr<T>`, `T*`, and `T&` express ownership, sharing, or non-owning use in C++ function signatures?',
     followUps: ['When is shared ownership justified?'],
     solutions: [
       {
@@ -589,7 +573,7 @@ export const cardReframes: Record<string, CardReframe> = {
     familyId: 'sum-types',
     step: 1,
     problem: 'A class hierarchy models alternatives through subclasses.',
-    question: 'How does a Rust enum replace a small class hierarchy?',
+    question: 'How do Rust enums, data-carrying variants, exhaustive `match` expressions, and trait objects differ for closed state and open polymorphism?',
     followUps: ['When is a trait the better extension mechanism?'],
   },
   'shared-nullability': {
@@ -597,8 +581,7 @@ export const cardReframes: Record<string, CardReframe> = {
     step: 2,
     problem:
       'C uses null pointers and sentinel values; C++ has `std::optional` and non-null references; Rust has `Option` and non-null references.',
-    question:
-      'What’s the difference between null, `optional`/`Option`, and a reference for a missing value?',
+    question:'How do C null pointers, C++ references and `std::optional<T>`, and Rust `Option<T>` represent a missing value or absence in types and usage?',
     solutions: [
       {
         approach: 'Reference when the value must exist',
@@ -621,29 +604,28 @@ export const cardReframes: Record<string, CardReframe> = {
     familyId: 'operators',
     step: 1,
     problem: 'C++ lets user-defined types participate in arithmetic and comparison syntax.',
-    question: 'What should callers be able to assume when I overload `+`, `==`, or `<`?',
+    question: 'Which return types, invariants, and implicit-conversion rules should overloaded `+`, `==`, `<`, and `[]` preserve for callers?',
     followUps: ['How does Rust’s operator-trait model differ?'],
   },
   'cpp-exception-path-predict': {
     familyId: 'error-models',
     step: 3,
     problem: 'The caller catches the exception and continues.',
-    question: 'If `at(99)` throws in `update`, what state is `values` left in?',
+    question: 'Which exception-safety guarantee does `update` provide when `push_back(1)` succeeds and `at(99)` throws?',
     followUps: ['How would you make it strong?'],
   },
   'rust-error-model-design': {
     familyId: 'error-models',
     step: 4,
     problem: 'You are writing a client library used by an application, a CLI, and a service.',
-    question:
-      'When designing a Rust library API, should an error be a typed enum, a boxed error, or a panic?',
+    question:'How should a reusable Rust library choose between a typed error enum, a boxed `dyn Error`, a `#[non_exhaustive]` error type, and panics for expected and invariant failures?',
     followUps: ['What must stay stable for callers?'],
   },
   'shared-ffi-error-boundary': {
     familyId: 'error-models',
     step: 5,
     problem: 'A core service in Rust must be callable from a C++ application and a C tool.',
-    question: 'How should errors cross the C ABI boundary here?',
+    question: 'How should C++ exceptions, Rust panics, and typed errors be converted into stable C status codes and output parameters before crossing an `extern "C"` boundary?',
     followUps: [
       'Who owns the message?',
       'What must never unwind across the boundary?',
@@ -653,14 +635,14 @@ export const cardReframes: Record<string, CardReframe> = {
     familyId: 'dynamic-dispatch',
     step: 3,
     problem: 'A hot path stores a callback in `std::function<void(int)>`.',
-    question: 'What does `std::function` cost me compared with a template callback?',
+    question: 'How do `std::function` type erasure and template callback parameters differ in indirect calls, heap allocation, copy requirements, and inlining?',
     followUps: ['When would a template or another abstraction be better?'],
   },
   'rust-dyn-object-safety-read': {
     familyId: 'dynamic-dispatch',
     step: 4,
     problem: 'The trait has two methods, and `dyn Store` is rejected.',
-    question: 'Which method in this trait prevents it from being used as `dyn Store`?',
+    question: 'Which method’s `Self` return type prevents this trait from being used as `dyn Store`?',
     followUps: [
       'Why does Rust care about that method?',
       'What are two ways to keep dynamic dispatch?',
@@ -679,7 +661,7 @@ export const cardReframes: Record<string, CardReframe> = {
     familyId: 'generics',
     step: 1,
     problem: 'Both languages generate specialized code for generic types.',
-    question: 'When are type requirements checked for C++ templates versus Rust generics?',
+    question: 'How do C++ template instantiation and Rust generic trait bounds differ in when type errors are checked and the way specialized code is generated?',
     followUps: [
       'Where must the definition live?',
       'What does each language do about specialization?',
@@ -706,22 +688,21 @@ export const cardReframes: Record<string, CardReframe> = {
     familyId: 'generics',
     step: 2,
     problem: 'Older C++ libraries constrain overloads with `enable_if` and detection tricks.',
-    question: 'Why did C++ templates need SFINAE in the first place?',
+    question: 'How do SFINAE with `enable_if` and `decltype` and C++20 concepts remove or constrain template overload candidates?',
     followUps: ['How does a `requires` clause change the design and diagnostics?'],
   },
   'rust-coherence-orphan': {
     familyId: 'generics',
     step: 3,
     problem: 'Rust rejects `impl Display for Vec<T>` in your crate.',
-    question: 'Why won’t Rust let me implement `Display` for `Vec<T>` in my own crate?',
+    question: 'How do Rust coherence and the orphan rule require a local trait or local type before a crate can implement `Display for Vec<T>`?',
     followUps: ['What are the legal ways to achieve the same design?'],
   },
   'cpp-concept-error-read': {
     familyId: 'generics',
     step: 4,
     problem: 'The compiler says `Buf` does not satisfy `Sized`.',
-    question:
-      'What did this concept actually check when the compiler says `Buf` does not satisfy `Sized`?',
+    question:'Which member expression does this named concept require on `Buf` that `len()` fails to satisfy in place of `size()`?',
     followUps: ['Why is the name misleading?', 'How would you fix the contract?'],
   },
   'rust-variance-hrtb': {
@@ -729,8 +710,7 @@ export const cardReframes: Record<string, CardReframe> = {
     step: 9,
     problem:
       'Lifetimes are checked at compile time, but variance and higher-ranked bounds change which references are interchangeable.',
-    question:
-      'Why can a `&\'static str` stand in for a shorter `&\'a str`, but not the other way around?',
+    question:'How do covariant, contravariant, and invariant lifetimes and higher-ranked `for<\'a>` bounds control reference and function subtyping?',
     followUps: ['What does `for<\'a>` mean in a bound?'],
   },
   'shared-compile-time-evaluation': {
@@ -738,7 +718,7 @@ export const cardReframes: Record<string, CardReframe> = {
     step: 1,
     problem:
       '`constexpr`, `consteval`, `const fn`, and const generics blur the line between compile time and runtime.',
-    question: 'Which C++ and Rust features guarantee evaluation at compile time?',
+    question: 'How do C++ `constexpr`, `consteval`, `if constexpr`, and Rust `const`, `const fn`, and const generics require or allow compile-time evaluation?',
     followUps: ['What is merely allowed?'],
   },
   'shared-macros': {
@@ -746,7 +726,7 @@ export const cardReframes: Record<string, CardReframe> = {
     step: 2,
     problem:
       'C macros are preprocessor substitution, C++ keeps the preprocessor, and Rust has `macro_rules!` and procedural macros.',
-    question: 'What can C macros do that Rust macros cannot, and vice versa?',
+    question: 'How do C preprocessor macros, Rust `macro_rules!` token trees, and procedural macros differ in argument evaluation, scope, and hygiene?',
     followUps: ['Where do the hazards live in each model?'],
   },
   'shared-compile-time-budget': {
@@ -754,14 +734,14 @@ export const cardReframes: Record<string, CardReframe> = {
     step: 3,
     problem:
       'A C++/Rust library has a large generic public API and a build that keeps getting slower.',
-    question: 'What should I measure first when a generic C++ or Rust build slows down?',
+    question: 'Which measurements—clean versus incremental builds, `-ftime-trace`, `cargo build --timings`, and monomorphized code size—localize C++ template and Rust generic build costs?',
     followUps: ['Which changes are safe for the public API?'],
   },
   'rust-unsafe-soundness': {
     familyId: 'unsafe-soundness',
     step: 1,
     problem: 'An `unsafe` block compiles, tests pass, and Miri sees no problem on the test inputs.',
-    question: 'Why might a safe Rust wrapper be unsound even if it passes all tests and Miri?',
+    question: 'Which aliasing, initialization, bounds, ownership, and `Send`/`Sync` invariants must a safe Rust wrapper uphold around `unsafe` code?',
     followUps: ['What contract must a safe function uphold?'],
     solutions: [
       {
@@ -785,22 +765,21 @@ export const cardReframes: Record<string, CardReframe> = {
     familyId: 'aliasing',
     step: 1,
     problem: 'Two pointers refer to the same bytes with different types.',
-    question:
-      'When is it undefined behavior to read the same bytes through a different pointer type?',
+    question:'How do C++ strict-aliasing rules restrict reading an object through an incompatible pointer type compared with `char*`, `memcpy`, and `std::bit_cast`?',
     followUps: ['How does Rust’s aliasing model compare?'],
   },
   'shared-layout': {
     familyId: 'layout-allocators',
     step: 1,
     problem: 'Adding a small field can double a struct’s size.',
-    question: 'Why did adding one small field double the size of my struct?',
+    question: 'How do alignment, padding, field order, arrays, and `#[repr(C)]` versus `#[repr(Rust)]` determine struct size in C++ and Rust?',
     followUps: ['What layout guarantees do C++, Rust, and C actually give you?'],
   },
   'shared-allocators': {
     familyId: 'layout-allocators',
     step: 2,
     problem: 'Allocation is a function call with a cost and a contract.',
-    question: 'What allocator strategies are worth knowing?',
+    question: 'How do bump/arena, pool, and general-purpose allocators differ in allocation cost, fragmentation, reuse, alignment, and matching free requirements in C++ and Rust?',
     followUps: [
       'When should you use each?',
       'How do C++ and Rust expose them?',
@@ -811,22 +790,20 @@ export const cardReframes: Record<string, CardReframe> = {
     familyId: 'layout-allocators',
     step: 3,
     problem: 'C++ and Rust both claim zero-cost abstractions.',
-    question: 'What does a “zero-cost abstraction” actually mean?',
+    question: 'How do monomorphization, inlining, devirtualization, and elision determine whether C++ templates, Rust iterators, smart pointers, and `dyn Trait`/trait objects add runtime cost?',
     followUps: ['Which abstractions can still cost you, and how do you check?'],
   },
   'shared-perf-investigation-plan': {
     familyId: 'layout-allocators',
     step: 4,
     problem: 'Latency and CPU are both up after a change.',
-    question:
-      'How would you find the cause when latency and CPU both go up after a deploy?',
+    question: 'How do `perf stat`, `perf record`/flame graphs, allocator profiling, and lock or TSan evidence separate CPU, cache, lock, and allocation regressions after a refactor?',
   },
   'cpp-aliasing-predict': {
     familyId: 'aliasing',
     step: 2,
     problem: 'This code often “prints 0” in a debug build.',
-    question:
-      'This code reads a `float` through an `int*` and prints 0 in debug. Is that valid C++?',
+    question:'Which strict-aliasing rule makes reading this `float` through an `int*` undefined behavior in C++?',
     followUps: [
       'What is the difference between copying bytes and accessing an object through an incompatible type?',
     ],
@@ -835,7 +812,7 @@ export const cardReframes: Record<string, CardReframe> = {
     familyId: 'unsafe-soundness',
     step: 2,
     problem: 'The function is safe and the unsafe block is small.',
-    question: 'What contract must this safe function uphold when it wraps one `unsafe` call?',
+    question: 'Which precondition of `get_unchecked(0)` does this safe wrapper fail to check on an empty slice?',
     followUps: ['What happens when `xs` is empty?', 'How would you fix or redesign it?'],
   },
   'rust-miri-aliasing-debug': {
@@ -850,14 +827,14 @@ export const cardReframes: Record<string, CardReframe> = {
     familyId: 'memory-model',
     step: 1,
     problem: 'A program has a “race”, but the word covers several different failures.',
-    question: 'What’s the difference between a data race and a race condition?',
+    question: 'How do the C++ and Rust memory models define a data race versus a check-then-act or timing-dependent race condition in multithreaded code?',
     followUps: ['What do C++ and Rust guarantee about each?'],
   },
   'cpp-memory-ordering': {
     familyId: 'memory-model',
     step: 2,
     problem: '`relaxed`, `acquire`, `release`, and `seq_cst` are not “weak, medium, strong”.',
-    question: 'What do `relaxed`, `acquire`, `release`, and `seq_cst` each guarantee?',
+    question: 'How do `memory_order_relaxed`, `acquire`, `release`, `acq_rel`, and `seq_cst` constrain reordering, visibility, and happens-before synchronization for `std::atomic`?',
     followUps: ['What remains atomic without being ordered?'],
     solutions: [
       {
@@ -889,7 +866,7 @@ export const cardReframes: Record<string, CardReframe> = {
     familyId: 'send-sync',
     step: 1,
     problem: '`Send` and `Sync` are auto traits, not method traits.',
-    question: 'What do `Send` and `Sync` mean in plain English?',
+    question: 'How do the `Send` and `Sync` auto traits, `Rc<T>`, `Arc<T>`, and `unsafe impl` decide whether a type can move across threads or be shared by reference?',
     followUps: ['Why are `Rc`, `RefCell`, and raw pointers marked the way they are?'],
     solutions: [
       {
@@ -913,7 +890,7 @@ export const cardReframes: Record<string, CardReframe> = {
     familyId: 'async-model',
     step: 1,
     problem: 'Both C++ coroutines and Rust async/await suspend and resume stackless computations.',
-    question: 'What is left to a runtime when C++ or Rust suspends an async function?',
+    question: 'How do C++20 `co_await`/promise_type coroutine frames and Rust `async`/`Future`/`Waker` state machines suspend and resume work without a thread per task?',
     followUps: ['What suspension primitive does each language provide itself?'],
   },
   'rust-async-pitfalls': {
@@ -921,7 +898,7 @@ export const cardReframes: Record<string, CardReframe> = {
     step: 2,
     problem:
       'An async function locks a standard mutex, awaits I/O, then writes. It fails to spawn on a multi-threaded runtime.',
-    question: 'Why won’t the compiler let a `MutexGuard` live across an `.await`?',
+    question: 'Why does holding a `std::sync::MutexGuard` across `.await` make a Rust future `!Send` unless the guard is scoped or replaced by `tokio::sync::Mutex`?',
     followUps: ['What are the right fixes?'],
   },
   'shared-thread-lifetime': {
@@ -929,36 +906,35 @@ export const cardReframes: Record<string, CardReframe> = {
     step: 1,
     problem:
       'C’s `pthread_detach`, C++’s `std::thread`/`std::jthread`, and Rust’s `thread::spawn`/`thread::scope` have different lifetime rules.',
-    question: 'Who owns a thread’s borrowed data when the thread or scope ends?',
+    question: 'How do C++ `std::thread`, `std::jthread`, and join/detach rules and Rust `std::thread::scope` ensure borrowed data outlives a worker thread?',
     followUps: ['How can a worker safely borrow local data?'],
   },
   'cpp-lock-order-review': {
     familyId: 'thread-lifetime',
     step: 2,
     problem: 'Two functions lock two account mutexes in opposite orders.',
-    question:
-      'What deadlock can happen when two functions lock the same two mutexes in opposite orders?',
+    question:'Which lock-ordering inversion between `transfer(a, b)` and `audit(a, b)` can deadlock these two mutexes?',
     followUps: ['Does `scoped_lock` alone fix it?', 'What invariant would you enforce?'],
   },
   'rust-cancellation-read': {
     familyId: 'async-model',
     step: 2,
     problem: 'The `flush` future is cancelled when a new job arrives.',
-    question: 'What state can `pending` be left in when a new job cancels `flush` mid-await?',
+    question: 'What partial state can `pending` be left in when `select!` drops the `flush_jobs(&mut pending)` future at an await point?',
     followUps: ['How would you make the operation cancellation-safe?'],
   },
   'shared-backpressure-design': {
     familyId: 'async-model',
     step: 3,
     problem: 'Producers submit jobs faster than workers can process them.',
-    question: 'What should the queue do when producers are outrunning workers and it is full?',
+    question: 'Which bounded-queue policy—`try_submit`/`try_send` rejection, timeout, blocking, or spilling—should apply when producers outrun workers?',
     followUps: ['Which latency is bounded?', 'What would you measure?'],
   },
   'rust-arc-mutex-design': {
     familyId: 'send-sync',
     step: 3,
     problem: 'An interviewer asks you to let several worker threads update shared state.',
-    question: 'When is `Arc<Mutex<T>>` the right tool for shared state?',
+    question: 'How do `Arc<Mutex<T>>`, `Arc<RwLock<T>>`, atomics, channels, and `thread::scope` differ for sharing or transferring mutable state across Rust threads?',
     followUps: ['What are the pitfalls?', 'What alternatives might be better?'],
   },
   'rust-send-future-debug': {
@@ -974,8 +950,7 @@ export const cardReframes: Record<string, CardReframe> = {
     step: 1,
     problem:
       'A CMake project uses `include_directories` and `add_definitions` at the top level and “works on my machine”.',
-    question:
-      'What starts to break when a small CMake project grows into several libraries?',
+    question:'How do `target_include_directories`, `target_compile_definitions`, `target_compile_features`, and `target_link_libraries` propagate `PRIVATE`, `PUBLIC`, and `INTERFACE` usage requirements?',
     followUps: ['How do targets and usage requirements fix it?'],
     solutions: [
       {
@@ -999,7 +974,7 @@ export const cardReframes: Record<string, CardReframe> = {
     familyId: 'build-systems',
     step: 2,
     problem: 'A crate has features `tls-native` and `tls-rustls` that enable different implementations.',
-    question: 'What happens if one build enables both `tls-native` and `tls-rustls`?',
+    question: 'How does Cargo feature unification combine `tls-native` and `tls-rustls` when multiple dependents enable features on the same crate version?',
     followUps: ['What does Cargo assume about features?'],
     solutions: [
       {
@@ -1024,7 +999,7 @@ export const cardReframes: Record<string, CardReframe> = {
     step: 3,
     problem:
       'A C library links cleanly across compilers, but a C++ dependency explodes with unresolved symbols or crashes.',
-    question: 'Why can a C dependency link across compilers while a C++ dependency breaks?',
+    question: 'Which C++ ABI choices—name mangling, standard-library types, inline and template code, RTTI/exceptions, and debug flags—make a dependency break across compilers?',
     followUps: ['How do package managers help or not help?'],
   },
   'shared-lockfiles-reproducibility': {
@@ -1032,16 +1007,14 @@ export const cardReframes: Record<string, CardReframe> = {
     step: 4,
     problem:
       'A team commits `Cargo.lock`, pins every package version, and still gets different binaries on two machines.',
-    question:
-      'What else can make two builds differ even after every dependency version is pinned?',
+    question:'Which compiler version, target triple, linker, sysroot, build flags, environment, and generated inputs can still make two builds differ after dependency versions are locked?',
     followUps: ['How does C++ dependency locking compare?'],
   },
   'shared-cross-compilation': {
     familyId: 'build-systems',
     step: 5,
     problem: 'The same source builds for your laptop and an embedded ARM board.',
-    question:
-      'Which parts of the toolchain change when I build the same code for my laptop and an ARM board?',
+    question:'How do target triples, sysroots, cross-linkers, and host-only build scripts and proc macros differ when compiling C++ or Rust for an ARM target?',
     followUps: [
       'What runs on the host versus the target?',
       'Where do “works natively” builds break?',
@@ -1052,8 +1025,7 @@ export const cardReframes: Record<string, CardReframe> = {
     step: 6,
     problem:
       'The library compiles and links. A consumer includes `geo/format.hpp`, which includes `<fmt/core.h>`, and compilation fails.',
-    question:
-      'Why does a consumer fail on `<fmt/core.h>` even though the library itself builds?',
+    question:'Which CMake `target_link_libraries` visibility keyword—`PRIVATE`, `PUBLIC`, or `INTERFACE`—causes the consumer of `<fmt/core.h>` to miss fmt’s include path?',
     followUps: ['What is the correct visibility keyword?'],
   },
   'rust-feature-unification-predict': {
@@ -1061,16 +1033,14 @@ export const cardReframes: Record<string, CardReframe> = {
     step: 7,
     problem:
       'A crate exposes mutually exclusive TLS implementations as features. A downstream application enables both directly and through another dependency.',
-    question:
-      'What goes wrong when Cargo unifies two mutually exclusive TLS features?',
+    question:'How does Cargo feature unification of `tls-native` and `tls-rustls` produce both backends in one build?',
     followUps: ['How should the features be designed instead?'],
   },
   'shared-ffi-boundary': {
     familyId: 'ffi',
     step: 1,
     problem: 'A Rust crate exposes a C API to a C++ application (or the reverse).',
-    question:
-      'What contracts must hold when C++ calls a Rust library beyond matching function names?',
+    question:'Which calling convention, `#[repr(C)]` layout, symbol naming, ownership, allocator, and error-handling contracts must match when C++ calls a Rust library?',
     followUps: ['What must be true about ownership, errors, memory, and layout?'],
     solutions: [
       {
@@ -1094,8 +1064,7 @@ export const cardReframes: Record<string, CardReframe> = {
     familyId: 'ffi',
     step: 2,
     problem: 'A C library returns an allocated name and provides a matching free function.',
-    question:
-      'What ownership and safety traps do you see in this Rust wrapper around a C-allocated string?',
+    question: 'Which ownership, null-check, UTF-8, and panic-unwinding traps does this Rust wrapper around a C-allocated `char*` leave?',
   },
   'shared-linker-mangled-symbol-debug': {
     familyId: 'ffi',
@@ -1111,23 +1080,21 @@ export const cardReframes: Record<string, CardReframe> = {
     step: 1,
     problem:
       'You are handed a module in an unfamiliar C++ or Rust codebase and asked to find the riskiest issues.',
-    question: 'How do you read a module you’ve never seen before to find its riskiest code?',
+    question: 'Which C++ special members and smart pointers, Rust lifetimes and `Drop`, unsafe/FFI boundaries, locks, and async cancellation sites should you audit first in a new module?',
     followUps: ['What evidence do you write down?'],
   },
   'shared-release-only-bug': {
     familyId: 'debugging',
     step: 1,
     problem: 'Debug builds pass; optimized builds fail, possibly only under load.',
-    question:
-      'What kinds of bugs often pass in debug and fail in optimized builds under load?',
+    question:'Which C++ assertions, signed overflow, uninitialized reads, strict-aliasing assumptions, and data races, along with Rust debug assertions and overflow checks, change behavior between debug and release builds?',
     followUps: ['What is your debugging plan in C++ and Rust?'],
   },
   'shared-incident-triage': {
     familyId: 'incident-response',
     step: 1,
     problem: 'At 14:02 the service starts timing out and is then OOM-killed.',
-    question:
-      'What are your first five minutes when a service starts timing out and then gets OOM-killed?',
+    question:'Which memory-growth, unbounded-queue, retry-amplification, blocking-lock, and allocator issues should you inspect first when a service times out and is OOM-killed?',
     followUps: ['What would you write in the postmortem?'],
   },
   'shared-migration-plan': {
@@ -1135,37 +1102,33 @@ export const cardReframes: Record<string, CardReframe> = {
     step: 1,
     problem:
       'You own a C++ module with a stable C API and three internal consumers. You have two engineers and one quarter.',
-    question:
-      'How would you plan a C++ migration with two engineers, one quarter, and a stable C API?',
+    question: 'Which stable C ABI, ownership, panic/exception, error-code, threading, and build contracts allow a slice-by-slice C++ to Rust migration with rollback behind the existing C API?',
   },
   'shared-behavioral-conflict': {
     familyId: 'behavioral',
     step: 1,
     problem: 'You disagreed with a senior engineer or another team about a technical direction.',
-    question:
-      'How did you handle a technical disagreement with a senior engineer or another team?',
+    question:'How would you use a prototype, benchmark, or ABI risk analysis to resolve a disagreement with a senior engineer over C++ ownership versus Rust borrowing in an API?',
     followUps: ['What changed as a result?'],
   },
   'shared-system-design-queue': {
     familyId: 'system-design',
     step: 2,
     problem: 'Design a multi-tenant job scheduler that must sustain 100k jobs per second.',
-    question:
-      'How would you design a multi-tenant job scheduler for 100k jobs per second?',
+    question:'Which bounded queues, lease and idempotency keys, per-tenant fair scheduling, retry/backoff, and backpressure policies would you use in a multi-tenant job scheduler for 100k jobs per second?',
     followUps: ['What would you measure to validate the design?'],
   },
   'rust-staff-api-design': {
     familyId: 'public-api',
     step: 1,
     problem: 'You must design the public API for an async Rust client used by many teams.',
-    question:
-      'What makes a public async Rust API easy to keep stable over time?',
+    question: 'Which Rust API choices—opaque handles, `Result` errors, `#[non_exhaustive]` types, `impl Trait`, cancellation-safe futures, and `Send` bounds—keep a public async client stable over time?',
   },
   'cpp-staff-pr-review': {
     familyId: 'code-review',
     step: 2,
     problem: 'A teammate adds this cache lookup to a service.',
-    question: 'What are the blocking correctness issues in this cache lookup PR?',
+    question: 'Which ownership, iterator-invalidation, lock-ordering, exception-safety, and cache-growth bugs can block this cache lookup PR?',
     followUps: [
       'What would you ask for in tests?',
       'What design concerns would you raise separately from style?',
@@ -1185,8 +1148,7 @@ export const cardReframes: Record<string, CardReframe> = {
     step: 2,
     problem:
       'A CI job has failed twice in the last ten runs with a different result for one transfer test. Running with one test thread always passes, and rerunning the failed job usually goes green.',
-    question:
-      'What kind of bug makes a test fail once every few runs but pass single-threaded?',
+    question:'Which data races, shared-state test pollution, order dependence, or timing assumptions make a test fail intermittently while passing single-threaded?',
     followUps: ['What is a disciplined debug plan?'],
   },
 

@@ -26,10 +26,10 @@ export const raiiCards: Card[] = [
     artifact: 'answer',
     familyId: 'raii',
     step: 1,
-    title: 'What is the risk of manual memory management in C?',
+    title: 'Which C error paths leak, double-free, or use-after-free with manual `malloc`/`free`?',
     problem:
       'A C function allocates a buffer with `malloc`, then adds an early error return before the matching `free`.',
-    question: 'In C, what can go wrong when you allocate and free memory by hand?',
+    question: 'Which C error paths cause leaks, double frees, or use-after-free when `malloc` and `free` are managed manually instead of through a cleanup path?',
     answer: md(
       'You have to remember to `free` the buffer on **every** path. Miss one early return or error branch and the allocation leaks. Free it twice and you corrupt the heap. Use it after freeing and you read or write memory you no longer own.',
       '',
@@ -98,10 +98,10 @@ export const raiiCards: Card[] = [
     artifact: 'answer',
     familyId: 'raii',
     step: 2,
-    title: 'How do C++ and Rust take cleanup out of your hands?',
+    title: 'How do C++ RAII destructors and Rust `Drop` release resources on every exit path?',
     problem:
       'The C bug in the previous card exists because cleanup is a manual step. Both C++ and Rust move that step into the lifetime of a value.',
-    question: 'How do C++ and Rust stop you from forgetting to release a resource?',
+    question: 'How do C++ constructors/destructors and Rust ownership with `Drop` release resources automatically on normal return and early exit?',
     answer: md(
       'C++ uses **RAII** (Resource Acquisition Is Initialization). A resource is acquired when an object is constructed and released when that object is destroyed. The compiler calls the destructor automatically when the object leaves scope—on normal return, early return, or exception.',
       '',
@@ -169,10 +169,10 @@ export const raiiCards: Card[] = [
     artifact: 'answer',
     familyId: 'raii',
     step: 4,
-    title: 'Does cleanup still run on an early return or exception?',
+    title: 'How do C++ destructors run during early return and exception unwinding?',
     problem:
       'A function creates a local guard, returns from the middle of the function, and later a called function throws.',
-    question: 'When a C++ function returns early or throws, what makes sure local objects are cleaned up?',
+    question: 'How do C++ destructors run for local objects during early `return`, `break`, and exception stack unwinding?',
     answer: md(
       'Local objects are destroyed whenever their scope is left. That includes normal fall-through, `return`, `break`, `continue`, and an exception unwinding the stack.',
       '',
@@ -242,11 +242,10 @@ export const raiiCards: Card[] = [
     artifact: 'answer',
     familyId: 'raii',
     step: 5,
-    title: 'Which destructor runs first?',
+    title: 'In what order are C++ locals, members, and bases destroyed?',
     problem:
       'A class owns a logger and a connection. The connection’s destructor writes a shutdown message through the logger, but the logger has already been destroyed.',
-    question:
-      'When a scope exits, what order are local objects and class members destroyed in?',
+    question:'In what order are C++ local objects, class members, and base classes destroyed when a scope exits?',
     answer: md(
       'Locals are destroyed in **reverse order of construction**. When a scope exits, the most recently constructed local is destroyed first, so a value can safely use anything declared before it.',
       '',
@@ -320,11 +319,10 @@ export const raiiCards: Card[] = [
     artifact: 'answer',
     familyId: 'raii',
     step: 7,
-    title: 'Do I need to write all five special members?',
+    title: 'When do C++ special member functions follow the Rule of Zero or Rule of Five?',
     problem:
       'A class holds a `std::string` and a `std::vector` but also hand-writes a destructor, copy, and move operations. The hand-written versions are subtly wrong.',
-    question:
-      'When can I let the compiler generate the destructor, copy, and move operations for me?',
+    question:'When do the C++ Rule of Zero and `= default`/`= delete` let the compiler generate a coherent destructor, copy, and move set?',
     answer: md(
       'A type should declare none of them when it **does not manage a resource directly**. If every member already has correct copy, move, and destruction behavior, the compiler-generated special members compose those behaviors correctly. This is the **Rule of Zero**.',
       '',
@@ -400,11 +398,10 @@ export const raiiCards: Card[] = [
     artifact: 'design',
     familyId: 'raii',
     step: 10,
-    title: 'What if cleanup can fail or must wait?',
+    title: 'How should a C++ type report fallible `flush()` or `close()` errors outside a destructor?',
     problem:
       'A network session buffers writes and flushes them in its destructor. The flush can fail, and the destructor has no way to return that failure to the caller.',
-    question:
-      'Where should a flush error go when a destructor tries to flush a buffer?',
+    question:'How should a C++ type report fallible `flush()` or `close()` errors instead of throwing or swallowing them in a destructor?',
     answer: md(
       'A destructor is a **best-effort backstop**, not an error-reporting channel. It has no return value, it cannot safely throw during unwinding, and it cannot suspend. Cleanup that can fail or must wait needs an explicit operation with a result.',
       '',
@@ -482,10 +479,10 @@ export const raiiCards: Card[] = [
     artifact: 'answer',
     familyId: 'raii',
     step: 11,
-    title: 'How does Rust prevent the C memory bugs?',
+    title: 'How do Rust ownership, moves, and `Clone` prevent double free and use-after-free?',
     problem:
       'Rust has no C++-style destructors and no manual `free`, yet heap allocations still have to be released exactly once.',
-    question: 'How does Rust’s ownership model prevent leaks, double frees, and use-after-free?',
+    question: 'How do Rust ownership, move semantics, `Clone`, `Copy`, and borrowing prevent double free and use-after-free?',
     answer: md(
       'Every value in Rust has exactly **one owner** at a time. When the owner goes out of scope, Rust drops the value and releases its memory.',
       '',
@@ -556,10 +553,10 @@ export const raiiCards: Card[] = [
     artifact: 'answer',
     familyId: 'raii',
     step: 12,
-    title: 'How does Rust clean up when a value leaves scope?',
+    title: 'How does Rust call `Drop::drop` when an owned value leaves scope?',
     problem:
       'A Rust value owns a file, lock, or buffer. There is no destructor call in the source, but the resource still has to close.',
-    question: 'When an owned value goes out of scope, what runs and when?',
+    question: 'How does Rust run `Drop::drop` on normal scope exit, early `return`, error propagation, and panic unwinding?',
     answer: md(
       'When a value that implements `Drop` goes out of scope, the compiler inserts a call to `Drop::drop(&mut self)`. It runs on normal fall-through, early `return`, `?` propagation, and panic unwinding. Ownership determines exactly one value is responsible, so cleanup is deterministic and cannot be skipped by forgetting a call.',
       '',
@@ -636,11 +633,10 @@ export const raiiCards: Card[] = [
     artifact: 'answer',
     familyId: 'raii',
     step: 13,
-    title: 'Which Rust field gets dropped first?',
+    title: 'In what order does Rust drop locals, fields, and collection elements?',
     problem:
       'A Rust struct holds a lock guard and the buffer it protects. The drop order has to keep the guard alive while the buffer is cleaned up.',
-    question:
-      'When a Rust struct is dropped, what order are its fields and locals dropped in?',
+    question:'In what order does Rust drop local variables, struct fields, tuple fields, enum variants, and collection elements?',
     answer: md(
       'Locals are dropped in **reverse declaration order**, so a value can safely borrow anything declared before it. Temporaries are dropped at the end of the enclosing statement. Struct fields, tuple fields, and enum variant fields are dropped in **declaration order**, not reverse. Bases do not exist, so there is no base-class phase.',
       '',
@@ -716,10 +712,10 @@ export const raiiCards: Card[] = [
     artifact: 'design',
     familyId: 'raii',
     step: 14,
-    title: 'What happens to Rust cleanup during a panic?',
+    title: 'How do `panic = "unwind"` and `panic = "abort"` affect Rust `Drop` cleanup?',
     problem:
       'A panic unwinds through a function that owns a mutex guard and a partially written file. What happens if cleanup itself panics?',
-    question: 'When a Rust panic unwinds, what happens to values that implement `Drop`?',
+    question: 'How do `panic = "unwind"`, `panic = "abort"`, and double panics determine whether Rust runs `Drop` for live values?',
     answer: md(
       'With the default `panic = "unwind"`, a panic starts unwinding and runs `Drop` for every live value on the way out. That is what makes mutex guards release and partially written files close. With `panic = "abort"`, unwinding does not happen, so destructors do not run; the process terminates and the operating system reclaims the resources.',
       '',

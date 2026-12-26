@@ -7,7 +7,7 @@ export const advancedCards: Card[] = [
     phase: 4,
     track: 'shared',
     type: 'contrast',
-    title: 'How do C++ templates and Rust generics differ when the code is instantiated?',
+    title: 'How do C++ templates and Rust generics differ in checking and monomorphization?',
     question:
       'Both languages generate specialized code for generic types. When are requirements checked, where must the definition live, and what does each language do about specialization?',
     answer: md(
@@ -42,7 +42,7 @@ export const advancedCards: Card[] = [
     phase: 4,
     track: 'cpp',
     type: 'concept',
-    title: 'Why did SFINAE exist, and what do concepts fix?',
+    title: 'How do SFINAE and C++20 concepts constrain template overloads?',
     question:
       'Older C++ libraries constrain overloads with `enable_if` and detection tricks. Why does template substitution work that way, and how does a `requires` clause change the design and diagnostics?',
     answer: md(
@@ -77,7 +77,7 @@ export const advancedCards: Card[] = [
     phase: 4,
     track: 'rust',
     type: 'concept',
-    title: 'Why can’t you implement `Display` for `Vec<T>`?',
+    title: 'How do Rust’s coherence and orphan rules restrict `impl Display for Vec<T>`?',
     question:
       'Rust rejects `impl Display for Vec<T>` in your crate. What problem do coherence and the orphan rule prevent, and what are the legal ways to achieve the same design?',
     answer: md(
@@ -112,7 +112,7 @@ export const advancedCards: Card[] = [
     phase: 4,
     track: 'rust',
     type: 'concept',
-    title: 'What do variance and higher-ranked lifetimes mean?',
+    title: 'How do lifetime variance and higher-ranked bounds control reference subtyping?',
     question:
       'Why can a `&\'static str` sometimes be used where a shorter `&\'a str` is expected, but the reverse fails? What does `for<\'a>` mean in a bound?',
     answer: md(
@@ -147,7 +147,7 @@ export const advancedCards: Card[] = [
     phase: 4,
     track: 'shared',
     type: 'concept',
-    title: 'What actually executes at compile time in C++ and Rust?',
+    title: 'How do C++ `constexpr`/`consteval` and Rust `const`/`const fn` control compile-time evaluation?',
     question:
       '`constexpr`, `consteval`, `const fn`, and const generics blur the line between compile time and runtime. What is guaranteed to be evaluated at compile time, and what is merely allowed?',
     answer: md(
@@ -182,7 +182,7 @@ export const advancedCards: Card[] = [
     phase: 4,
     track: 'shared',
     type: 'contrast',
-    title: 'Textual, syntactic, and procedural macros: what is the difference?',
+    title: 'How do C preprocessor macros, Rust `macro_rules!`, and procedural macros differ in expansion and hygiene?',
     question:
       'C macros are preprocessor substitution, C++ adds templates but still has the preprocessor, and Rust has `macro_rules!` and procedural macros. What can each see, what can each produce, and where do the hazards live?',
     answer: md(
@@ -218,7 +218,7 @@ export const advancedCards: Card[] = [
     phase: 5,
     track: 'rust',
     type: 'concept',
-    title: 'What makes an `unsafe` block sound or unsound?',
+    title: 'Which invariants make a safe Rust wrapper around `unsafe` sound?',
     question:
       'An `unsafe` block compiles, tests pass, and Miri sees no problem on the test inputs. Why might the abstraction still be unsound, and what contract must a safe function uphold?',
     answer: md(
@@ -253,7 +253,7 @@ export const advancedCards: Card[] = [
     phase: 5,
     track: 'cpp',
     type: 'concept',
-    title: 'What is strict aliasing, and why does `memcpy` sometimes work where a cast fails?',
+    title: 'How does C++ strict aliasing restrict access through mismatched pointer types?',
     question:
       'Two pointers refer to the same bytes with different types. When is accessing through one of them undefined behavior, and how does Rust’s aliasing model compare?',
     answer: md(
@@ -288,7 +288,7 @@ export const advancedCards: Card[] = [
     phase: 5,
     track: 'shared',
     type: 'concept',
-    title: 'Why does struct layout keep surprising you?',
+    title: 'How do alignment, padding, field order, and `repr(C)` control struct layout?',
     question:
       'Adding a small field can double a struct’s size. Why does that happen, and what layout guarantees do C++, Rust, and C actually give you?',
     answer: md(
@@ -323,7 +323,7 @@ export const advancedCards: Card[] = [
     phase: 5,
     track: 'rust',
     type: 'concept',
-    title: 'What problem does `Pin` actually solve?',
+    title: 'How does `Pin<Ptr<T>>` prevent moving self-referential values?',
     question:
       'Async futures and other self-referential types refer to their own fields. Why is moving one after it has been polled unsafe, and how does `Pin` prevent it without forbidding all movement?',
     answer: md(
@@ -358,7 +358,7 @@ export const advancedCards: Card[] = [
     phase: 5,
     track: 'shared',
     type: 'concept',
-    title: 'Why think about allocators beyond `malloc` and `new`?',
+    title: 'How do arena, pool, and general-purpose allocators differ in lifetime and reuse?',
     question:
       'Allocation is a function call with a cost and a contract. What allocator strategies exist, how do C++ and Rust expose them, and what can go wrong when ownership crosses an allocator boundary?',
     answer: md(
@@ -393,7 +393,7 @@ export const advancedCards: Card[] = [
     phase: 5,
     track: 'shared',
     type: 'concept',
-    title: 'What does “zero-cost abstraction” really promise?',
+    title: 'Which C++ and Rust abstractions compile away, and which keep runtime cost?',
     question:
       'C++ and Rust both claim zero-cost abstractions. Does that mean no overhead, or no overhead compared with what? Which abstractions can still cost you, and how do you check?',
     answer: md(

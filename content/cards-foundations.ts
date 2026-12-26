@@ -7,7 +7,7 @@ export const foundationCards: Card[] = [
     phase: 0,
     track: 'shared',
     type: 'contrast',
-    title: 'What transfers from C — and what must be unlearned?',
+    title: 'How do C++ and Rust change the C pointer-and-manual-free model?',
     question:
       'You already know pointers, manual memory, translation units, and undefined behavior. Which C mental models help in C++ and Rust, and which ones actively cause bugs?',
     answer: md(
@@ -44,7 +44,7 @@ export const foundationCards: Card[] = [
     phase: 2,
     track: 'cpp',
     type: 'concept',
-    title: 'How does C++ make cleanup part of a type?',
+    title: 'How does C++ implement RAII cleanup with constructors and destructors?',
     question:
       'C frees resources with explicit calls. C++ ties cleanup to object lifetime. What does RAII solve, what order does cleanup happen in, and what failure modes remain?',
     answer: md(
@@ -79,7 +79,7 @@ export const foundationCards: Card[] = [
     phase: 0,
     track: 'rust',
     type: 'concept',
-    title: 'What does “safe Rust has no undefined behavior” mean?',
+    title: 'Which Rust language rules prevent undefined behavior in safe code?',
     question:
       'Rust’s safety claim is often repeated, but it has precise boundaries. What is guaranteed in safe Rust, and what can still go wrong?',
     answer: md(
@@ -114,7 +114,7 @@ export const foundationCards: Card[] = [
     phase: 0,
     track: 'shared',
     type: 'reading',
-    title: 'Why can’t you understand a build bug from source alone?',
+    title: 'Which build inputs change a program when the source looks correct?',
     question:
       'A file looks correct, yet the program fails only in one build. What information lives outside the source text, and what should you inspect first?',
     answer: md(
@@ -146,7 +146,7 @@ export const foundationCards: Card[] = [
     phase: 1,
     track: 'cpp',
     type: 'concept',
-    title: 'Why does C++ have the One Definition Rule?',
+    title: 'What does the C++ One Definition Rule require across translation units?',
     question:
       'C++ headers are textually included into many translation units. What does the One Definition Rule (ODR) permit, why is `inline` special, and why do violations sometimes go undiagnosed?',
     answer: md(
@@ -181,7 +181,7 @@ export const foundationCards: Card[] = [
     phase: 1,
     track: 'cpp',
     type: 'concept',
-    title: 'Why can’t a C program call a C++ function by name alone?',
+    title: 'How does C++ name mangling encode namespaces, overloads, and parameter types?',
     question:
       'C++ supports namespaces, overloading, and templates. What does the compiler put in the object file, and why is `extern "C"` the usual interoperability escape hatch?',
     answer: md(
@@ -216,7 +216,7 @@ export const foundationCards: Card[] = [
     phase: 1,
     track: 'rust',
     type: 'concept',
-    title: 'How does Rust replace headers and include paths?',
+    title: 'How do Rust modules, crates, and Cargo packages expose code to other files?',
     question:
       'Rust has no preprocessor and no header files. How does code in one file see code in another, and what is the difference between a module, a crate, and a package?',
     answer: md(
@@ -251,7 +251,7 @@ export const foundationCards: Card[] = [
     phase: 1,
     track: 'rust',
     type: 'concept',
-    title: 'Why can Rust ship generic functions without headers?',
+    title: 'How does Rust monomorphization compile generic functions without headers?',
     question:
       'C++ templates usually need their definitions in headers because each translation unit instantiates them. How can a Rust crate expose a generic function from compiled code?',
     answer: md(
@@ -286,7 +286,7 @@ export const foundationCards: Card[] = [
     phase: 1,
     track: 'shared',
     type: 'concept',
-    title: 'What is an ABI, and why is C the interop boundary?',
+    title: 'Which calling convention, layout, and symbol rules define a C ABI boundary?',
     question:
       'Two programs can agree on a function’s name and still fail to call each other. What does an ABI define, and why do C++ and Rust expose C-style interfaces for FFI?',
     answer: md(
@@ -319,7 +319,7 @@ export const foundationCards: Card[] = [
     phase: 1,
     track: 'cpp',
     type: 'concept',
-    title: 'What is the static initialization order fiasco?',
+    title: 'How does the static initialization order fiasco affect C++ globals?',
     question:
       'Two global objects in different translation units use each other during construction. What order are they initialized in, and how does Rust avoid the same trap?',
     answer: md(
@@ -355,7 +355,7 @@ export const foundationCards: Card[] = [
     phase: 2,
     track: 'cpp',
     type: 'concept',
-    title: 'Why doesn’t `std::move` move anything?',
+    title: 'How do value categories let `std::move` select a move constructor?',
     question:
       '`std::move(x)` produces an rvalue expression, but it performs no transfer itself. How do value categories, overload resolution, and move constructors produce a move—and what is a moved-from object?',
     answer: md(
@@ -390,7 +390,7 @@ export const foundationCards: Card[] = [
     phase: 2,
     track: 'rust',
     type: 'concept',
-    title: 'If a Rust move is just a memcpy, why is use-after-move an error?',
+    title: 'How do Rust moves and the `Copy` trait change use-after-move behavior?',
     question:
       'Rust often implements moves as a bitwise copy. Why doesn’t the original remain usable, and how do `Copy` and `Clone` change the story?',
     answer: md(
@@ -425,7 +425,7 @@ export const foundationCards: Card[] = [
     phase: 2,
     track: 'rust',
     type: 'concept',
-    title: 'Why does Rust forbid mutation through an alias?',
+    title: 'How do Rust shared and mutable references enforce aliasing XOR mutation?',
     question:
       'Rust allows many shared references or one mutable reference, but not both at the same time. What class of bugs does this rule prevent, and what does interior mutability change?',
     answer: md(
@@ -460,7 +460,7 @@ export const foundationCards: Card[] = [
     phase: 2,
     track: 'shared',
     type: 'concept',
-    title: 'How can `string_view` and `&str` both dangle?',
+    title: 'How do C++ `string_view` and Rust `&str` track borrow lifetimes?',
     question:
       'Both are non-owning views into text. Why is a dangling `std::string_view` undefined behavior, while safe Rust generally rejects a dangling `&str`? What should you check in an API that stores one?',
     answer: md(
@@ -495,7 +495,7 @@ export const foundationCards: Card[] = [
     phase: 2,
     track: 'cpp',
     type: 'concept',
-    title: 'Is a default-initialized object always initialized?',
+    title: 'How do `T x;` and `T x{};` differ for scalars and class members?',
     question:
       'C++ has default-, value-, zero-, direct-, copy-, and aggregate initialization. Why can `T x;` leave a scalar uninitialized while `T x{};` does not, and what happens inside a class?',
     answer: md(
@@ -530,7 +530,7 @@ export const foundationCards: Card[] = [
     phase: 2,
     track: 'cpp',
     type: 'contrast',
-    title: 'Why does adding a destructor change copying and moving?',
+    title: 'Which special member functions does declaring a C++ destructor suppress or require?',
     question:
       'A class with a raw resource adds a destructor. Why should it often also declare or delete copy/move operations, and what does the Rule of Zero avoid?',
     answer: md(
@@ -565,7 +565,7 @@ export const foundationCards: Card[] = [
     phase: 2,
     track: 'rust',
     type: 'concept',
-    title: 'What is a Rust lifetime, really?',
+    title: 'How do lifetime parameters like `\'a` constrain Rust references?',
     question:
       'Lifetimes look like runtime bookkeeping, but they are a compile-time constraint. What do they describe, when are they erased, and why can a struct need a lifetime parameter?',
     answer: md(
@@ -600,7 +600,7 @@ export const foundationCards: Card[] = [
     phase: 2,
     track: 'shared',
     type: 'concept',
-    title: 'Why do shared ownership schemes leak cycles?',
+    title: 'How do `shared_ptr`, `Rc`, and `Weak` create or break reference cycles?',
     question:
       'Reference counting is used by both C++ `shared_ptr` and Rust `Rc`/`Arc`. Why can a cycle keep memory alive forever, and what is the standard way to break it?',
     answer: md(
@@ -636,7 +636,7 @@ export const foundationCards: Card[] = [
     phase: 3,
     track: 'cpp',
     type: 'concept',
-    title: 'What does virtual dispatch buy, cost, and forbid?',
+    title: 'How do virtual functions and vtables dispatch overrides through `Base*`?',
     question:
       'A virtual function lets a base-class pointer call a derived implementation. What does the object and vtable look like conceptually, why does the base need a virtual destructor, and what is object slicing?',
     answer: md(
@@ -671,7 +671,7 @@ export const foundationCards: Card[] = [
     phase: 3,
     track: 'rust',
     type: 'concept',
-    title: 'Generic `T` or `dyn Trait`?',
+    title: 'How do generic `T: Trait` and `dyn Trait` differ in monomorphization and dispatch?',
     question:
       'Both can call trait methods, but they make different trade-offs. What changes in dispatch, code size, type information, and object safety?',
     answer: md(
@@ -706,7 +706,7 @@ export const foundationCards: Card[] = [
     phase: 3,
     track: 'cpp',
     type: 'concept',
-    title: 'What does exception safety actually guarantee?',
+    title: 'How do the basic, strong, and no-throw exception-safety guarantees differ?',
     question:
       '“Exception safe” is not one promise. What are the basic, strong, and no-throw guarantees, and why does `noexcept` affect move semantics and container behavior?',
     answer: md(
@@ -741,7 +741,7 @@ export const foundationCards: Card[] = [
     phase: 3,
     track: 'rust',
     type: 'concept',
-    title: 'When should Rust return `Result` instead of panicking?',
+    title: 'How do `Result`, `?`, `panic!`, and `unwrap` split recoverable errors from bugs?',
     question:
       '`Result` and `panic!` both represent failure. Which failures belong in the type system, which are bugs, and what changes under `panic = "abort"` or across FFI?',
     answer: md(
@@ -776,7 +776,7 @@ export const foundationCards: Card[] = [
     phase: 3,
     track: 'cpp',
     type: 'concept',
-    title: 'What ownership model does a smart pointer put in an API?',
+    title: 'How do `unique_ptr`, `shared_ptr`, `T*`, and `T&` express ownership in APIs?',
     question:
       '`unique_ptr` and `shared_ptr` both own memory, but they express very different designs. What should a function parameter look like when it only observes an object, and when is sharing justified?',
     answer: md(
@@ -811,7 +811,7 @@ export const foundationCards: Card[] = [
     phase: 3,
     track: 'rust',
     type: 'concept',
-    title: 'How do Rust enums replace some inheritance designs?',
+    title: 'How do Rust enums, variants, and `match` express closed state machines?',
     question:
       'A class hierarchy models alternatives through subclasses. How does a Rust enum model a closed set of variants, and when is a trait the better extension mechanism?',
     answer: md(
@@ -846,7 +846,7 @@ export const foundationCards: Card[] = [
     phase: 3,
     track: 'shared',
     type: 'reading',
-    title: 'Why do C++ iterators dangle while Rust rejects some mutations?',
+    title: 'How do C++ container mutations invalidate iterators differently from Rust borrow checking?',
     question:
       'Modifying a container can invalidate iterators and references. How does C++ communicate those rules, and why does Rust often turn the same mistake into a compile error?',
     answer: md(
@@ -877,7 +877,7 @@ export const foundationCards: Card[] = [
     phase: 3,
     track: 'shared',
     type: 'contrast',
-    title: 'How do C, C++, and Rust express “no value”?',
+    title: 'How do C `nullptr`, C++ `std::optional`, Rust `Option`, and references represent absence?',
     question:
       'C uses null pointers and sentinel values. C++ has `std::optional` and non-null references. Rust has `Option` and non-null references. What are the design and safety differences?',
     answer: md(
@@ -908,7 +908,7 @@ export const foundationCards: Card[] = [
     phase: 3,
     track: 'cpp',
     type: 'review',
-    title: 'When is operator overloading a design asset—or a trap?',
+    title: 'Which semantics should `operator+`, `operator==`, and `operator<` preserve?',
     question:
       'C++ lets user-defined types participate in arithmetic and comparison syntax. What invariants should an overload preserve, and how does Rust’s operator-trait model differ?',
     answer: md(

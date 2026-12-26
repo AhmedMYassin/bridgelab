@@ -12,7 +12,7 @@ export const debugCards: Card[] = [
     phase: 0,
     track: 'cpp',
     type: 'debug',
-    title: 'Two errors, one missing semicolon: how do you read a compiler transcript?',
+    title: 'How do you identify the root error in a C++ compiler transcript?',
     question: md(
       'This program produces two compiler errors. Which one do you fix first, and why should you not start editing near the last error?',
       '',
@@ -87,7 +87,7 @@ int main() {
     phase: 0,
     track: 'rust',
     type: 'debug',
-    title: '“Use of undeclared type Path”: what is the Rust compiler telling you?',
+    title: 'How does Rust name resolution explain an undeclared type `Path` error?',
     question: md(
       'A Rust program fails with the transcript below. What is the root cause, what is the compiler suggesting, and why should you fix that before changing the type to `String`?',
       '',
@@ -748,7 +748,7 @@ undefined reference to \`bridge_compute'`,
     phase: 8,
     track: 'shared',
     type: 'debug',
-    title: 'A test fails once every few runs: how do you debug a flaky failure?',
+    title: 'Which data race, test pollution, or timing bug causes a flaky test that passes single-threaded?',
     question: `A CI job has failed twice in the last ten runs with a different result for one transfer test. Running with one test thread always passes, and rerunning the failed job usually goes green. What categories of bug should you suspect, and what is a disciplined debug plan?
 
 \`\`\`text

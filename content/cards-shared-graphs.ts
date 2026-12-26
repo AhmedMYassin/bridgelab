@@ -21,10 +21,10 @@ export const sharedGraphCards: Card[] = [
     artifact: 'answer',
     familyId: 'shared-graphs',
     step: 1,
-    title: 'Why does a graph break the ownership tree?',
+    title: 'How do `Box`, `Rc`, `RefCell`, and `Weak` represent tree and cyclic Rust graphs?',
     problem:
       'A build tool models tasks as `Box` links: each task owns its children. Then two jobs need to share one prerequisite, and a status view needs to follow a child back to all of its parents.',
-    question: 'Why can’t single-owner `Box` links express a shared, cyclic graph?',
+    question: 'How do `Box<T>`, `Rc<T>`, `Rc<RefCell<T>>`, and `Weak<T>` represent single-owner trees, shared nodes, interior mutability, and cycle back-edges in Rust graphs?',
     answer: md(
       '`Box<T>` expresses a tree edge: exactly one owner keeps the pointee alive. A graph has edges that do not fit that shape—one node can have several parents, and a parent and child can point at each other. If the graph has no cycle, shared ownership or an arena can still keep each value alive; once back-edges form a cycle, the ownership story has to change.',
       '',
@@ -99,10 +99,10 @@ export const sharedGraphCards: Card[] = [
     artifact: 'answer',
     familyId: 'shared-graphs',
     step: 2,
-    title: 'What does `Rc<RefCell<T>>` move from compile time to runtime?',
+    title: 'How does `Rc<RefCell<T>>` replace compile-time borrowing with runtime borrow flags?',
     problem:
       'Several owners share a node handle, and a callback needs to add a child through one of them. Taking `&mut T` through an `Rc` is rejected, so the design wraps the node in `RefCell`.',
-    question: 'Which compile-time check does `Rc<RefCell<T>>` replace with a runtime check?',
+    question: 'How do `Rc::clone`, `RefCell::borrow`, and `RefCell::borrow_mut` turn Rust’s compile-time aliasing and mutation checks into runtime reference-count and borrow-flag checks?',
     answer: md(
       '`Rc<T>` provides **shared ownership**: cloning an `Rc` increases a non-atomic strong count, and the value is dropped when the last strong owner goes away. Every clone still dereferences to `&T`; shared ownership alone does not permit mutation.',
       '',
@@ -175,10 +175,10 @@ export const sharedGraphCards: Card[] = [
     artifact: 'diff',
     familyId: 'shared-graphs',
     step: 3,
-    title: 'Why does notifying a listener panic inside `RefCell`?',
+    title: 'Which `RefCell` shared borrow stays alive during the callback in `Registry::fire`?',
     problem:
       'A registry keeps callbacks behind `RefCell<Vec<...>>`. One callback registers another callback while the registry is firing. The code compiles, but the registration panics.',
-    question: 'Which `RefCell` borrow is still alive when the callback registers?',
+    question: 'Which `RefCell` shared borrow from `self.listeners.borrow()` remains alive across the listener callback when `add` calls `borrow_mut()` and panics?',
     code: {
       language: 'rust',
       caption: 'Rust 2021/2024 — the registry is single-threaded; the panic happens at runtime.',
@@ -285,10 +285,10 @@ fn main() {
     artifact: 'design',
     familyId: 'shared-graphs',
     step: 4,
-    title: 'When should graph ownership live in an arena?',
+    title: 'How do arena-owned `Vec<Node>` storage and typed index handles replace `Rc<RefCell<Node>>` in graphs?',
     problem:
       'An optimiser keeps tens of thousands of IR nodes. Passes walk children, add edges, replace nodes, and discard the whole graph at the end of each stage. Every node is currently `Rc<RefCell<Node>>`; profiles show reference-count traffic and occasional borrow panics during rewrites.',
-    question: 'When is an arena with index handles a better graph model than `Rc<RefCell<Node>>`?',
+    question: 'How do an arena-owned `Vec<Node>`, typed handles like `NodeId(u32)`, and index-based children represent a graph with one collective lifetime better than `Rc<RefCell<Node>>`?',
     answer: md(
       'The optimiser’s nodes have **one collective lifetime**: the pass owns the whole graph, every edge is internal, and the graph is dropped together. That is the signal to let a single arena own the nodes and make edges store typed handles such as `NodeId(u32)` instead of owning pointers.',
       '',

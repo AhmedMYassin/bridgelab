@@ -7,7 +7,7 @@ export const systemsCards: Card[] = [
     phase: 6,
     track: 'shared',
     type: 'contrast',
-    title: 'Data race vs race condition: what is the actual difference?',
+    title: 'How do C++ and Rust distinguish data races from race conditions?',
     question:
       'A program has a “race.” Is that about undefined behavior, a wrong result, or an order-dependent bug? What do C++ and Rust guarantee about each?',
     answer: md(
@@ -42,7 +42,7 @@ export const systemsCards: Card[] = [
     phase: 6,
     track: 'cpp',
     type: 'concept',
-    title: 'What do `memory_order` values actually guarantee?',
+    title: 'How do `relaxed`, `acquire`, `release`, and `seq_cst` memory orders constrain atomic access?',
     question:
       '`relaxed`, `acquire`, `release`, and `seq_cst` are not “weak, medium, strong.” What relationship does each establish, and what remains atomic without being ordered?',
     answer: md(
@@ -77,7 +77,7 @@ export const systemsCards: Card[] = [
     phase: 6,
     track: 'rust',
     type: 'concept',
-    title: 'What exactly do `Send` and `Sync` mean?',
+    title: 'How do Rust’s `Send` and `Sync` auto traits govern thread transfer and sharing?',
     question:
       '`Send` and `Sync` are auto traits, not method traits. What property does each describe, and why are `Rc`, `RefCell`, and raw pointers marked the way they are?',
     answer: md(
@@ -112,7 +112,7 @@ export const systemsCards: Card[] = [
     phase: 6,
     track: 'shared',
     type: 'contrast',
-    title: 'C++ coroutines vs Rust async/await: what is actually the same?',
+    title: 'How do C++ coroutine frames and Rust futures represent a suspended async computation?',
     question:
       'Both suspend and resume stackless computations. What does each language provide, and which piece is left to libraries or runtimes?',
     answer: md(
@@ -147,7 +147,7 @@ export const systemsCards: Card[] = [
     phase: 6,
     track: 'rust',
     type: 'review',
-    title: 'Why can’t a `std::sync::MutexGuard` live across `.await`?',
+    title: 'How does holding a `MutexGuard` across `.await` make a Rust future `!Send`?',
     question:
       'An async function locks a standard mutex, awaits I/O, then writes. It fails to spawn on a multi-threaded runtime. What is the compiler protecting against, and what are the right fixes?',
     answer: md(
@@ -182,7 +182,7 @@ export const systemsCards: Card[] = [
     phase: 6,
     track: 'shared',
     type: 'review',
-    title: 'Who joins the thread, and who owns the data it borrows?',
+    title: 'How do `std::jthread`, `std::thread`, and `std::thread::scope` tie thread lifetime to borrowed data?',
     question:
       'C’s `pthread_detach`, C++’s `std::thread`/`std::jthread`, and Rust’s `thread::spawn`/`thread::scope` have different lifetime rules. What happens on drop or scope exit, and how can a worker safely borrow local data?',
     answer: md(
@@ -218,7 +218,7 @@ export const systemsCards: Card[] = [
     phase: 7,
     track: 'cpp',
     type: 'concept',
-    title: 'Why should CMake be organized around targets, not global flags?',
+    title: 'How do CMake `target_*` commands replace global include and compile flags?',
     question:
       'A CMake project uses `include_directories` and `add_definitions` at the top level and “works on my machine.” What breaks as it grows, and how do targets and usage requirements fix it?',
     answer: md(
@@ -253,7 +253,7 @@ export const systemsCards: Card[] = [
     phase: 7,
     track: 'rust',
     type: 'concept',
-    title: 'Why must Cargo features be additive?',
+    title: 'How does Cargo feature unification combine additive features across a dependency graph?',
     question:
       'A crate has features `tls-native` and `tls-rustls` that enable different implementations. Why can enabling both in one build cause trouble, and what does Cargo assume about features?',
     answer: md(
@@ -288,7 +288,7 @@ export const systemsCards: Card[] = [
     phase: 7,
     track: 'cpp',
     type: 'concept',
-    title: 'Why is C++ dependency management harder than C’s?',
+    title: 'Which C++ ABI details make binary dependencies compiler- and flag-specific?',
     question:
       'A C library links cleanly across compilers, but a C++ dependency explodes with unresolved symbols or crashes. What extra contracts do C++ dependencies carry, and how do package managers help or not help?',
     answer: md(
@@ -323,7 +323,7 @@ export const systemsCards: Card[] = [
     phase: 7,
     track: 'shared',
     type: 'concept',
-    title: 'What does a lockfile guarantee—and what does it miss?',
+    title: 'Which toolchain, flag, and target inputs does a Cargo/C++ lockfile fail to pin?',
     question:
       'A team commits `Cargo.lock`, pins every package version, and still gets different binaries on two machines. What else determines the build, and how does C++ dependency locking compare?',
     answer: md(
@@ -358,7 +358,7 @@ export const systemsCards: Card[] = [
     phase: 7,
     track: 'shared',
     type: 'review',
-    title: 'What has to be true at a C/C++/Rust FFI boundary?',
+    title: 'Which ABI, layout, ownership, and error contracts cross a C++/Rust FFI boundary?',
     question:
       'A Rust crate exposes a C API to a C++ application (or the reverse). Beyond matching function names, what contracts must hold for ownership, errors, memory, and layout?',
     answer: md(
@@ -393,7 +393,7 @@ export const systemsCards: Card[] = [
     phase: 7,
     track: 'shared',
     type: 'concept',
-    title: 'What actually changes when you cross-compile?',
+    title: 'How do target triples, sysroots, and cross-linkers change host versus target builds?',
     question:
       'The same source builds for your laptop and an embedded ARM board. Which parts of the toolchain change, what runs on the host versus the target, and where do “works natively” builds break?',
     answer: md(
@@ -429,7 +429,7 @@ export const systemsCards: Card[] = [
     phase: 8,
     track: 'shared',
     type: 'review',
-    title: 'How do you review an unfamiliar module in twenty minutes?',
+    title: 'Which ownership, lifetime, unsafe, and concurrency features do you audit first in an unfamiliar module?',
     question:
       'You are handed a module in an unfamiliar C++ or Rust codebase and asked to find the riskiest issues. What is your reading order, and what evidence do you write down?',
     answer: md(
@@ -467,7 +467,7 @@ export const systemsCards: Card[] = [
     phase: 8,
     track: 'cpp',
     type: 'interview',
-    title: 'Why is a moved-from object “valid but unspecified”?',
+    title: 'Which operations remain valid on a moved-from C++ object?',
     question:
       'After `auto b = std::move(a);`, a colleague reads `a` and expects it to be empty. What does the standard actually promise, what operations are safe, and how should a type document its moved-from state?',
     answer: md(
@@ -502,7 +502,7 @@ export const systemsCards: Card[] = [
     phase: 8,
     track: 'shared',
     type: 'interview',
-    title: 'A bug appears only in release builds. How do you reason about it?',
+    title: 'Which C++/Rust features behave differently in debug and release builds?',
     question:
       'Debug builds pass; optimized builds fail, possibly only under load. What classes of defect produce release-only failures, and what is your debugging plan in C++ and Rust?',
     answer: md(
@@ -536,7 +536,7 @@ export const systemsCards: Card[] = [
     phase: 8,
     track: 'rust',
     type: 'interview',
-    title: 'How would you share mutable state across Rust threads?',
+    title: 'How do `Arc<Mutex<T>>`, `Arc<RwLock<T>>`, atomics, channels, and scoped threads share Rust state?',
     question:
       'An interviewer asks you to let several worker threads update shared state. When is `Arc<Mutex<T>>` the answer, what are the pitfalls, and what alternatives might be better?',
     answer: md(
