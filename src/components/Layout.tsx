@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   BookOpen,
   Code2,
@@ -19,7 +19,9 @@ import {
 } from 'lucide-react';
 import { cards, drills } from '../../content';
 import { useProgress } from '../context/ProgressContext';
+import { filterByMode } from '../lib/mode';
 import { buildDrillReviewQueue, buildReviewQueue } from '../lib/progress';
+import { ModeSwitch } from './ModeSwitch';
 import { ProgressBar } from './ui';
 
 const NAV_ITEMS = [
@@ -51,10 +53,13 @@ export function Layout() {
   const [navOpen, setNavOpen] = useState(false);
   const location = useLocation();
   const { store, updateSettings } = useProgress();
+  const mode = store.settings.mode;
 
-  const queue = useMemo(() => buildReviewQueue(cards, store), [store]);
-  const drillQueue = useMemo(() => buildDrillReviewQueue(drills, store), [store]);
-  const introduced = Object.keys(store.cards).length;
+  const modeCards = useMemo(() => (mode ? filterByMode(cards, mode) : []), [mode]);
+  const modeDrills = useMemo(() => (mode ? filterByMode(drills, mode) : []), [mode]);
+  const queue = useMemo(() => buildReviewQueue(modeCards, store), [modeCards, store]);
+  const drillQueue = useMemo(() => buildDrillReviewQueue(modeDrills, store), [modeDrills, store]);
+  const introduced = modeCards.filter((card) => store.cards[card.id]).length;
   const dueCount = queue.totalDue;
   const dueDrills = drillQueue.length;
   const theme = store.settings.theme;
@@ -78,6 +83,20 @@ export function Layout() {
     updateSettings({ theme: isLight ? 'dark' : 'light' });
   };
 
+  if (!mode) {
+    if (location.pathname !== '/') return <Navigate to="/" replace />;
+    return (
+      <div className="onboarding-shell">
+        <header className="onboarding-topbar">
+          <Brand />
+        </header>
+        <main className="onboarding-main">
+          <Outlet />
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="app-shell">
       <aside className={`sidebar${navOpen ? ' open' : ''}`} aria-label="Main navigation">
@@ -91,6 +110,11 @@ export function Layout() {
           >
             <X size={20} />
           </button>
+        </div>
+
+        <div className="sidebar-mode">
+          <span className="sidebar-mode-label">Learning mode</span>
+          <ModeSwitch variant="sidebar" onSwitch={() => setNavOpen(false)} />
         </div>
 
         <nav className="nav-list">
@@ -133,11 +157,11 @@ export function Layout() {
           <div className="sidebar-progress">
             <div className="sidebar-progress-row">
               <span>
-                <Code2 size={14} aria-hidden="true" /> Concept bank
+                <Code2 size={14} aria-hidden="true" /> {mode === 'cpp' ? 'C++' : 'Rust'} mode bank
               </span>
-              <span>{introduced}/{cards.length}</span>
+              <span>{introduced}/{modeCards.length}</span>
             </div>
-            <ProgressBar value={(introduced / cards.length) * 100} height={5} />
+            <ProgressBar value={(introduced / Math.max(1, modeCards.length)) * 100} height={5} />
           </div>
           <button type="button" className="theme-toggle" onClick={toggleTheme}>
             {isLight ? <Moon size={15} aria-hidden="true" /> : <Sun size={15} aria-hidden="true" />}
@@ -169,6 +193,7 @@ export function Layout() {
           </button>
           <Brand />
           <span className="topbar-spacer" />
+          <ModeSwitch variant="topbar" onSwitch={() => setNavOpen(false)} />
         </header>
         <main className="page">
           <Outlet />

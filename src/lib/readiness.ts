@@ -1,6 +1,7 @@
-import type { Card, Lab, ProgressStore, RoleOverlay } from '../types';
+import type { Card, Lab, LearningMode, ProgressStore, RoleOverlay } from '../types';
 import { cardCompetency, cardLevel, labLevel, qualityScore } from './ui';
 import { selectedRoleBoost } from './roles';
+import { sessionBelongsToMode } from './mode';
 
 export type GateStatus = 'missing' | 'building' | 'met';
 
@@ -49,6 +50,7 @@ export function computeReadinessGates(
   cards: Card[],
   labs: Lab[],
   store: ProgressStore,
+  mode?: LearningMode,
 ): ReadinessGate[] {
   const retainedCards = cards.filter((card) => isRetainedCard(store.cards[card.id]));
   const solvedLabs = labs.filter((lab) => isSolvedLab(store.labs[lab.id]));
@@ -148,6 +150,7 @@ export function computeReadinessGates(
   const staffLoops = store.sessions.filter(
     (session) =>
       session.mode === 'staff-loop' &&
+      (!mode || sessionBelongsToMode(session, mode)) &&
       session.results.length >= 6 &&
       qualityScore(session.results.map((result) => result.grade)) >= 70,
   );

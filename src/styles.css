@@ -4693,3 +4693,352 @@ kbd {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Learning modes
+   -------------------------------------------------------------------------- */
+.mode-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.mode-switch button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+
+.mode-switch button:hover {
+  color: var(--text);
+}
+
+.mode-switch button.selected {
+  color: var(--text);
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.18);
+}
+
+.mode-switch .mode-option-cpp.selected {
+  background: var(--amber);
+  color: #211504;
+}
+
+.mode-switch .mode-option-rust.selected {
+  background: var(--accent);
+  color: var(--primary-text);
+}
+
+.sidebar-mode {
+  margin-top: 16px;
+  padding: 0 4px;
+}
+
+.sidebar-mode-label {
+  display: block;
+  margin: 0 0 6px 2px;
+  color: var(--faint);
+  font-size: 9.5px;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.mode-switch-sidebar {
+  display: flex;
+  width: 100%;
+}
+
+.mode-switch-sidebar button {
+  flex: 1;
+  padding: 7px 8px;
+}
+
+.hero-mode-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.hero-mode-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.hero-mode-label svg {
+  color: var(--accent);
+}
+
+.hero-mode-label strong {
+  color: var(--text);
+}
+
+.playbook-grid.single {
+  grid-template-columns: 1fr;
+}
+
+/* First-run mode chooser */
+.onboarding-shell {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 15% 0%, color-mix(in srgb, var(--amber) 9%, transparent), transparent 34%),
+    radial-gradient(circle at 88% 8%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 32%),
+    var(--bg);
+}
+
+.onboarding-topbar {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 22px 24px 0;
+}
+
+.onboarding-main {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 24px 84px;
+}
+
+.mode-chooser {
+  padding-top: clamp(30px, 6vh, 70px);
+}
+
+.mode-chooser-hero {
+  max-width: 860px;
+  margin: 0 auto 34px;
+  text-align: center;
+}
+
+.mode-chooser-hero h1 {
+  margin: 0;
+  font-size: clamp(38px, 6.4vw, 68px);
+  line-height: 1.02;
+  letter-spacing: -0.05em;
+}
+
+.mode-chooser-hero h1 span {
+  background: linear-gradient(90deg, var(--amber), var(--accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.mode-chooser-hero > p:last-child {
+  max-width: 720px;
+  margin: 16px auto 0;
+  color: var(--muted);
+  font-size: 14.5px;
+  line-height: 1.7;
+}
+
+.mode-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.mode-choice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.mode-choice-cpp {
+  border-color: color-mix(in srgb, var(--amber) 30%, var(--border));
+  background: linear-gradient(150deg, color-mix(in srgb, var(--amber) 10%, var(--surface)), var(--surface) 56%);
+}
+
+.mode-choice-rust {
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
+  background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 10%, var(--surface)), var(--surface) 56%);
+}
+
+.mode-choice-top {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 22px;
+}
+
+.mode-choice-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 14px;
+}
+
+.mode-choice-cpp .mode-choice-icon {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.mode-choice-rust .mode-choice-icon {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.mode-choice-tag {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.mode-choice h2 {
+  margin: 0 0 10px;
+  font-size: clamp(24px, 2.8vw, 35px);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+.mode-choice > p {
+  flex: 1;
+  margin: 0 0 20px;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.68;
+}
+
+.mode-choice-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 22px;
+}
+
+.mode-choice-stats span {
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--surface-2) 82%, transparent);
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.mode-choice-stats strong {
+  color: var(--text);
+  font-size: 13px;
+}
+
+.mode-choice .btn {
+  width: 100%;
+  justify-content: center;
+}
+
+.mode-chooser-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 900px;
+  margin: 18px auto 0;
+}
+
+.mode-chooser-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--accent);
+}
+
+.mode-chooser-note p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+
+.mode-chooser-note strong {
+  color: var(--text);
+}
+
+@media (max-width: 980px) {
+  .mode-switch-topbar {
+    padding: 2px;
+  }
+
+  .mode-switch-topbar button {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+
+  .mode-switch-topbar button svg {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .onboarding-topbar {
+    padding: 18px 16px 0;
+  }
+
+  .onboarding-main {
+    padding: 0 15px 64px;
+  }
+
+  .mode-chooser {
+    padding-top: 18px;
+  }
+
+  .mode-chooser-hero {
+    margin-bottom: 22px;
+    text-align: left;
+  }
+
+  .mode-chooser-hero > p:last-child {
+    margin-left: 0;
+    font-size: 13.5px;
+  }
+
+  .mode-choice-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .mode-choice {
+    padding: 22px 19px;
+    border-radius: 18px;
+  }
+
+  .mode-chooser-note {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 520px) {
+  .hero-mode-bar .mode-switch {
+    width: 100%;
+  }
+
+  .hero-mode-bar .mode-switch button {
+    flex: 1;
+  }
+}

@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { CodeBlock } from '../components/CodeBlock';
 import { PageHeader } from '../components/ui';
+import { useProgress } from '../context/ProgressContext';
+import { MODE_META } from '../lib/mode';
 
 const READING_PASS = [
   {
@@ -143,12 +145,16 @@ fn main() {
 }`;
 
 export function Playbook() {
+  const { store } = useProgress();
+  const mode = store.settings.mode ?? 'cpp';
+  const modeLabel = MODE_META[mode].label;
+
   return (
     <div className="playbook-page">
       <PageHeader
-        eyebrow="Reading method"
+        eyebrow={`Reading method · ${modeLabel} mode`}
         title="Read any snippet. Learn concepts, not syntax."
-        description="The goal is not to memorize every C++ and Rust keyword. It is to build durable mental models of ownership, lifetimes, dispatch, errors, concurrency, and build contracts—so an unfamiliar code snippet or diagnostic becomes readable."
+        description={`The goal is not to memorize keywords. It is to build durable mental models of ownership, lifetimes, dispatch, errors, concurrency, and build contracts, so an unfamiliar snippet or diagnostic becomes readable. This page shows the ${modeLabel} lens and the shared bridge lens; the other language lens appears when you switch modes.`}
         actions={
           <Link to="/learn?type=reading" className="btn btn-primary">
             <BookOpen size={16} aria-hidden="true" />
@@ -214,48 +220,50 @@ export function Playbook() {
         </ol>
       </section>
 
-      <div className="playbook-grid">
-        <section className="panel playbook-lens">
-          <div className="panel-head">
-            <div>
-              <p className="eyebrow">C++ lens</p>
-              <h2>Lifetimes, values, and object model</h2>
+      <div className="playbook-grid single">
+        {mode === 'cpp' ? (
+          <section className="panel playbook-lens">
+            <div className="panel-head">
+              <div>
+                <p className="eyebrow">C++ lens</p>
+                <h2>Lifetimes, values, and object model</h2>
+              </div>
             </div>
-          </div>
-          <CodeBlock
-            code={{
-              language: 'cpp',
-              content: C_SNIPPET,
-              caption: 'Trace the owner and the return type before reading syntax.',
-            }}
-          />
-          <ul className="playbook-list">
-            {C_LENS.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="panel playbook-lens">
-          <div className="panel-head">
-            <div>
-              <p className="eyebrow">Rust lens</p>
-              <h2>Ownership, borrows, and dispatch</h2>
+            <CodeBlock
+              code={{
+                language: 'cpp',
+                content: C_SNIPPET,
+                caption: 'Trace the owner and the return type before reading syntax.',
+              }}
+            />
+            <ul className="playbook-list">
+              {C_LENS.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </section>
+        ) : (
+          <section className="panel playbook-lens">
+            <div className="panel-head">
+              <div>
+                <p className="eyebrow">Rust lens</p>
+                <h2>Ownership, borrows, and dispatch</h2>
+              </div>
             </div>
-          </div>
-          <CodeBlock
-            code={{
-              language: 'rust',
-              content: RUST_SNIPPET,
-              caption: 'Read the bound as a contract: which closures satisfy Fn?',
-            }}
-          />
-          <ul className="playbook-list">
-            {RUST_LENS.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        </section>
+            <CodeBlock
+              code={{
+                language: 'rust',
+                content: RUST_SNIPPET,
+                caption: 'Read the bound as a contract: which closures satisfy Fn?',
+              }}
+            />
+            <ul className="playbook-list">
+              {RUST_LENS.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
 
       <div className="playbook-grid">

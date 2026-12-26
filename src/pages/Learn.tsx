@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, BookOpen, Search, SlidersHorizontal, X } from 'lucide-react';
 import { cards, families, familiesById, phases } from '../../content';
 import { useProgress } from '../context/ProgressContext';
+import { filterByMode, MODE_META, tracksForMode } from '../lib/mode';
 import { CARD_TYPE_LABEL, LEVEL_LABEL, TRACK_META, cardCompetency, cardLevel, pluralize } from '../lib/ui';
 import { InlineMarkdown } from '../components/Markdown';
 import {
@@ -25,7 +26,6 @@ const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
 ];
 
 const TYPE_OPTIONS = Object.entries(CARD_TYPE_LABEL) as [CardType, string][];
-const TRACK_OPTIONS: Track[] = ['cpp', 'rust', 'shared'];
 const LEVEL_OPTIONS: Level[] = [1, 2, 3, 4];
 
 function plainText(markdown: string): string {
@@ -54,8 +54,17 @@ export function Learn() {
   const { store } = useProgress();
   const [params, setParams] = useSearchParams();
   const now = useMemo(() => new Date(), []);
+  const mode = store.settings.mode ?? 'cpp';
+  const modeCards = useMemo(() => filterByMode(cards, mode), [mode]);
+  const trackOptions = tracksForMode(mode);
+  const modeFamilyIds = useMemo(
+    () => new Set(modeCards.map((card) => card.familyId).filter((id): id is string => !!id)),
+    [modeCards],
+  );
 
-  const track = (params.get('track') as Track | 'all' | null) ?? 'all';
+  const rawTrack = params.get('track') as Track | 'all' | null;
+  const track: Track | 'all' =
+    rawTrack && rawTrack !== 'all' && trackOptions.includes(rawTrack) ? rawTrack : 'all';
   const phaseParam = params.get('phase');
   const phase = phaseParam === null || phaseParam === 'all' ? 'all' : Number(phaseParam);
   const type = (params.get('type') as CardType | 'all' | null) ?? 'all';
@@ -63,17 +72,18 @@ export function Learn() {
   const level: Level | 'all' =
     levelParam && ['1', '2', '3', '4'].includes(levelParam) ? (Number(levelParam) as Level) : 'all';
   const status = (params.get('status') as StatusFilter | null) ?? 'all';
-  const familyId = params.get('family') ?? 'all';
+  const familyParam = params.get('family') ?? 'all';
+  const familyId = familyParam !== 'all' && modeFamilyIds.has(familyParam) ? familyParam : 'all';
   const query = params.get('q') ?? '';
 
   const familySize = useMemo(() => {
     const sizes = new Map<string, number>();
-    for (const card of cards) {
+    for (const card of modeCards) {
       const key = card.familyId ?? '';
       sizes.set(key, (sizes.get(key) ?? 0) + 1);
     }
     return sizes;
-  }, []);
+  }, [modeCards]);
 
   const updateParam = (key: string, value: string) => {
     const next = new URLSearchParams(params);
@@ -86,7 +96,7 @@ export function Learn() {
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    return cards.filter((card) => {
+    return modeCards.filter((card) => {
       if (track !== 'all' && card.track !== track) return false;
       if (phase !== 'all' && card.phase !== phase) return false;
       if (familyId !== 'all' && card.familyId !== familyId) return false;
@@ -117,7 +127,7 @@ export function Learn() {
       }
       return true;
     });
-  }, [track, phase, familyId, type, level, status, query, store, now]);
+  }, [modeCards, track, phase, familyId, type, level, status, query, store, now]);
 
   const activeFilters =
     (track !== 'all' ? 1 : 0) +
@@ -159,16 +169,19 @@ export function Learn() {
 
   const activeFamily = familyId !== 'all' ? familiesById.get(familyId) : undefined;
   const sortedFamilies = useMemo(
-    () => [...families].sort((a, b) => a.phase - b.phase || a.title.localeCompare(b.title)),
-    [],
+    () =>
+      [...families]
+        .filter((family) => modeFamilyIds.has(family.id))
+        .sort((a, b) => a.phase - b.phase || a.title.localeCompare(b.title)),
+    [modeFamilyIds],
   );
 
   return (
     <div className="learn-page">
       <PageHeader
-        eyebrow="Concept bank"
+        eyebrow={`${MODE_META[mode].label} mode · Concept bank`}
         title="Learn the why behind the code"
-        description="Each question starts with the problem it solves, asks one focused question, and builds toward a solution within a concept family. Commit to an answer before you reveal the model and rubric."
+        description={`Each question starts with the problem it solves, asks one focused question, and builds toward a solution within a concept family. This bank shows ${MODE_META[mode].label} and shared bridge concepts; switch modes to change the lens.`}
         actions={
           <Link to="/review" className="btn btn-secondary">
             <BookOpen size={16} aria-hidden="true" />
@@ -194,15 +207,15 @@ export function Learn() {
           )}
         </div>
         <div className="filter-row">
-          <div className="track-filter" role="group" aria-label="Filter by track">
+          <div className="track-filter" role="group" aria-label={`Filter by track in ${MODE_META[mode].label} mode`}>
             <button
               type="button"
               className={`chip${track === 'all' ? ' active' : ''}`}
               onClick={() => updateParam('track', 'all')}
             >
-              All tracks
+              All in {MODE_META[mode].label} mode
             </button>
-            {TRACK_OPTIONS.map((option) => (
+            {trackOptions.map((option) => (
               <button
                 key={option}
                 type="button"

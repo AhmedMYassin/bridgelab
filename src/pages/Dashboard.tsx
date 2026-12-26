@@ -7,6 +7,7 @@ import {
   CalendarCheck,
   CheckCircle2,
   CodeXml,
+  Cog,
   Dumbbell,
   Flame,
   Hammer,
@@ -43,8 +44,15 @@ import {
   pluralize,
   qualityScore,
 } from '../lib/ui';
+import {
+  filterByMode,
+  LEARNING_MODES,
+  MODE_META,
+  sessionBelongsToMode,
+} from '../lib/mode';
 import { computeReadinessGates, gateStatusLabel } from '../lib/readiness';
 import { selectedRoleBoost } from '../lib/roles';
+import { ModeSwitch } from '../components/ModeSwitch';
 import {
   DifficultyDots,
   LevelBadge,
@@ -52,6 +60,7 @@ import {
   ProgressBar,
   TrackBadge,
 } from '../components/ui';
+import type { LearningMode } from '../types';
 
 function toneForPercent(value: number): 'accent' | 'teal' | 'amber' | 'green' {
   if (value >= 70) return 'green';
@@ -60,29 +69,125 @@ function toneForPercent(value: number): 'accent' | 'teal' | 'amber' | 'green' {
   return 'amber';
 }
 
+function ModeChooser() {
+  const { updateSettings } = useProgress();
+  const choices = LEARNING_MODES.map((mode) => {
+    const Icon = mode === 'cpp' ? CodeXml : Cog;
+    return {
+      mode,
+      Icon,
+      cardCount: filterByMode(cards, mode).length,
+      labCount: filterByMode(labs, mode).length,
+      drillCount: filterByMode(drills, mode).length,
+    };
+  });
+
+  return (
+    <div className="mode-chooser">
+      <section className="mode-chooser-hero">
+        <p className="eyebrow">
+          <Sparkles size={14} aria-hidden="true" /> Choose your learning mode
+        </p>
+        <h1>
+          One bridge.
+          <span> Two ways across.</span>
+        </h1>
+        <p>
+          Pick the language you want to focus on. Your home page, concept bank, review queue, drills,
+          labs, and mocks will follow that mode. Cross-language bridge concepts stay visible in both.
+        </p>
+      </section>
+
+      <div className="mode-choice-grid" role="group" aria-label="Choose a learning mode">
+        {choices.map(({ mode, Icon, cardCount, labCount, drillCount }) => (
+          <article key={mode} className={`mode-choice mode-choice-${mode}`}>
+            <div className="mode-choice-top">
+              <span className="mode-choice-icon" aria-hidden="true">
+                <Icon size={25} />
+              </span>
+              <span className="mode-choice-tag">{MODE_META[mode].title}</span>
+            </div>
+            <h2>
+              {mode === 'cpp' ? 'Read C++ with intent.' : 'Read Rust with confidence.'}
+            </h2>
+            <p>{MODE_META[mode].description}</p>
+            <div className="mode-choice-stats" aria-label={`${MODE_META[mode].label} mode content`}>
+              <span>
+                <strong>{cardCount}</strong> concept cards
+              </span>
+              <span>
+                <strong>{labCount}</strong> labs
+              </span>
+              <span>
+                <strong>{drillCount}</strong> drills
+              </span>
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary btn-large"
+              onClick={() => updateSettings({ mode })}
+            >
+              Enter {MODE_META[mode].label} mode
+              <ArrowRight size={16} aria-hidden="true" />
+            </button>
+          </article>
+        ))}
+      </div>
+
+      <div className="mode-chooser-note panel">
+        <Layers size={18} aria-hidden="true" />
+        <p>
+          <strong>Switch whenever you want.</strong> The mode toggle stays in the sidebar on desktop and
+          in the top bar on mobile. Progress, notes, and schedules are shared across both modes, so
+          nothing is lost when you change focus.
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export function Dashboard() {
   const { store } = useProgress();
+  const mode = store.settings.mode;
+  if (!mode) return <ModeChooser />;
+  return <DashboardForMode key={mode} mode={mode} />;
+}
+
+function DashboardForMode({ mode }: { mode: LearningMode }) {
+  const { store } = useProgress();
   const now = useMemo(() => new Date(), []);
-  const queue = useMemo(() => buildReviewQueue(cards, store, now), [store, now]);
-  const dueDrills = useMemo(() => buildDrillReviewQueue(drills, store, now), [store, now]);
-  const dueLabs = useMemo(() => buildLabReviewQueue(labs, store, now), [store, now]);
-  const gates = useMemo(() => computeReadinessGates(cards, labs, store), [store]);
+  const modeCards = useMemo(() => filterByMode(cards, mode), [mode]);
+  const modeLabs = useMemo(() => filterByMode(labs, mode), [mode]);
+  const modeCodeLabs = useMemo(() => filterByMode(allCodeLabs, mode), [mode]);
+  const modeBuildLabs = useMemo(() => filterByMode(allBuildLabs, mode), [mode]);
+  const modeDrills = useMemo(() => filterByMode(drills, mode), [mode]);
+
+  const queue = useMemo(() => buildReviewQueue(modeCards, store, now), [modeCards, store, now]);
+  const dueDrills = useMemo(
+    () => buildDrillReviewQueue(modeDrills, store, now),
+    [modeDrills, store, now],
+  );
+  const dueLabs = useMemo(() => buildLabReviewQueue(modeLabs, store, now), [modeLabs, store, now]);
+  const gates = useMemo(
+    () => computeReadinessGates(modeCards, modeLabs, store, mode),
+    [modeCards, modeLabs, store, mode],
+  );
   const activity = useMemo(() => activityByDay(store, 14, now), [store, now]);
   const streak = useMemo(() => computeStreak(store, now), [store, now]);
 
-  const introducedCards = cards.filter((card) => store.cards[card.id]);
-  const confidentCards = cards.filter((card) => isConfident(store.cards[card.id]));
-  const masteredCards = cards.filter((card) => isMastered(store.cards[card.id]));
-  const reviewsToday = todayReviews(store, now);
-  const nextDue = getNextDue(store, now);
+  const introducedCards = modeCards.filter((card) => store.cards[card.id]);
+  const confidentCards = modeCards.filter((card) => isConfident(store.cards[card.id]));
+  const masteredCards = modeCards.filter((card) => isMastered(store.cards[card.id]));
+  const reviewsToday = todayReviews(store, now, modeCards);
+  const nextDue = getNextDue(store, now, modeCards);
   const nextCard =
     queue.queue[0]?.card ??
-    cards.find((card) => !store.cards[card.id]) ??
-    cards.find((card) => !isConfident(store.cards[card.id])) ??
-    cards[0];
+    modeCards.find((card) => !store.cards[card.id]) ??
+    modeCards.find((card) => !isConfident(store.cards[card.id])) ??
+    modeCards[0];
 
   const phaseStats = phases.map((phase) => {
-    const phaseCards = cards.filter((card) => card.phase === phase.id);
+    const phaseCards = modeCards.filter((card) => card.phase === phase.id);
     const solid = phaseCards.filter((card) => isConfident(store.cards[card.id])).length;
     const touched = phaseCards.filter((card) => store.cards[card.id]).length;
     return {
@@ -95,7 +200,7 @@ export function Dashboard() {
   });
 
   const competencyCoverage = COMPETENCY_ORDER.map((competency) => {
-    const related = cards.filter((card) => cardCompetency(card) === competency);
+    const related = modeCards.filter((card) => cardCompetency(card) === competency);
     const touchedCards = related.filter((card) => store.cards[card.id]);
     const confident = related.filter((card) => isConfident(store.cards[card.id])).length;
     const score = touchedCards.length
@@ -111,16 +216,16 @@ export function Dashboard() {
     };
   }).filter((item) => item.total > 0);
 
-  const codeDone = allCodeLabs.filter((lab) => (store.labs[lab.id]?.attempts ?? 0) > 0).length;
-  const drillsDone = drills.filter((drill) => (store.drills[drill.id]?.attempts ?? 0) > 0).length;
-  const buildDone = allBuildLabs.filter((lab) => (store.labs[lab.id]?.attempts ?? 0) > 0).length;
-  const lastMock = store.sessions[store.sessions.length - 1];
+  const codeDone = modeCodeLabs.filter((lab) => (store.labs[lab.id]?.attempts ?? 0) > 0).length;
+  const drillsDone = modeDrills.filter((drill) => (store.drills[drill.id]?.attempts ?? 0) > 0).length;
+  const buildDone = modeBuildLabs.filter((lab) => (store.labs[lab.id]?.attempts ?? 0) > 0).length;
+  const lastMock = [...store.sessions].reverse().find((session) => sessionBelongsToMode(session, mode));
   const lastMockAvg = lastMock ? qualityScore(lastMock.results.map((result) => result.grade)) : null;
   const maxActivity = Math.max(1, ...activity.map((day) => day.count));
   const selectedRoles = roles.filter((role) => store.settings.roles.includes(role.id));
   const selectedRoleStats = selectedRoles.map((role) => ({
     ...role,
-    matches: [...cards, ...labs].filter(
+    matches: [...modeCards, ...modeLabs].filter(
       (item) =>
         selectedRoleBoost(
           {
@@ -141,17 +246,25 @@ export function Dashboard() {
     <div className="dashboard">
       <section className="hero-panel">
         <div className="hero-copy">
+          <div className="hero-mode-bar">
+            <span className="hero-mode-label">
+              <Layers size={14} aria-hidden="true" /> Learning in <strong>{MODE_META[mode].title}</strong>
+            </span>
+            <ModeSwitch variant="hero" />
+          </div>
           <p className="eyebrow">
-            <Sparkles size={14} aria-hidden="true" /> Concept-first C++ & Rust for C developers
+            <Sparkles size={14} aria-hidden="true" /> {MODE_META[mode].label} mode · concept-first for C
+            developers
           </p>
           <h1>
             Build the bridge from C.
             <span> Read code. Review it. Defend it.</span>
           </h1>
           <p className="hero-description">
-            {cards.length} leveled concept and code-reading cards across {phases.length} phases, with{' '}
-            {labs.length} diagnosis and review labs, rubric-based self-checks, and timed mock loops. No syntax
-            trivia—build the mental models that let you read any C++ or Rust snippet.
+            {modeCards.length} leveled concept and code-reading cards across {phases.length} phases, with{' '}
+            {modeLabs.length} diagnosis and review labs, rubric-based self-checks, and timed mock loops.
+            Shared bridge concepts compare both languages. No syntax trivia—build the mental models that
+            let you read any {MODE_META[mode].label} snippet.
           </p>
           <div className="hero-actions">
             {queue.totalDue > 0 ? (
@@ -179,14 +292,15 @@ export function Dashboard() {
               <CheckCircle2 size={14} aria-hidden="true" /> 100% local — progress never leaves this browser
             </span>
             <span>
-              <Layers size={14} aria-hidden="true" /> C++ and Rust learned side by side
+              <Layers size={14} aria-hidden="true" /> {MODE_META[mode].title} includes shared C++ ↔ Rust
+              bridge concepts
             </span>
           </div>
         </div>
         <div className="hero-side">
-          <div className="hero-ring" style={{ '--pct': `${percent(confidentCards.length, cards.length) * 3.6}deg` } as React.CSSProperties}>
+          <div className="hero-ring" style={{ '--pct': `${percent(confidentCards.length, modeCards.length) * 3.6}deg` } as React.CSSProperties}>
             <div className="hero-ring-inner">
-              <strong>{percent(confidentCards.length, cards.length)}%</strong>
+              <strong>{percent(confidentCards.length, modeCards.length)}%</strong>
               <span>concepts solid</span>
             </div>
           </div>
@@ -216,7 +330,7 @@ export function Dashboard() {
             <p className="stat-label">Concepts introduced</p>
             <p className="stat-value">
               {introducedCards.length}
-              <span> / {cards.length}</span>
+              <span> / {modeCards.length}</span>
             </p>
           </div>
         </div>
@@ -228,7 +342,7 @@ export function Dashboard() {
             <p className="stat-label">Confident (Good+)</p>
             <p className="stat-value">
               {confidentCards.length}
-              <span> / {cards.length}</span>
+              <span> / {modeCards.length}</span>
             </p>
           </div>
         </div>
@@ -325,7 +439,7 @@ export function Dashboard() {
                 <p className="eyebrow">Curriculum</p>
                 <h2>Nine phases, one bridge</h2>
               </div>
-              <span className="muted small">{confidentCards.length} of {cards.length} confident</span>
+              <span className="muted small">{confidentCards.length} of {modeCards.length} confident</span>
             </div>
             <div className="phase-list">
               {phaseStats.map(({ phase, total, solid, touched, pct }) => (
@@ -357,28 +471,30 @@ export function Dashboard() {
                 <p className="eyebrow">Practice</p>
                 <h2>Drills, labs & interview reps</h2>
               </div>
-              <span className="muted small">{totalActivity} activities in 14 days</span>
+              <span className="muted small">{totalActivity} activities in 14 days · both modes</span>
             </div>
             <div className="practice-grid">
-              <Link to="/drills" className="practice-card">
-                <span className="practice-icon tone-teal">
-                  <Dumbbell size={20} aria-hidden="true" />
-                </span>
-                <div>
-                  <strong>Practice Drills</strong>
-                  <p>{drillsDone} of {drills.length} short drills attempted</p>
-                </div>
-                <ProgressBar value={percent(drillsDone, drills.length)} height={5} tone="teal" />
-              </Link>
+              {modeDrills.length > 0 && (
+                <Link to="/drills" className="practice-card">
+                  <span className="practice-icon tone-teal">
+                    <Dumbbell size={20} aria-hidden="true" />
+                  </span>
+                  <div>
+                    <strong>Practice Drills</strong>
+                    <p>{drillsDone} of {modeDrills.length} short drills attempted</p>
+                  </div>
+                  <ProgressBar value={percent(drillsDone, modeDrills.length)} height={5} tone="teal" />
+                </Link>
+              )}
               <Link to="/labs/code" className="practice-card">
                 <span className="practice-icon tone-accent">
                   <CodeXml size={20} aria-hidden="true" />
                 </span>
                 <div>
                   <strong>Code Lab</strong>
-                  <p>{codeDone} of {allCodeLabs.length} reading & review labs attempted</p>
+                  <p>{codeDone} of {modeCodeLabs.length} reading & review labs attempted</p>
                 </div>
-                <ProgressBar value={percent(codeDone, allCodeLabs.length)} height={5} />
+                <ProgressBar value={percent(codeDone, modeCodeLabs.length)} height={5} />
               </Link>
               <Link to="/labs/build" className="practice-card">
                 <span className="practice-icon tone-amber">
@@ -386,9 +502,9 @@ export function Dashboard() {
                 </span>
                 <div>
                   <strong>Build Lab</strong>
-                  <p>{buildDone} of {allBuildLabs.length} build diagnosis scenarios attempted</p>
+                  <p>{buildDone} of {modeBuildLabs.length} build diagnosis scenarios attempted</p>
                 </div>
-                <ProgressBar value={percent(buildDone, allBuildLabs.length)} height={5} tone="amber" />
+                <ProgressBar value={percent(buildDone, modeBuildLabs.length)} height={5} tone="amber" />
               </Link>
               <Link to="/mock" className="practice-card">
                 <span className="practice-icon tone-violet">
@@ -501,19 +617,19 @@ export function Dashboard() {
             <div className="practice-mini">
               <div>
                 <span className="stat-mini-label">Concept bank</span>
-                <strong>{cards.length} Q&As</strong>
+                <strong>{modeCards.length} Q&As</strong>
               </div>
               <div>
                 <span className="stat-mini-label">Drills</span>
-                <strong>{drills.length} reps</strong>
+                <strong>{modeDrills.length} reps</strong>
               </div>
               <div>
                 <span className="stat-mini-label">Labs</span>
-                <strong>{labs.length} scenarios</strong>
+                <strong>{modeLabs.length} scenarios</strong>
               </div>
               <div>
                 <span className="stat-mini-label">Mocks</span>
-                <strong>{store.sessions.length}</strong>
+                <strong>{store.sessions.filter((session) => sessionBelongsToMode(session, mode)).length}</strong>
               </div>
             </div>
           </section>

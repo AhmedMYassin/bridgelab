@@ -20,6 +20,7 @@ export const defaultSettings: Settings = {
   theme: 'system',
   dailyNewLimit: 10,
   roles: ['broad', 'systems', 'embedded', 'gamedev'],
+  mode: null,
 };
 
 export function createEmptyStore(): ProgressStore {
@@ -170,6 +171,9 @@ export function sanitizeStore(raw: unknown): ProgressStore {
               ? value.focus
               : 'mixed',
           ...(value.mode === 'quick' || value.mode === 'staff-loop' ? { mode: value.mode } : {}),
+          ...(value.learningMode === 'cpp' || value.learningMode === 'rust'
+            ? { learningMode: value.learningMode }
+            : {}),
           results: value.results
             .filter(
               (result): result is Record<string, unknown> =>
@@ -204,6 +208,9 @@ export function sanitizeStore(raw: unknown): ProgressStore {
         (role): role is Settings['roles'][number] => typeof role === 'string' && allowed.has(role),
       );
       settings.roles = Array.from(new Set(roles));
+    }
+    if (raw.settings.mode === 'cpp' || raw.settings.mode === 'rust') {
+      settings.mode = raw.settings.mode;
     }
   }
 
@@ -565,9 +572,15 @@ export function buildReviewQueue(
   };
 }
 
-export function getNextDue(store: ProgressStore, now: Date = new Date()): string | null {
-  const dueTimes = Object.values(store.cards)
-    .map((progress) => new Date(progress.due).getTime())
+export function getNextDue(
+  store: ProgressStore,
+  now: Date = new Date(),
+  items?: { id: string }[],
+): string | null {
+  const allowed = items ? new Set(items.map((item) => item.id)) : null;
+  const dueTimes = Object.entries(store.cards)
+    .filter(([cardId]) => !allowed || allowed.has(cardId))
+    .map(([, progress]) => new Date(progress.due).getTime())
     .filter((time) => time > now.getTime());
   if (dueTimes.length === 0) return null;
   return new Date(Math.min(...dueTimes)).toISOString();
@@ -668,14 +681,26 @@ export function computeStreak(store: ProgressStore, now: Date = new Date()): num
   return streak;
 }
 
-export function totalReviews(store: ProgressStore): number {
-  return Object.values(store.cards).reduce((sum, progress) => sum + progress.history.length, 0);
+export function totalReviews(store: ProgressStore, items?: { id: string }[]): number {
+  const allowed = items ? new Set(items.map((item) => item.id)) : null;
+  return Object.values(store.cards).reduce(
+    (sum, progress) => sum + (!allowed || allowed.has(progress.cardId) ? progress.history.length : 0),
+    0,
+  );
 }
 
-export function todayReviews(store: ProgressStore, now: Date = new Date()): number {
+export function todayReviews(
+  store: ProgressStore,
+  now: Date = new Date(),
+  items?: { id: string }[],
+): number {
+  const allowed = items ? new Set(items.map((item) => item.id)) : null;
   return Object.values(store.cards).reduce(
     (sum, progress) =>
-      sum + progress.history.filter((event) => isSameLocalDay(event.at, now)).length,
+      sum +
+      (!allowed || allowed.has(progress.cardId)
+        ? progress.history.filter((event) => isSameLocalDay(event.at, now)).length
+        : 0),
     0,
   );
 }

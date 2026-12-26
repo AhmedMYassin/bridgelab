@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { allBuildLabs, allCodeLabs, cards, phases } from '../../content';
 import { useProgress } from '../context/ProgressContext';
+import { filterByMode, MODE_META, sessionBelongsToMode } from '../lib/mode';
 import { formatDuration, formatRelative } from '../lib/progress';
 import {
   CARD_TYPE_LABEL,
@@ -34,6 +35,7 @@ import type {
   Competency,
   Grade,
   Lab,
+  LearningMode,
   Level,
   MockQuestionResult,
   MockSession,
@@ -60,12 +62,29 @@ type MockItem =
   | { key: string; kind: 'card'; card: Card }
   | { key: string; kind: 'lab'; lab: Lab };
 
-const FOCUS_OPTIONS: { value: MockFocus; label: string; description: string }[] = [
-  { value: 'mixed', label: 'Mixed', description: 'Both languages, concept cards and code/build labs.' },
-  { value: 'cpp', label: 'C++', description: 'C++ semantics, build, ABI, and review.' },
-  { value: 'rust', label: 'Rust', description: 'Ownership, traits, async, Cargo, and unsafe.' },
-  { value: 'shared', label: 'Shared', description: 'Cross-language concepts, linking, concurrency, FFI.' },
-];
+function focusOptionsFor(mode: LearningMode): { value: MockFocus; label: string; description: string }[] {
+  const label = MODE_META[mode].label;
+  return [
+    {
+      value: 'mixed',
+      label: `${label} mode`,
+      description: `All ${label} and shared bridge prompts, cards, and labs.`,
+    },
+    {
+      value: mode,
+      label: `${label} only`,
+      description:
+        mode === 'cpp'
+          ? 'C++ semantics, ownership, templates, build, ABI, and review.'
+          : 'Rust ownership, traits, async, Cargo, unsafe, and system boundaries.',
+    },
+    {
+      value: 'shared',
+      label: 'Shared bridge',
+      description: 'Cross-language concepts, linking, concurrency, and FFI.',
+    },
+  ];
+}
 
 const MODE_OPTIONS: { value: MockMode; label: string; description: string }[] = [
   {
@@ -157,12 +176,13 @@ const STAFF_BLUEPRINT: BlueprintSlot[] = [
   },
 ];
 
-function mockPool(focus: MockFocus): MockItem[] {
-  const cardItems: MockItem[] = cards
-    .filter((card) => focus === 'mixed' || card.track === focus)
+function mockPool(focus: MockFocus, mode: LearningMode): MockItem[] {
+  const matchesFocus = (track: Track) => focus === 'mixed' || track === focus;
+  const cardItems: MockItem[] = filterByMode(cards, mode)
+    .filter((card) => matchesFocus(card.track))
     .map((card) => ({ key: `card:${card.id}`, kind: 'card', card }));
-  const labItems: MockItem[] = [...allCodeLabs, ...allBuildLabs]
-    .filter((lab) => focus === 'mixed' || lab.track === focus)
+  const labItems: MockItem[] = filterByMode([...allCodeLabs, ...allBuildLabs], mode)
+    .filter((lab) => matchesFocus(lab.track))
     .map((lab) => ({ key: `lab:${lab.id}`, kind: 'lab', lab }));
   return [...cardItems, ...labItems];
 }
@@ -320,14 +340,25 @@ function MockAnswer({ item }: { item: MockItem }) {
   );
 }
 
-function focusLabel(focus: MockFocus): string {
-  return FOCUS_OPTIONS.find((option) => option.value === focus)?.label ?? focus;
+function focusLabel(focus: MockFocus, mode: LearningMode): string {
+  const label = MODE_META[mode].label;
+  if (focus === 'mixed') return `${label} mode`;
+  if (focus === 'shared') return 'Shared';
+  return focus === 'cpp' ? 'C++ only' : 'Rust only';
 }
 
 export function MockInterview() {
+  const { store } = useProgress();
+  const mode = store.settings.mode;
+  if (!mode) return null;
+  // A mode switch starts a clean setup so prompts and saved focus cannot mix modes.
+  return <MockInterviewSession key={mode} mode={mode} />;
+}
+
+function MockInterviewSession({ mode }: { mode: LearningMode }) {
   const { store, saveMock } = useProgress();
   const [focus, setFocus] = useState<MockFocus>('mixed');
-  const [mode, setMode] = useState<MockMode>('quick');
+  const [mockMode, setMockMode] = useState<MockMode>('quick');
   const [count, setCount] = useState<(typeof COUNT_OPTIONS)[number]>(8);
   const [stage, setStage] = useState<'setup' | 'active' | 'results'>('setup');
   const [questions, setQuestions] = useState<MockItem[]>([]);
@@ -341,9 +372,13 @@ export function MockInterview() {
   const [activeFocus, setActiveFocus] = useState<MockFocus>('mixed');
   const [activeMode, setActiveMode] = useState<MockMode>('quick');
 
-  const pool = useMemo(() => mockPool(focus), [focus]);
+  const focusOptions = useMemo(() => focusOptionsFor(mode), [mode]);
+  const pool = useMemo(() => mockPool(focus, mode), [focus, mode]);
   const current = questions[index];
-  const recentSessions = [...store.sessions].reverse().slice(0, 4);
+  const recentSessions = [...store.sessions]
+    .reverse()
+    .filter((session) => sessionBelongsToMode(session, mode))
+    .slice(0, 4);
 
   useEffect(() => {
     if (stage !== 'active') return;
@@ -356,9 +391,9 @@ export function MockInterview() {
   const begin = (
     nextFocus: MockFocus = focus,
     nextCount: number = count,
-    nextMode: MockMode = mode,
+    nextMode: MockMode = mockMode,
   ) => {
-    const available = mockPool(nextFocus);
+    const available = mockPool(nextFocus, mode);
     const roles: RoleOverlay['id'][] =
       store.settings.roles.length > 0 ? store.settings.roles : ['broad'];
     let selected: MockItem[];
@@ -398,6 +433,7 @@ export function MockInterview() {
       seconds: Math.max(0, Math.floor((finishedAt.getTime() - finalStartedAt) / 1000)),
       focus: finalFocus,
       mode: finalMode,
+      learningMode: mode,
       results: finalResults,
     };
     saveMock(session);
@@ -481,7 +517,7 @@ export function MockInterview() {
               <span className="badge badge-soft">
                 {activeMode === 'staff-loop' ? slotLabels[index] ?? 'Staff loop' : 'Quick drill'}
               </span>
-              <span className="badge badge-soft">{focusLabel(activeFocus)} mock</span>
+              <span className="badge badge-soft">{focusLabel(activeFocus, mode)} mock</span>
               <span className="meta-time">
                 <Clock3 size={13} aria-hidden="true" /> target {itemMinutes(current)} min
               </span>
@@ -574,7 +610,7 @@ export function MockInterview() {
             </div>
             <div className="results-summary-copy">
               <p className="eyebrow">
-                {focusLabel(activeFocus)} {activeMode === 'staff-loop' ? 'staff loop' : 'quick drill'} · {total} of {answers} answered
+                {focusLabel(activeFocus, mode)} {activeMode === 'staff-loop' ? 'staff loop' : 'quick drill'} · {total} of {answers} answered
               </p>
               <h2>
                 {activeMode === 'staff-loop'
@@ -656,7 +692,7 @@ export function MockInterview() {
             onClick={() => begin(activeFocus, COUNT_OPTIONS.includes(count) ? count : 8, activeMode)}
           >
             <RotateCcw size={16} aria-hidden="true" />
-            New {focusLabel(activeFocus)} {activeMode === 'staff-loop' ? 'staff loop' : 'quick drill'}
+            New {focusLabel(activeFocus, mode)} {activeMode === 'staff-loop' ? 'staff loop' : 'quick drill'}
           </button>
           <button type="button" className="btn btn-secondary" onClick={() => setStage('setup')}>
             Change setup
@@ -673,9 +709,9 @@ export function MockInterview() {
   return (
     <div className="mock-page">
       <PageHeader
-        eyebrow="Mock interview"
+        eyebrow={`Mock interview · ${MODE_META[mode].label} mode`}
         title="Practice thinking out loud"
-        description="A timed practice loop with quick drills or a blueprinted staff loop. Commit to an answer, reveal the model and rubric, then grade yourself honestly."
+        description={`A timed practice loop with quick drills or a blueprinted staff loop. Prompts come from ${MODE_META[mode].label} and shared bridge material. Commit to an answer, reveal the model and rubric, then grade yourself honestly.`}
       />
 
       <div className="mock-layout">
@@ -695,9 +731,9 @@ export function MockInterview() {
                 <button
                   key={option.value}
                   type="button"
-                  className={`focus-option${mode === option.value ? ' selected' : ''}`}
-                  onClick={() => setMode(option.value)}
-                  aria-pressed={mode === option.value}
+                  className={`focus-option${mockMode === option.value ? ' selected' : ''}`}
+                  onClick={() => setMockMode(option.value)}
+                  aria-pressed={mockMode === option.value}
                 >
                   <strong>{option.label}</strong>
                   <small>{option.description}</small>
@@ -709,7 +745,7 @@ export function MockInterview() {
           <div className="setup-group">
             <span className="setup-label">Focus</span>
             <div className="focus-grid">
-              {FOCUS_OPTIONS.map((option) => (
+              {focusOptions.map((option) => (
                 <button
                   key={option.value}
                   type="button"
@@ -724,7 +760,7 @@ export function MockInterview() {
             </div>
           </div>
 
-          {mode === 'quick' ? (
+          {mockMode === 'quick' ? (
             <div className="setup-group">
               <span className="setup-label">Questions</span>
               <div className="count-options">
@@ -762,7 +798,7 @@ export function MockInterview() {
 
           <div className="setup-availability">
             <span>
-              <strong>{pool.length}</strong> prompts available in {focusLabel(focus)}
+              <strong>{pool.length}</strong> prompts available in {focusLabel(focus, mode)}
             </span>
             <span className="muted small">
               {pool.filter((item) => item.kind === 'card').length} concepts · {pool.filter((item) => item.kind === 'lab').length} labs
@@ -775,7 +811,7 @@ export function MockInterview() {
             onClick={() => begin()}
           >
             <Play size={17} aria-hidden="true" />
-            {mode === 'staff-loop'
+            {mockMode === 'staff-loop'
               ? 'Start staff-loop simulation · 8 prompts'
               : `Start ${Math.min(count, pool.length)}-question quick drill`}
           </button>
@@ -854,7 +890,8 @@ export function MockInterview() {
                     <div className="session-row" key={session.id}>
                       <div>
                         <strong>
-                          {session.mode === 'staff-loop' ? 'Staff loop' : 'Quick drill'} · {focusLabel(session.focus)} ·{' '}
+                          {session.mode === 'staff-loop' ? 'Staff loop' : 'Quick drill'} ·{' '}
+                          {focusLabel(session.focus, session.learningMode ?? mode)} ·{' '}
                           {session.results.length} questions
                         </strong>
                         <span className="muted small">{formatRelative(session.finishedAt)} · {formatDuration(session.seconds)}</span>

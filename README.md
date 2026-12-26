@@ -69,7 +69,10 @@ Target pacing in the app is independent of real time: the copy is tuned for a 6�
 
 ### Dashboard (`/`)
 
-- Hero progress ring for concepts solid (last grade Good/Easy).
+- First run (or any store without a saved mode) opens a **learning mode chooser**: C++ mode or Rust mode. The choice is saved locally, and other routes redirect to `/` until a mode is chosen.
+- A mode is a view lens, not a separate progress store: C++ mode shows C++ plus shared bridge material; Rust mode shows Rust plus shared bridge material. Progress, notes, and schedules stay shared across both modes.
+- **Mode switch** in the dashboard hero, sidebar, and mobile top bar changes the lens at any time. Out-of-mode detail routes redirect or show a switch prompt, and invalid Learn filters are dropped.
+- Hero progress ring for concepts solid (last grade Good/Easy) within the active mode's concept bank.
 - Stats: introduced, confident, reviews today vs. daily new-card goal, study streak.
 - "Up next" card from the queue with new/due counts, labs due for another pass, and next scheduled review.
 - Phase-by-phase mastery bars and curriculum timeline.
@@ -84,10 +87,10 @@ The gates are an explicit local study signal, not a hiring prediction.
 
 - Concepts are grouped by phase and then by **concept family**, with each family's shared problem shown above its cards. Cards within a family appear in build-up order (`Step 1`, `Step 2`, …).
 - Search across titles, problems, questions, answers, tags, phase names, family titles, tracks, levels, competencies, and code snippets.
-- Filters for track, phase, **concept family**, question type, level (L1–L4), and study status (new, learning, confident, due now).
-- Filter state lives in the URL query string, so views can be bookmarked/shared (including `/learn?family=raii`).
-- Card detail flow: read the **problem** and single focused question with an optional code sample, **write or say an answer before reveal** (saved locally as a draft), reveal the model answer, compare alternative implementations, self-check rubric must-hits/red flags, then self-grade with `0`–`3` or buttons.
-- A **build-up path** shows every sibling question in the family in order, marks the current step, and the Next action follows the family sequence before moving on.
+- Track chips offer only the active language and Shared (never the other language); phase, **concept family**, question type, level (L1–L4), and study status filters operate on the mode-filtered bank.
+- Filter state lives in the URL query string, so views can be bookmarked/shared (including `/learn?family=raii`). Switching mode keeps valid filters and drops tracks or families that are no longer in the lens.
+- Card detail flow: read the **problem** and single focused question with an optional code sample, **write or say an answer before reveal** (saved locally as a draft), reveal the model answer, compare alternative implementations, self-check rubric must-hits/red flags, then self-grade with `0`–`3` or buttons. Opening an out-of-mode card shows which mode it belongs to and a one-click switch.
+- A **build-up path** shows every sibling question in the family that belongs to the active mode, in order, marks the current step, and the Next action follows the family sequence before moving on.
 - Grade preview shows the next scheduled interval before/while saving.
 - Level, competency, scope, type, and standard badges make the depth of each question visible.
 - Follow-up questions and references encourage deeper reading.
@@ -95,13 +98,13 @@ The gates are an explicit local study signal, not a hiring prediction.
 ### Playbook (`/playbook`)
 
 - A reusable **six-question reading pass** for unfamiliar snippets: contract, ownership/lifetime, copy/move/borrow/alias, failure paths, build/runtime context, and verification.
-- C++ and Rust lenses plus a shared build/ABI lens, with worked snippets and explicit callouts for release-only, CI-only, and FFI bugs.
-- A self-check list for what “understanding a snippet” means, plus direct links into reading cards, debug cards, predict cards, Code Lab, Build Lab, and Mock loops.
+- The active language lens (C++ or Rust) plus the shared bridge lens and the self-check list, with worked snippets and explicit callouts for release-only, CI-only, and FFI bugs. Switching mode swaps the language lens.
+- Self-check list for what “understanding a snippet” means, plus direct links into reading cards, debug cards, predict cards, Code Lab, Build Lab, and Mock loops.
 - Frames the goal explicitly: concepts first, syntax second, and the ability to read any C++ or Rust code snippet, diagnostic, or build failure.
 
 ### Review (`/review`)
 
-- Builds a session queue: due reviews sorted by due time, then new cards up to the remaining daily allowance.
+- Builds a session queue from the active mode's concept bank: due reviews sorted by due time, then new cards up to the remaining daily allowance. The daily new-card allowance and next-due estimate are scoped to the mode; switching modes restarts the session cleanly.
 - Separate "Practice ahead · 5 cards" mode for extra reps without changing the schedule (until graded).
 - Recall-before-reveal capture: write key points from memory, save a draft, reveal the model answer and rubric, then grade.
 - Keyboard workflow: `Space`/`Enter` reveals, `0`–`3` grades and advances.
@@ -112,17 +115,17 @@ The gates are an explicit local study signal, not a hiring prediction.
 
 Short, focused reps that sit between concept cards and labs. Each drill isolates one failure mode: predict output, trace ownership, debug a panic or leak, choose a design, or rewrite a small module.
 
-- Grouped by concept family, with track and drill-kind filters.
+- List and counts are scoped to the active mode, grouped by concept family, with mode-valid track and drill-kind filters.
 - Write an answer before reveal (saved locally), open hints if stuck, then reveal the model answer.
 - Reveal links back to the related concept card, rubric must-hits/red flags, review checklist, references, and self-grade.
-- Drill attempts use the same compact spaced-review schedule as labs; due drills show on the list, dashboard, and sidebar badge.
-- The first pack includes five drills for shared ownership and graph-shaped data.
+- Drill attempts use the same compact spaced-review schedule as labs; due drills show on the list, dashboard, and sidebar badge for the active mode.
+- The first pack includes five Rust-mode drills for shared ownership and graph-shaped data; C++ mode shows an empty state pointing to the Rust pack.
 
 ### Code Lab (`/labs/code`, `/labs/code/:labId`)
 
 17 reading/review scenarios including dangling views, `RefCell` borrow panics, slicing and dispatch, exception-safety invariants, `Rc`/`Weak` cycles, data races, holding a `MutexGuard` across `.await`, ABI symbol reading, view-lifetime review, generic constraint diagnostics, an unsound safe iterator, C++/Rust diagnostic triage, closure `FnMut` bounds, module privacy, generic comparison bounds, strict-aliasing review, and the shared-task DAG that combines a re-entrant `RefCell` borrow with a strong `Rc` cycle.
 
-- Read the scenario and code, optionally open hints.
+- Read the scenario and code, optionally open hints. Lab lists, counts, and next-lab navigation are scoped to the active mode; out-of-mode links show the owning mode with a one-click switch.
 - Write analysis notes locally before/while revealing (saved on blur and reveal).
 - Reveal model analysis, rubric must-hits/red flags, checklist, references, and self-grade each attempt.
 - Retry attempts are tracked; lab attempts are scheduled for another pass. Re-attempting is encouraged.
@@ -136,7 +139,8 @@ Five build/contract diagnosis scenarios: missing target source/linker failure, C
 - Two formats:
   - **Quick drill** — 5, 8, or 12 prompts stratified round-robin across levels and weighted toward selected role overlays.
   - **Staff loop** — 8 blueprinted prompts covering semantics/prediction, unfamiliar code reading, senior review, performance/low-level, concurrency/async, build/ABI/FFI, design/incident, and staff-scope/communication, preferring role-relevant prompts and never repeating one.
-- Configure focus (Mixed, C++, Rust, Shared) from the combined pool of concept cards and labs.
+- Configure focus from options scoped to the active mode: `<Mode> mode`, `<Language> only`, or Shared bridge, drawing from the combined pool of that mode's concept cards and labs.
+- Sessions save `learningMode` and `focus`. Recent mock history and pool counts are filtered to the active mode; legacy sessions without `learningMode` are attributed only when their focus exactly matches the mode (or is Shared).
 - Timed session with a sticky timer/progress bar, per-question notes, reveal, rubric self-check, self-grade, and optional early finish (only answered questions are saved).
 - Quality score uses weights `Again=0`, `Hard=0.5`, `Good=0.85`, `Easy=1`. Results are labelled as a quick drill or staff-loop simulation, **not** "interview-ready".
 - Debrief lists every answer with notes, grade pill, and model answer; low-confidence answers open by default.
@@ -144,6 +148,7 @@ Five build/contract diagnosis scenarios: missing target source/linker failure, C
 
 ### Settings (`/settings`)
 
+- Learning mode: C++ mode / Rust mode, also available from the dashboard hero, sidebar, and mobile top bar.
 - Theme: System / Dark / Light (`data-theme` on `<html>`, with `color-scheme` set).
 - Daily new-card limit: 5 / 10 / 15 / 20.
 - Role-overlay checkboxes for interview emphasis.
@@ -154,7 +159,7 @@ Five build/contract diagnosis scenarios: missing target source/linker failure, C
 
 - Storage key: `bridgelab.progress.v1` (`STORAGE_KEY` in `src/lib/progress.ts`).
 - Export format: `{ "version": 1, "cards": {...}, "cardAnswers": {...}, "drills": {...}, "labs": {...}, "sessions": [...], "settings": {...} }`.
-- Data is sanitized on load/import: invalid fields fall back to safe defaults and unknown IDs are ignored by the UI. Saved answer drafts are capped at 20,000 characters; mock `mode` is optional for older sessions.
+- Data is sanitized on load/import: invalid fields fall back to safe defaults and unknown IDs are ignored by the UI. Saved answer drafts are capped at 20,000 characters; `settings.mode` is optional and defaults to `null` (first-run chooser), and mock `mode`/`learningMode` are optional for older sessions. Existing progress is preserved when a mode is chosen or reset.
 - Changes sync across tabs via the browser `storage` event (reloading the store).
 
 ---
@@ -213,7 +218,8 @@ The scheduler is a compact SM-2-style algorithm in `src/lib/progress.ts`:
 │   ├── styles.css            # tokens, components, responsive rules
 │   ├── types.ts              # all content/progress types
 │   ├── components/
-│   │   ├── Layout.tsx        # sidebar, mobile drawer, topbar, theme toggle
+│   │   ├── Layout.tsx        # sidebar, mobile drawer, topbar, theme/mode switches, first-run gate
+│   │   ├── ModeSwitch.tsx    # persistent C++/Rust lens switch + route/filter cleanup
 │   │   ├── ui.tsx            # badges (track/type/level/competency/scope), progress, self-grade, empty state
 │   │   ├── Markdown.tsx      # Markdown + InlineMarkdown renderers
 │   │   ├── CodeBlock.tsx     # code sample with copy button
@@ -222,7 +228,8 @@ The scheduler is a compact SM-2-style algorithm in `src/lib/progress.ts`:
 │   ├── context/
 │   │   └── ProgressContext.tsx
 │   ├── lib/
-│   │   ├── progress.ts       # persistence, scheduler, lab schedule, queues, stats, export
+│   │   ├── progress.ts       # persistence, scheduler, lab/drill schedule, mode-aware queues, stats, export
+│   │   ├── mode.ts           # learning modes, track membership, session attribution
 │   │   ├── readiness.ts      # evidence gates
 │   │   ├── roles.ts          # transparent role-overlay relevance
 │   │   └── ui.ts             # labels, inferred level/competency, grades, shuffle, quality score
@@ -244,8 +251,8 @@ The scheduler is a compact SM-2-style algorithm in `src/lib/progress.ts`:
 
 Routes:
 
-- `/` — Dashboard
-- `/learn` — concept bank with filters
+- `/` — first-run learning-mode chooser (`settings.mode === null`), then Dashboard for the active mode
+- `/learn` — mode-filtered concept bank with filters
 - `/learn/:cardId` — card detail
 - `/playbook` — code-reading method and practice routes
 - `/review` — spaced review session
@@ -256,11 +263,15 @@ Routes:
 - `/settings` — Settings
 - `*` — in-app not-found state
 
+Until a learning mode is chosen, non-home routes redirect to `/`. Detail routes for items outside the active mode stay reachable with an explanation and a switch button.
+
 ---
 
 ## Adding content
 
 Content is plain typed TypeScript data. Markdown strings are rendered with `react-markdown` + `remark-gfm`; raw HTML is not enabled.
+
+Learning modes are derived from each item's `track`: `track: 'cpp'` appears only in C++ mode, `track: 'rust'` only in Rust mode, and `track: 'shared'` in both. Family and lab lists derive their visible contents from item tracks, not from a family's `track` field, so mixed families still show only in-mode cards.
 
 ### Adding a concept card
 

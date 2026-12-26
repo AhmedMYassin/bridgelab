@@ -1,5 +1,8 @@
 export type Track = 'cpp' | 'rust' | 'shared';
 
+/** The learner-facing lens over the common curriculum. */
+export type LearningMode = 'cpp' | 'rust';
+
 export type CardType =
   | 'concept'
   | 'contrast'
@@ -182,6 +185,8 @@ export interface Settings {
   theme: ThemeMode;
   dailyNewLimit: number;
   roles: RoleOverlay['id'][];
+  /** Null means the learner has not picked a mode from the home page yet. */
+  mode: LearningMode | null;
 }
 
 export interface ReviewEvent {
@@ -239,6 +244,8 @@ export interface MockSession {
   seconds: number;
   focus: 'mixed' | Track;
   mode?: 'quick' | 'staff-loop';
+  /** Which learning mode was active when the session ran. */
+  learningMode?: LearningMode;
   results: MockQuestionResult[];
 }
 

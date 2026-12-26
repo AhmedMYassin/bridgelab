@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { cards, phases } from '../../content';
 import { useProgress } from '../context/ProgressContext';
+import { filterByMode, MODE_META } from '../lib/mode';
 import {
   buildReviewQueue,
   formatDue,
@@ -19,7 +20,7 @@ import {
   scheduleCard,
 } from '../lib/progress';
 import { GRADE_META, GRADES, cardCompetency, cardLevel, pluralize, shuffle } from '../lib/ui';
-import type { Grade, ReviewQueueItem } from '../types';
+import type { Grade, LearningMode, ReviewQueueItem } from '../types';
 import { CardAnswer, CardPrompt } from '../components/CardContent';
 import { AnswerCapture } from '../components/AnswerCapture';
 import {
@@ -55,9 +56,18 @@ function practiceAhead(cardsWithProgress: typeof cards, store: ReturnType<typeof
 }
 
 export function Review() {
+  const { store } = useProgress();
+  const mode = store.settings.mode;
+  if (!mode) return null;
+  // Remount per mode so an in-progress session never mixes C++ and Rust queues.
+  return <ReviewSession key={mode} mode={mode} />;
+}
+
+function ReviewSession({ mode }: { mode: LearningMode }) {
   const { store, grade, setCardAnswer } = useProgress();
   const now = useMemo(() => new Date(), []);
-  const [queue, setQueue] = useState<ReviewQueueItem[]>(() => buildReviewQueue(cards, store, now).queue);
+  const modeCards = useMemo(() => filterByMode(cards, mode), [mode]);
+  const [queue, setQueue] = useState<ReviewQueueItem[]>(() => buildReviewQueue(modeCards, store, now).queue);
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [answer, setAnswer] = useState('');
@@ -66,7 +76,7 @@ export function Review() {
 
   const current = queue[index];
   const done = queue.length > 0 && index >= queue.length;
-  const nextDue = getNextDue(store, now);
+  const nextDue = getNextDue(store, now, modeCards);
 
   useEffect(() => {
     const id = current?.card.id;
@@ -122,7 +132,7 @@ export function Review() {
   }, [advance, current, done, revealed, saveAnswer]);
 
   const startFresh = () => {
-    const next = buildReviewQueue(cards, store, new Date()).queue;
+    const next = buildReviewQueue(modeCards, store, new Date()).queue;
     setQueue(next);
     setIndex(0);
     setRevealed(false);
@@ -131,7 +141,7 @@ export function Review() {
   };
 
   const startAhead = () => {
-    setQueue(practiceAhead(cards, store));
+    setQueue(practiceAhead(modeCards, store));
     setIndex(0);
     setRevealed(false);
     setResult(null);
@@ -149,7 +159,7 @@ export function Review() {
     return (
       <div className="review-page">
         <PageHeader
-          eyebrow="Spaced review"
+          eyebrow={`Spaced review · ${MODE_META[mode].label} mode`}
           title="Session complete"
           description="The queue has been updated. Keep the streak alive with a short session tomorrow."
         />
@@ -210,7 +220,7 @@ export function Review() {
     return (
       <div className="review-page">
         <PageHeader
-          eyebrow="Spaced review"
+          eyebrow={`Spaced review · ${MODE_META[mode].label} mode`}
           title="Review"
           description="Recall first, then reveal. Cards return at growing intervals based on how confidently you explain them."
         />
@@ -243,7 +253,7 @@ export function Review() {
   return (
     <div className="review-page">
       <PageHeader
-        eyebrow="Spaced review"
+        eyebrow={`Spaced review · ${MODE_META[mode].label} mode`}
         title="Review"
         description="Recall first, then reveal. Grade the quality of your explanation, not just whether the answer feels familiar."
         actions={

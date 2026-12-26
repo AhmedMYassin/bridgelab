@@ -2,9 +2,12 @@ import { useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
+  CodeXml,
+  Cog,
   Database,
   Download,
   Info,
+  Layers,
   Monitor,
   Moon,
   RefreshCw,
@@ -15,9 +18,15 @@ import {
 } from 'lucide-react';
 import { cards, labs, roles } from '../../content';
 import { useProgress } from '../context/ProgressContext';
+import { LEARNING_MODES, MODE_META } from '../lib/mode';
 import { downloadProgress, EXPORT_VERSION, STORAGE_KEY } from '../lib/progress';
-import type { Settings, ThemeMode } from '../types';
+import type { LearningMode, Settings, ThemeMode } from '../types';
 import { PageHeader, ProgressBar } from '../components/ui';
+
+const MODE_ICONS: Record<LearningMode, typeof CodeXml> = {
+  cpp: CodeXml,
+  rust: Cog,
+};
 
 const THEME_OPTIONS: { value: ThemeMode; label: string; icon: typeof Sun }[] = [
   { value: 'system', label: 'System', icon: Monitor },
@@ -97,7 +106,7 @@ export function SettingsPage() {
       <PageHeader
         eyebrow="Workspace"
         title="Settings"
-        description="Tune your study rhythm, choose interview overlays, and manage the progress stored in this browser."
+        description="Choose your C++ or Rust learning mode, tune your study rhythm, choose interview overlays, and manage the progress stored in this browser."
       />
 
       {notice && (
@@ -109,6 +118,38 @@ export function SettingsPage() {
 
       <div className="settings-grid">
         <div className="settings-main">
+          <section className="panel settings-panel">
+            <div className="panel-head">
+              <div>
+                <p className="eyebrow">Curriculum</p>
+                <h2>Learning mode</h2>
+              </div>
+              <Layers size={18} className="muted" aria-hidden="true" />
+            </div>
+            <div className="segmented" role="group" aria-label="Learning mode">
+              {LEARNING_MODES.map((mode) => {
+                const Icon = MODE_ICONS[mode];
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    className={store.settings.mode === mode ? 'selected' : ''}
+                    onClick={() => updateSettings({ mode })}
+                    aria-pressed={store.settings.mode === mode}
+                  >
+                    <Icon size={16} aria-hidden="true" />
+                    {MODE_META[mode].title}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="panel-note">
+              C++ mode shows C++ and shared bridge concepts; Rust mode shows Rust and shared bridge
+              concepts. Switching changes the home page, concept bank, review queue, drills, labs, mocks,
+              and playbook lens. Progress and schedules are shared across both modes, so nothing is lost.
+            </p>
+          </section>
+
           <section className="panel settings-panel">
             <div className="panel-head">
               <div>

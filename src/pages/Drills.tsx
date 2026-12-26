@@ -15,9 +15,10 @@ import {
 } from 'lucide-react';
 import { cards, drills, familiesById, phases } from '../../content';
 import { useProgress } from '../context/ProgressContext';
+import { filterByMode, MODE_META, modeIncludesTrack, tracksForMode } from '../lib/mode';
 import { formatRelative } from '../lib/progress';
 import { COMPETENCY_LABEL, cardCompetency, cardLevel } from '../lib/ui';
-import type { Drill, DrillKind, Track } from '../types';
+import type { Drill, DrillKind, LearningMode, Track } from '../types';
 import { CodeBlock } from '../components/CodeBlock';
 import { RubricChecklist } from '../components/AnswerCapture';
 import { InlineMarkdown, Markdown } from '../components/Markdown';
@@ -68,23 +69,26 @@ export function DrillListPage() {
   const { store } = useProgress();
   const [trackFilter, setTrackFilter] = useState<'all' | Track>('all');
   const [kindFilter, setKindFilter] = useState<'all' | DrillKind>('all');
+  const mode = store.settings.mode ?? 'cpp';
+  const allowedTracks = tracksForMode(mode);
+  const items = useMemo(() => filterByMode(drills, mode), [mode]);
+  const activeTrackFilter =
+    trackFilter === 'all' || allowedTracks.includes(trackFilter) ? trackFilter : 'all';
 
-  const filtered = drills.filter(
+  const filtered = items.filter(
     (drill) =>
-      (trackFilter === 'all' || drill.track === trackFilter) &&
+      (activeTrackFilter === 'all' || drill.track === activeTrackFilter) &&
       (kindFilter === 'all' || drill.kind === kindFilter),
   );
-  const attempted = drills.filter((drill) => (store.drills[drill.id]?.attempts ?? 0) > 0).length;
-  const solid = drills.filter((drill) => {
+  const attempted = items.filter((drill) => (store.drills[drill.id]?.attempts ?? 0) > 0).length;
+  const solid = items.filter((drill) => {
     const progress = store.drills[drill.id];
     return progress && progress.attempts > 0 && progress.lastGrade >= 2;
   }).length;
 
-  const tracksInUse = (['cpp', 'rust', 'shared'] as Track[]).filter((track) =>
-    drills.some((drill) => drill.track === track),
-  );
+  const tracksInUse = allowedTracks.filter((track) => items.some((drill) => drill.track === track));
   const kindsInUse = (['predict', 'debug', 'choose', 'trace', 'write'] as DrillKind[]).filter(
-    (kind) => drills.some((drill) => drill.kind === kind),
+    (kind) => items.some((drill) => drill.kind === kind),
   );
 
   const grouped = [...familiesById.values()]
@@ -95,12 +99,41 @@ export function DrillListPage() {
     }))
     .filter((group) => group.items.length > 0);
 
+  if (items.length === 0) {
+    return (
+      <div className="labs-page">
+        <PageHeader
+          eyebrow={`Practice Drills · ${MODE_META[mode].label} mode`}
+          title="Short reps before the lab"
+          description="One focused failure mode per drill: predict, trace, debug, choose a design, or rewrite a small module."
+        />
+        <EmptyState
+          icon={<Dumbbell size={28} />}
+          title={`No ${MODE_META[mode].label} mode drills yet`}
+          action={
+            <div className="empty-actions">
+              <Link to="/learn" className="btn btn-primary">
+                Browse concepts
+              </Link>
+              <Link to="/labs/code" className="btn btn-secondary">
+                Open Code Lab
+              </Link>
+            </div>
+          }
+        >
+          The current drill pack covers shared ownership and graph-shaped data in Rust mode. Switch modes
+          from the sidebar or top bar to practice it; progress is kept across both modes.
+        </EmptyState>
+      </div>
+    );
+  }
+
   return (
     <div className="labs-page">
       <PageHeader
-        eyebrow="Practice Drills"
+        eyebrow={`Practice Drills · ${MODE_META[mode].label} mode`}
         title="Short reps before the lab"
-        description="One focused failure mode per drill: predict, trace, debug, choose a design, or rewrite a small module. Diagnose first, then reveal and self-grade."
+        description={`One focused failure mode per drill: predict, trace, debug, choose a design, or rewrite a small module. This list shows ${MODE_META[mode].label} and shared bridge drills.`}
       />
 
       <section className="lab-summary panel">
@@ -110,7 +143,7 @@ export function DrillListPage() {
           </span>
           <div>
             <strong>
-              {attempted} of {drills.length} drills attempted
+              {attempted} of {items.length} drills attempted
             </strong>
             <p className="muted small">
               {solid} solid at Good or above. Drills isolate one step of a concept family.
@@ -118,22 +151,22 @@ export function DrillListPage() {
           </div>
         </div>
         <div className="lab-summary-progress">
-          <ProgressBar value={(solid / Math.max(1, drills.length)) * 100} tone="teal" height={7} />
+          <ProgressBar value={(solid / Math.max(1, items.length)) * 100} tone="teal" height={7} />
         </div>
         <div className="filter-row">
           <div className="track-filter" role="group" aria-label="Filter drills by track">
             <button
               type="button"
-              className={`chip${trackFilter === 'all' ? ' active' : ''}`}
+              className={`chip${activeTrackFilter === 'all' ? ' active' : ''}`}
               onClick={() => setTrackFilter('all')}
             >
-              All tracks
+              All in {MODE_META[mode].label} mode
             </button>
             {tracksInUse.map((track) => (
               <button
                 key={track}
                 type="button"
-                className={`chip chip-${track}${trackFilter === track ? ' active' : ''}`}
+                className={`chip chip-${track}${activeTrackFilter === track ? ' active' : ''}`}
                 onClick={() => setTrackFilter(track)}
               >
                 {TRACK_LABEL[track]}
@@ -237,9 +270,12 @@ export function DrillListPage() {
 
 export function DrillDetailPage() {
   const { drillId } = useParams<{ drillId: string }>();
-  const { store, gradeDrillAttempt, setDrillNotes } = useProgress();
+  const { store, gradeDrillAttempt, setDrillNotes, updateSettings } = useProgress();
+  const mode = store.settings.mode ?? 'cpp';
+  const modeDrills = useMemo(() => filterByMode(drills, mode), [mode]);
 
-  const drill = drills.find((item) => item.id === drillId);
+  const drill = modeDrills.find((item) => item.id === drillId);
+  const drillInOtherMode = drill ? undefined : drills.find((item) => item.id === drillId);
   const linkedCard = drill?.cardId ? cards.find((card) => card.id === drill.cardId) : undefined;
   const progress = drill ? store.drills[drill.id] : undefined;
 
@@ -257,11 +293,37 @@ export function DrillDetailPage() {
 
   const nextDrill = useMemo(() => {
     if (!drill) return undefined;
-    const index = drills.findIndex((item) => item.id === drill.id);
-    return drills[(index + 1) % drills.length];
-  }, [drill]);
+    const index = modeDrills.findIndex((item) => item.id === drill.id);
+    return modeDrills[(index + 1) % modeDrills.length];
+  }, [modeDrills, drill]);
 
   if (!drill) {
+    if (drillInOtherMode && !modeIncludesTrack(mode, drillInOtherMode.track)) {
+      const neededMode: LearningMode = drillInOtherMode.track === 'rust' ? 'rust' : 'cpp';
+      return (
+        <EmptyState
+          icon={<Dumbbell size={28} />}
+          title={`This drill is in ${MODE_META[neededMode].label} mode`}
+          action={
+            <div className="empty-actions">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => updateSettings({ mode: neededMode })}
+              >
+                Switch to {MODE_META[neededMode].label} mode
+              </button>
+              <Link to="/drills" className="btn btn-secondary">
+                Back to {MODE_META[mode].label} mode drills
+              </Link>
+            </div>
+          }
+        >
+          Your current mode is {MODE_META[mode].label}. Switch modes to open this drill; your progress stays
+          intact.
+        </EmptyState>
+      );
+    }
     return (
       <EmptyState
         icon={<Dumbbell size={28} />}

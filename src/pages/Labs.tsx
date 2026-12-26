@@ -16,9 +16,10 @@ import {
 } from 'lucide-react';
 import { allBuildLabs, allCodeLabs, phases } from '../../content';
 import { useProgress } from '../context/ProgressContext';
+import { filterByMode, MODE_META, modeIncludesTrack, tracksForMode } from '../lib/mode';
 import { formatRelative } from '../lib/progress';
 import { cardCompetency, labLevel } from '../lib/ui';
-import type { Lab, Track } from '../types';
+import type { Lab, LearningMode, Track } from '../types';
 import { CodeBlock } from '../components/CodeBlock';
 import { RubricChecklist } from '../components/AnswerCapture';
 import { InlineMarkdown, Markdown } from '../components/Markdown';
@@ -73,18 +74,20 @@ export function LabListPage({ kind }: { kind: LabKindParam }) {
   const config = LAB_CONFIG[kind];
   const { store } = useProgress();
   const [trackFilter, setTrackFilter] = useState<'all' | Track>('all');
-  const items = config.items;
+  const mode = store.settings.mode ?? 'cpp';
   const Icon = config.icon;
+  const allowedTracks = tracksForMode(mode);
+  const items = useMemo(() => filterByMode(config.items, mode), [config.items, mode]);
+  const activeTrackFilter =
+    trackFilter === 'all' || allowedTracks.includes(trackFilter) ? trackFilter : 'all';
 
-  const filtered = items.filter((lab) => trackFilter === 'all' || lab.track === trackFilter);
+  const filtered = items.filter((lab) => activeTrackFilter === 'all' || lab.track === activeTrackFilter);
   const attempted = items.filter((lab) => (store.labs[lab.id]?.attempts ?? 0) > 0).length;
   const solid = items.filter((lab) => {
     const progress = store.labs[lab.id];
     return progress && progress.attempts > 0 && progress.lastGrade >= 2;
   }).length;
-  const tracksInUse = (['cpp', 'rust', 'shared'] as Track[]).filter((track) =>
-    items.some((lab) => lab.track === track),
-  );
+  const tracksInUse = allowedTracks.filter((track) => items.some((lab) => lab.track === track));
 
   const grouped = phases
     .map((phase) => ({ phase, labs: filtered.filter((lab) => lab.phase === phase.id) }))
@@ -93,9 +96,9 @@ export function LabListPage({ kind }: { kind: LabKindParam }) {
   return (
     <div className="labs-page">
       <PageHeader
-        eyebrow={config.eyebrow}
+        eyebrow={`${config.eyebrow} · ${MODE_META[mode].label} mode`}
         title={config.title}
-        description={config.description}
+        description={`${config.description} This list contains ${MODE_META[mode].label} and shared bridge labs; switch modes to change focus.`}
       />
 
       <section className="lab-summary panel">
@@ -118,16 +121,16 @@ export function LabListPage({ kind }: { kind: LabKindParam }) {
         <div className="track-filter" role="group" aria-label="Filter labs by track">
           <button
             type="button"
-            className={`chip${trackFilter === 'all' ? ' active' : ''}`}
+            className={`chip${activeTrackFilter === 'all' ? ' active' : ''}`}
             onClick={() => setTrackFilter('all')}
           >
-            All
+            All in {MODE_META[mode].label} mode
           </button>
           {tracksInUse.map((track) => (
             <button
               key={track}
               type="button"
-              className={`chip chip-${track}${trackFilter === track ? ' active' : ''}`}
+              className={`chip chip-${track}${activeTrackFilter === track ? ' active' : ''}`}
               onClick={() => setTrackFilter(track)}
             >
               {track === 'shared' ? 'Shared' : track === 'cpp' ? 'C++' : 'Rust'}
@@ -202,12 +205,15 @@ export function LabListPage({ kind }: { kind: LabKindParam }) {
 
 export function LabDetailPage({ kind }: { kind: LabKindParam }) {
   const { labId } = useParams<{ labId: string }>();
-  const { store, gradeLabAttempt, setLabNotes } = useProgress();
+  const { store, gradeLabAttempt, setLabNotes, updateSettings } = useProgress();
   const config = LAB_CONFIG[kind];
   const Icon = config.icon;
   const items = config.items;
+  const mode = store.settings.mode ?? 'cpp';
+  const modeItems = useMemo(() => filterByMode(items, mode), [items, mode]);
 
-  const lab = items.find((item) => item.id === labId);
+  const lab = modeItems.find((item) => item.id === labId);
+  const labInOtherMode = lab ? undefined : items.find((item) => item.id === labId);
   const progress = lab ? store.labs[lab.id] : undefined;
 
   const [notes, setNotes] = useState(progress?.notes ?? '');
@@ -224,11 +230,37 @@ export function LabDetailPage({ kind }: { kind: LabKindParam }) {
 
   const nextLab = useMemo(() => {
     if (!lab) return undefined;
-    const index = items.findIndex((item) => item.id === lab.id);
-    return items[(index + 1) % items.length];
-  }, [items, lab]);
+    const index = modeItems.findIndex((item) => item.id === lab.id);
+    return modeItems[(index + 1) % modeItems.length];
+  }, [modeItems, lab]);
 
   if (!lab) {
+    if (labInOtherMode && !modeIncludesTrack(mode, labInOtherMode.track)) {
+      const neededMode: LearningMode = labInOtherMode.track === 'rust' ? 'rust' : 'cpp';
+      return (
+        <EmptyState
+          icon={<Icon size={28} />}
+          title={`This lab is in ${MODE_META[neededMode].label} mode`}
+          action={
+            <div className="empty-actions">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => updateSettings({ mode: neededMode })}
+              >
+                Switch to {MODE_META[neededMode].label} mode
+              </button>
+              <Link to={`/labs/${kind}`} className="btn btn-secondary">
+                Back to {MODE_META[mode].label} mode labs
+              </Link>
+            </div>
+          }
+        >
+          Your current mode is {MODE_META[mode].label}. Switch modes to open this lab; your progress stays
+          intact.
+        </EmptyState>
+      );
+    }
     return (
       <EmptyState
         icon={<Icon size={28} />}

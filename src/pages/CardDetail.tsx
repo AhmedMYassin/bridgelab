@@ -11,9 +11,10 @@ import {
 } from 'lucide-react';
 import { cards, familiesById, phases } from '../../content';
 import { useProgress } from '../context/ProgressContext';
+import { filterByMode, MODE_META, modeIncludesTrack } from '../lib/mode';
 import { formatDue, formatRelative, scheduleCard } from '../lib/progress';
 import { cardCompetency, cardLevel } from '../lib/ui';
-import type { Grade } from '../types';
+import type { Grade, LearningMode } from '../types';
 import { CardAnswer, CardPrompt } from '../components/CardContent';
 import { AnswerCapture } from '../components/AnswerCapture';
 import { InlineMarkdown } from '../components/Markdown';
@@ -36,21 +37,23 @@ interface GradeResult {
 
 export function CardDetail() {
   const { cardId } = useParams<{ cardId: string }>();
-  const { store, grade, setCardAnswer } = useProgress();
+  const { store, grade, setCardAnswer, updateSettings } = useProgress();
+  const mode = store.settings.mode ?? 'cpp';
   const [revealed, setRevealed] = useState(false);
   const [answer, setAnswer] = useState('');
   const [result, setResult] = useState<GradeResult | null>(null);
 
   const card = cards.find((item) => item.id === cardId);
+  const modeCards = useMemo(() => filterByMode(cards, mode), [mode]);
   const progress = card ? store.cards[card.id] : undefined;
   const phase = card ? phases.find((item) => item.id === card.phase) : undefined;
   const family = card ? familiesById.get(card.familyId ?? '') : undefined;
   const siblings = useMemo(() => {
     if (!card) return [];
-    return cards
+    return modeCards
       .filter((item) => item.familyId === card.familyId && item.familyId !== undefined)
       .sort((a, b) => (a.step ?? 0) - (b.step ?? 0));
-  }, [card]);
+  }, [card, modeCards]);
 
   useEffect(() => {
     setRevealed(false);
@@ -68,13 +71,14 @@ export function CardDetail() {
     const index = siblings.findIndex((item) => item.id === card.id);
     const nextSibling = index >= 0 ? siblings[index + 1] : undefined;
     if (nextSibling) return nextSibling;
-    const after = [...cards.slice(cards.findIndex((item) => item.id === card.id) + 1), ...cards.slice(0, cards.findIndex((item) => item.id === card.id))];
+    const currentIndex = modeCards.findIndex((item) => item.id === card.id);
+    const after = [...modeCards.slice(currentIndex + 1), ...modeCards.slice(0, currentIndex)];
     return (
       after.find((item) => !store.cards[item.id]) ??
       after.find((item) => (store.cards[item.id]?.lastGrade ?? 0) < 2) ??
       after[0]
     );
-  }, [card, siblings, store.cards]);
+  }, [card, modeCards, siblings, store.cards]);
 
   const saveAnswer = () => {
     if (card && answer.trim()) setCardAnswer(card.id, answer);
@@ -96,6 +100,7 @@ export function CardDetail() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (!card || !modeIncludesTrack(mode, card.track)) return;
       const target = event.target as HTMLElement | null;
       if (
         target &&
@@ -127,6 +132,33 @@ export function CardDetail() {
         }
       >
         The card may have been removed or the link is mistyped.
+      </EmptyState>
+    );
+  }
+
+  if (!modeIncludesTrack(mode, card.track)) {
+    const neededMode: LearningMode = card.track === 'rust' ? 'rust' : 'cpp';
+    return (
+      <EmptyState
+        icon={<Sparkles size={28} />}
+        title={`This concept is in ${MODE_META[neededMode].label} mode`}
+        action={
+          <div className="empty-actions">
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => updateSettings({ mode: neededMode })}
+            >
+              Switch to {MODE_META[neededMode].label} mode
+            </button>
+            <Link to="/learn" className="btn btn-secondary">
+              Back to {MODE_META[mode].label} mode bank
+            </Link>
+          </div>
+        }
+      >
+        Your current mode is {MODE_META[mode].label}. Switch modes to open this concept; your progress,
+        drafts, and schedule stay intact.
       </EmptyState>
     );
   }
