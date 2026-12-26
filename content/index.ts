@@ -14,6 +14,7 @@ import { gapCodeLabs } from './labs-gaps';
 import { sharedGraphDrills } from './drills-shared-graphs';
 import { sharedGraphLabs } from './labs-shared-graphs';
 import { legacyCardMeta, legacyLabMeta, type ItemMeta } from './legacy-meta';
+import { cardCodeExamples } from './card-code-examples';
 import { phases, roles } from './curriculum';
 
 function withLegacyMeta<T extends { id: string }>(item: T, meta: ItemMeta | undefined): T {
@@ -36,6 +37,12 @@ function withReframe(card: Card): Card {
   return { ...card, ...fields, followUps };
 }
 
+function withCodeExample(card: Card): Card {
+  if (card.code) return card;
+  const code = cardCodeExamples[card.id];
+  return code ? { ...card, code } : card;
+}
+
 export const allCodeLabs = [
   ...codeLabs.map((lab) => withLegacyMeta<Lab>(lab, legacyLabMeta[lab.id])),
   ...staffCodeLabs,
@@ -52,7 +59,7 @@ export const cards = [
     withReframe(withLegacyMeta<Card>(card, legacyCardMeta[card.id])),
   ),
   ...[...staffCards, ...debugCards, ...raiiCards, ...sharedGraphCards].map(withReframe),
-];
+].map(withCodeExample);
 export const labs = [...allCodeLabs, ...allBuildLabs];
 
 export { phases, roles };

@@ -33,7 +33,7 @@ The app uses `HashRouter`, so the production build works on any static host with
 
 The curriculum covers
 
-Nine phases, **113 cards** in **31 concept families**, **5 short practice drills**, and **22 labs**, plus a dedicated **Code-reading Playbook**. Every card starts with the **problem** it addresses, asks **one focused question in a senior-engineer voice**, and sits at an ordered **step** in a category that builds toward a solution. The RAII family is the reference ladder: it starts with the C memory bug, asks how C++ and Rust solve it, then takes one simple step at a time through the mechanisms. Major concepts list **alternative implementations** with the case where each fits and its trade-off. Earlier seed cards are concept-first; newer staff-track cards add code reading, diagnostics (`debug`), prediction, design, incident, and behavioral work. Every card ties back to a C mental model, and the emphasis is on **understanding the concept and reading any code snippet**, not memorizing syntax.
+Nine phases, **113 cards** in **31 concept families**, **5 short practice drills**, and **22 labs**, plus a dedicated **Code-reading Playbook**. Every card starts with the **problem** it addresses, asks **one focused question in a senior-engineer voice**, and sits at an ordered **step** in a category that builds toward a solution. The RAII family is the reference ladder: it starts with the C memory bug, asks how C++ and Rust solve it, then takes one simple step at a time through the mechanisms. Major concepts list **alternative implementations** with the case where each fits and its trade-off. Earlier seed cards are concept-first; newer staff-track cards add code reading, diagnostics (`debug`), prediction, design, incident, and behavioral work. Every card ties back to a C mental model, carries a short, focused code example that anchors the question, and emphasizes **understanding the concept and reading any code snippet**, not memorizing syntax.
 
 | Phase | Name | Weeks | Cards | Drills | Labs |
 | --- | --- | --- | ---: | ---: | ---: |
@@ -202,6 +202,7 @@ The scheduler is a compact SM-2-style algorithm in `src/lib/progress.ts`:
 │   ├── labs-shared-graphs.ts # synthesis review lab for the shared-graphs family
 │   ├── families.ts           # 31 concept families: shared problem + summary per category
 │   ├── reframe.ts            # reviewed problem/single-question pass for original cards
+│   ├── card-code-examples.ts # short code example for every card that lacks its own `code`
 │   ├── legacy-meta.ts        # explicit metadata/rubrics for 55 legacy cards + 11 legacy labs
 │   ├── labs.ts               # 7 original code reading/review labs
 │   ├── buildLabs.ts          # 4 original build/diagnostic labs
@@ -335,7 +336,7 @@ Guidelines:
 - **Show the alternatives.** When a concept has several legitimate implementations, use `solutions` to name each approach, the situation where it fits, and its trade-off rather than presenting one design as universal.
 - Use triple-backtick fences for multi-line code blocks inside Markdown; the validator checks that fences are balanced.
 - Reference URLs must be `http(s)`.
-- Give new cards explicit `level`, `competency`, `scope`, `artifact`, `rubric`, `staffSignal`, `familyId`, `step`, and `standard`. `problem` and `question` are required on every card. The legacy seed gets its reviewed problem/single-question framing from `content/reframe.ts`; new content should declare these fields directly.
+- Give new cards explicit `level`, `competency`, `scope`, `artifact`, `rubric`, `staffSignal`, `familyId`, `step`, and `standard`. `problem` and `question` are required on every card, and every card should include a short `code` example tied directly to the question. The legacy seed gets its reviewed problem/single-question framing from `content/reframe.ts` and fallback code examples from `content/card-code-examples.ts`; new content should declare these fields directly.
 
 ### Adding a lab
 

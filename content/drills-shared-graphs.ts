@@ -303,6 +303,21 @@ fn main() {
     prompt: md(
       'Which ownership representation would you choose for this call graph, and why does it fit better than `Rc<RefCell<Frame>>`?',
     ),
+    code: {
+      language: 'rust',
+      caption: 'One owner for the whole run; handles are cheap indices',
+      content: `#[derive(Copy, Clone)]
+struct FrameId(usize);
+
+struct Frame {
+    callers: Vec<FrameId>,
+    callees: Vec<FrameId>,
+}
+
+struct CallGraph {
+    frames: Vec<Frame>, // owns every frame for the report
+}`,
+    },
     hints: [
       'Does any frame have an independent owner outside the report?',
       'What does the graph need: shared handles, or a single place that owns every frame until the report ends?',
