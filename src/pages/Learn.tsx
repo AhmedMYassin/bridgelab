@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, BookOpen, Search, SlidersHorizontal, X } from 'lucide-react';
 import { cards, families, familiesById, phases } from '../../content';
 import { useProgress } from '../context/ProgressContext';
+import { resolveCode } from '../lib/code';
 import { filterByMode, MODE_META, tracksForMode } from '../lib/mode';
 import { CARD_TYPE_LABEL, LEVEL_LABEL, TRACK_META, cardCompetency, cardLevel, pluralize } from '../lib/ui';
 import { InlineMarkdown } from '../components/Markdown';
@@ -119,7 +120,8 @@ export function Learn() {
           TRACK_META[card.track].label,
           LEVEL_LABEL[cardLevel(card)],
           competency ?? '',
-          card.code?.content ?? '',
+          resolveCode(card.code, mode)?.content ?? '',
+          resolveCode(card.answerCode, mode)?.content ?? '',
         ]
           .join(' ')
           .toLowerCase();

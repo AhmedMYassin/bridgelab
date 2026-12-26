@@ -59,7 +59,7 @@ export const cardReframes: Record<string, CardReframe> = {
     problem:
       'The compiler points at `value.prepare()` and says `Job` has no member named `prepare`.',
     question:
-      'When `Job` has no member `prepare` inside a template, what would you check first?',
+      'When `Job` has no member `prepare` inside a template or generic, what would you check first?',
     followUps: ['Why is the error reported at the template body rather than at the call site?'],
   },
   'shared-build-log-triage': {

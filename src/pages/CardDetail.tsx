@@ -199,7 +199,7 @@ export function CardDetail() {
         </header>
 
         <div className="study-body">
-          <CardPrompt card={card} showTitle={false} />
+          <CardPrompt card={card} mode={mode} showTitle={false} />
 
           {!revealed ? (
             <button type="button" className="btn btn-primary btn-large card-reveal" onClick={reveal}>
@@ -209,7 +209,7 @@ export function CardDetail() {
             </button>
           ) : (
             <>
-              <CardAnswer card={card} />
+              <CardAnswer card={card} mode={mode} />
               <SelfGrade onGrade={handleGrade} selected={result?.grade} />
 
               {result && (

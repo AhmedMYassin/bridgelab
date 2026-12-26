@@ -50,6 +50,12 @@ export interface CodeSample {
   caption?: string;
 }
 
+/** A code sample that changes with the learner's C++ or Rust mode. */
+export type ModeCodeSamples = Partial<Record<LearningMode, CodeSample>>;
+
+/** Either one code sample for all modes, or a mode-specific pair. */
+export type ModeAwareCode = CodeSample | ModeCodeSamples;
+
 export interface Resource {
   label: string;
   url: string;
@@ -97,8 +103,11 @@ export interface Card {
   problem?: string;
   /** One focused question. Additional sub-questions belong in followUps or sibling cards. */
   question: string;
-  code?: CodeSample;
+  /** Code needed to ask the question (code reading, diagnostics, prediction). */
+  code?: ModeAwareCode;
   answer: string;
+  /** Illustrative code shown with the revealed answer, in the active mode. */
+  answerCode?: ModeAwareCode;
   /** Alternative designs that solve the same problem under different constraints. */
   solutions?: Solution[];
   cContrast?: string;

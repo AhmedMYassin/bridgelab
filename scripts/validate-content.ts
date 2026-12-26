@@ -17,12 +17,16 @@ import type {
   DrillKind,
   Lab,
   LabKind,
+  LearningMode,
   Level,
+  ModeAwareCode,
   Resource,
   Scope,
   Solution,
   Track,
 } from '../src/types';
+
+const LEARNING_MODES: LearningMode[] = ['cpp', 'rust'];
 
 const TRACKS: Track[] = ['cpp', 'rust', 'shared'];
 const CARD_TYPES: CardType[] = [
@@ -122,6 +126,44 @@ function checkCode(scope: string, code: CodeSample | undefined): void {
   }
   if (code.caption !== undefined && !isNonEmptyString(code.caption)) {
     warn(scope, 'code.caption is present but empty');
+  }
+}
+
+function checkModeAwareCode(
+  scope: string,
+  field: 'code' | 'answerCode',
+  code: ModeAwareCode | undefined,
+  track: Track,
+): void {
+  if (code === undefined) return;
+  if ('content' in code) {
+    checkCode(`${scope}.${field}`, code);
+    if (track === 'cpp' && code.language === 'rust') {
+      fail(scope, `${field} uses Rust in a C++-track card`);
+    }
+    if (track === 'rust' && code.language === 'cpp') {
+      fail(scope, `${field} uses C++ in a Rust-track card`);
+    }
+    return;
+  }
+  for (const key of Object.keys(code)) {
+    if (key !== 'cpp' && key !== 'rust') {
+      fail(scope, `${field} has unknown mode "${key}"`);
+    }
+  }
+  for (const mode of LEARNING_MODES) {
+    const sample = code[mode];
+    if (!sample) {
+      if (track === 'shared') {
+        fail(scope, `${field}.${mode} is required for shared cards`);
+      }
+      continue;
+    }
+    checkCode(`${scope} [${mode} mode]`, sample);
+    const opposite: LearningMode = mode === 'cpp' ? 'rust' : 'cpp';
+    if (sample.language === opposite) {
+      fail(scope, `${field}.${mode} uses ${opposite === 'cpp' ? 'C++' : 'Rust'} code in ${mode} mode`);
+    }
   }
 }
 
@@ -351,7 +393,8 @@ cards.forEach((card: Card, index: number) => {
   if (card.checklist !== undefined) checkStringArray(scope, 'checklist', card.checklist);
   if (card.followUps !== undefined) checkStringArray(scope, 'followUps', card.followUps);
   checkResources(scope, card.references);
-  checkCode(scope, card.code);
+  checkModeAwareCode(scope, 'code', card.code, card.track);
+  checkModeAwareCode(scope, 'answerCode', card.answerCode, card.track);
   checkSolutions(scope, card.solutions);
   if (card.solutions !== undefined) cardsWithSolutions += 1;
 

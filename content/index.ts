@@ -15,6 +15,7 @@ import { sharedGraphDrills } from './drills-shared-graphs';
 import { sharedGraphLabs } from './labs-shared-graphs';
 import { legacyCardMeta, legacyLabMeta, type ItemMeta } from './legacy-meta';
 import { cardCodeExamples } from './card-code-examples';
+import { sharedCodeExamples } from './shared-code-examples';
 import { phases, roles } from './curriculum';
 
 function withLegacyMeta<T extends { id: string }>(item: T, meta: ItemMeta | undefined): T {
@@ -37,10 +38,10 @@ function withReframe(card: Card): Card {
   return { ...card, ...fields, followUps };
 }
 
-function withCodeExample(card: Card): Card {
-  if (card.code) return card;
-  const code = cardCodeExamples[card.id];
-  return code ? { ...card, code } : card;
+function withAnswerCode(card: Card): Card {
+  if (card.answerCode) return card;
+  const answerCode = card.track === 'shared' ? sharedCodeExamples[card.id] : cardCodeExamples[card.id];
+  return answerCode ? { ...card, answerCode } : card;
 }
 
 export const allCodeLabs = [
@@ -59,7 +60,7 @@ export const cards = [
     withReframe(withLegacyMeta<Card>(card, legacyCardMeta[card.id])),
   ),
   ...[...staffCards, ...debugCards, ...raiiCards, ...sharedGraphCards].map(withReframe),
-].map(withCodeExample);
+].map(withAnswerCode);
 export const labs = [...allCodeLabs, ...allBuildLabs];
 
 export { phases, roles };

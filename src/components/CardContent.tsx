@@ -1,16 +1,20 @@
 import { ArrowRight, BookOpen, ExternalLink, GitBranch, ListChecks } from 'lucide-react';
-import type { Card } from '../types';
+import type { Card, LearningMode } from '../types';
+import { resolveCode } from '../lib/code';
 import { CodeBlock } from './CodeBlock';
 import { InlineMarkdown, Markdown } from './Markdown';
 import { RubricChecklist } from './AnswerCapture';
 
 export function CardPrompt({
   card,
+  mode,
   showTitle = true,
 }: {
   card: Pick<Card, 'title' | 'problem' | 'question' | 'code'>;
+  mode: LearningMode;
   showTitle?: boolean;
 }) {
+  const questionCode = resolveCode(card.code, mode);
   return (
     <div className="prompt-block">
       {showTitle && <h2 className="prompt-title">{card.title}</h2>}
@@ -21,12 +25,13 @@ export function CardPrompt({
           <Markdown className="question-markdown">{card.question}</Markdown>
         </div>
       </section>
-      {card.code && <CodeBlock code={card.code} />}
+      {questionCode && <CodeBlock code={questionCode} />}
     </div>
   );
 }
 
-export function CardAnswer({ card }: { card: Card }) {
+export function CardAnswer({ card, mode }: { card: Card; mode: LearningMode }) {
+  const answerCode = resolveCode(card.answerCode, mode);
   return (
     <div className="answer-block">
       <section className="answer-section">
@@ -36,6 +41,13 @@ export function CardAnswer({ card }: { card: Card }) {
         </div>
         <Markdown>{card.answer}</Markdown>
       </section>
+
+      {answerCode && (
+        <section className="answer-section answer-code">
+          <div className="section-label">Code example</div>
+          <CodeBlock code={answerCode} />
+        </section>
+      )}
 
       {card.solutions && card.solutions.length > 0 && (
         <section className="solutions-block">

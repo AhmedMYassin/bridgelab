@@ -285,7 +285,7 @@ function ReviewSession({ mode }: { mode: LearningMode }) {
         </header>
 
         <div className="study-body">
-          <CardPrompt card={current.card} showTitle={false} />
+          <CardPrompt card={current.card} mode={mode} showTitle={false} />
 
           {!revealed ? (
             <div className="reveal-panel">
@@ -302,7 +302,7 @@ function ReviewSession({ mode }: { mode: LearningMode }) {
             </div>
           ) : (
             <>
-              <CardAnswer card={current.card} />
+              <CardAnswer card={current.card} mode={mode} />
               <SelfGrade
                 onGrade={advance}
                 label="Grade your recall"

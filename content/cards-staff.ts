@@ -23,13 +23,14 @@ export const staffCards: Card[] = [
     scope: 'snippet',
     artifact: 'answer',
     familyId: 'compiler-diagnostics',
-    title: 'What does this template diagnostic actually tell you?',
+    title: 'What does this template or generic diagnostic actually tell you?',
     question:
-      'The compiler points at `value.prepare()` and says `Job` has no member named `prepare`. What is the first useful question, and why is the error at the template body rather than at the call site?',
+      'The compiler points at `value.prepare()` and says `Job` has no member named `prepare`. What is the first useful question, and why is the error at the template or generic body rather than at the call site?',
     code: {
-      language: 'cpp',
-      caption: 'A diagnostic points through the instantiation stack.',
-      content: `template <typename T>
+      cpp: {
+        language: 'cpp',
+        caption: 'A diagnostic points through the instantiation stack.',
+        content: `template <typename T>
 void process(T value) {
     value.prepare();
 }
@@ -40,6 +41,21 @@ int main() {
     Job job;
     process(job);
 }`,
+      },
+      rust: {
+        language: 'rust',
+        caption: 'Rust reports the missing operation against the generic body.',
+        content: `fn process<T>(value: T) {
+    value.prepare(); // error: no method named \`prepare\` found for type parameter T
+}
+
+struct Job;
+impl Job { fn run(&self) {} }
+
+fn main() {
+    process(Job);
+}`,
+      },
     },
     answer: md(
       'Read the **first** error and the instantiation trace, not the last line. The template body is not wrong in isolation: `T` is only known to have `prepare()` when `process<Job>` is instantiated. The compiler is saying the chosen `Job` does not satisfy an operation the template actually performs.',

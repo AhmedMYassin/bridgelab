@@ -294,9 +294,9 @@ function itemKindLabel(item: MockItem): string {
   return item.lab.kind === 'build' ? 'Build lab' : 'Code lab';
 }
 
-function MockQuestion({ item }: { item: MockItem }) {
+function MockQuestion({ item, mode }: { item: MockItem; mode: LearningMode }) {
   if (item.kind === 'card') {
-    return <CardPrompt card={item.card} showTitle={false} />;
+    return <CardPrompt card={item.card} mode={mode} showTitle={false} />;
   }
   return (
     <div className="prompt-block">
@@ -309,9 +309,9 @@ function MockQuestion({ item }: { item: MockItem }) {
   );
 }
 
-function MockAnswer({ item }: { item: MockItem }) {
+function MockAnswer({ item, mode }: { item: MockItem; mode: LearningMode }) {
   if (item.kind === 'card') {
-    return <CardAnswer card={item.card} />;
+    return <CardAnswer card={item.card} mode={mode} />;
   }
   return (
     <div className="answer-block">
@@ -525,7 +525,7 @@ function MockInterviewSession({ mode }: { mode: LearningMode }) {
           </header>
 
           <div className="study-body">
-            <MockQuestion item={current} />
+            <MockQuestion item={current} mode={mode} />
 
             {step === 'answer' ? (
               <div className="reveal-panel">
@@ -537,7 +537,7 @@ function MockInterviewSession({ mode }: { mode: LearningMode }) {
               </div>
             ) : (
               <>
-                <MockAnswer item={current} />
+                <MockAnswer item={current} mode={mode} />
                 <SelfGrade
                   onGrade={handleGrade}
                   label={index + 1 >= questions.length ? 'Grade your answer — this finishes the mock' : 'Grade your answer'}
@@ -648,7 +648,7 @@ function MockInterviewSession({ mode }: { mode: LearningMode }) {
                       <p>{result.note}</p>
                     </div>
                   )}
-                  {item && <MockAnswer item={item} />}
+                  {item && <MockAnswer item={item} mode={mode} />}
                 </div>
               </details>
             );

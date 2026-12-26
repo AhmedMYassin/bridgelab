@@ -1,24 +1,13 @@
 import type { CodeSample } from '../src/types';
 
 /**
- * Short, illustrative code examples for cards whose question is best anchored
- * by a concrete snippet. Kept in one map so the examples stay small and easy
- * to scan, and applied only when a card does not already define its own code.
+ * Short answer examples for track-specific cards (C++ or Rust only).
+ *
+ * These are attached as `answerCode` and shown after reveal. Cards whose
+ * question requires code to read or diagnose keep that snippet in `code`.
+ * Shared cards use mode-specific pairs in `shared-code-examples.ts`.
  */
 export const cardCodeExamples: Record<string, CodeSample> = {
-  'shared-transfer-map': {
-    language: 'cpp',
-    caption: 'C manual cleanup becomes a C++ destructor',
-    content: `struct Buffer {
-    void* p = std::malloc(64);
-    ~Buffer() { std::free(p); }
-};
-
-void use() {
-    Buffer b;
-    if (!work(b.p)) return; // free still runs here
-}`,
-  },
   'cpp-raii-intro': {
     language: 'cpp',
     caption: 'The resource is released when the object leaves scope',
@@ -43,22 +32,6 @@ public:
 
 // Unsafe moves the proof obligation back to the programmer:
 // unsafe fn read(p: *const i32) -> i32 { *p } // p must be valid and aligned`,
-  },
-  'shared-source-is-not-the-build': {
-    language: 'cpp',
-    caption: 'Same source, different build inputs',
-    content: `#include <cstdio>
-
-int main() {
-#ifdef NDEBUG
-    std::puts("NDEBUG: asserts compiled out");
-#else
-    std::puts("debug: asserts enabled");
-#endif
-}
-
-// g++ -std=c++17 -O0 main.cpp -o debug
-// g++ -std=c++20 -O2 -DNDEBUG main.cpp -o release`,
   },
   'cpp-odr': {
     language: 'cpp',
@@ -104,17 +77,6 @@ fn main() {
     let a = id(1u32);   // id::<u32>
     let b = id("hi");   // id::<&str>
     println!("{a} {b}");
-}`,
-  },
-  'shared-abi': {
-    language: 'rust',
-    caption: 'repr(C) and extern "C" opt into a C-compatible boundary',
-    content: `#[repr(C)]
-pub struct Point { pub x: f64, pub y: f64 }
-
-#[no_mangle]
-pub extern "C" fn dist2(p: Point) -> f64 {
-    p.x * p.x + p.y * p.y
 }`,
   },
   'cpp-static-init': {
@@ -173,19 +135,6 @@ fn main() {
     v.push(4);         // ok: first is no longer used
 }`,
   },
-  'shared-views-dangle': {
-    language: 'cpp',
-    caption: 'string_view does not keep the string alive',
-    content: `std::string_view view;
-{
-    std::string s = "temporary text";
-    view = s;              // non-owning view into s
-}
-std::cout << view;         // UB: s was destroyed
-
-// Rust rejects the equivalent:
-// let r: &str = &String::from("temporary text"); // temporary dropped`,
-  },
   'cpp-initialization-traps': {
     language: 'cpp',
     caption: 'Default-init versus value-init',
@@ -221,20 +170,6 @@ fn bad<'a>() -> &'a str {
     let s = String::from("temporary");
     &s // compile error: s does not live long enough
 }`,
-  },
-  'shared-ownership-cycles': {
-    language: 'cpp',
-    caption: 'Use weak_ptr for back-edges so the cycle is not owning',
-    content: `struct Node {
-    std::shared_ptr<Node> next;
-    std::weak_ptr<Node> back; // weak edge does not keep parent alive
-};
-
-auto a = std::make_shared<Node>();
-auto b = std::make_shared<Node>();
-a->next = b;
-b->back = a;          // no strong cycle
-a->next.reset();      // b can now be destroyed`,
   },
   'cpp-virtual-dispatch': {
     language: 'cpp',
@@ -314,31 +249,6 @@ fn area(s: &Shape) -> f64 {
     }
 }`,
   },
-  'shared-iterator-invalidation': {
-    language: 'cpp',
-    caption: 'push_back can reallocate and invalidate iterators',
-    content: `std::vector<int> v{1, 2, 3};
-auto it = v.begin();
-v.push_back(4);   // may reallocate: it is now invalid
-// *it;            // undefined behavior
-
-// Rust rejects the equivalent while the iterator is live:
-// let it = v.iter(); v.push(4);`,
-  },
-  'shared-nullability': {
-    language: 'cpp',
-    caption: 'optional makes absence explicit; references are non-null',
-    content: `std::optional<int> maybe_value(bool ok) {
-    return ok ? std::optional<int>{42} : std::nullopt;
-}
-
-void use(int value); // cannot pass "no value"
-
-auto x = maybe_value(false);
-if (x) use(*x);
-
-// Rust equivalent: Option<i32> with match / if let.`,
-  },
   'cpp-operator-overloading': {
     language: 'cpp',
     caption: 'Overload operators only when the meaning is unsurprising',
@@ -350,18 +260,6 @@ if (x) use(*x);
 
 Vec2 a{1, 2}, b{3, 4};
 Vec2 c = a + b; // reads like arithmetic, allocates nothing surprising`,
-  },
-  'shared-templates-generics': {
-    language: 'rust',
-    caption: 'Rust checks the generic body against declared bounds once',
-    content: `trait Area { fn area(&self) -> f64; }
-
-fn total<T: Area>(items: &[T]) -> f64 {
-    items.iter().map(|x| x.area()).sum()
-}
-
-// C++ template bodies are checked when instantiated with a concrete type.
-// Rust checks this body once against T: Area and reports errors at the bound.`,
   },
   'cpp-sfinae-concepts': {
     language: 'cpp',
@@ -404,37 +302,6 @@ fn main() {
     call(|s| s); // works for any lifetime chosen by the caller
 }`,
   },
-  'shared-compile-time-evaluation': {
-    language: 'cpp',
-    caption: 'constexpr is usable at compile time, not always forced there',
-    content: `constexpr int square(int x) { return x * x; }
-
-constexpr int n = square(5); // evaluated during compilation
-static_assert(n == 25);
-
-int runtime_square(int x) {
-    return square(x); // same function may also run at runtime
-}
-
-// consteval would require immediate compile-time evaluation.
-// Rust const fn is similar: const items force evaluation, runtime calls exist too.`,
-  },
-  'shared-macros': {
-    language: 'rust',
-    caption: 'macro_rules! matches syntax trees; bind once to avoid double evaluation',
-    content: `macro_rules! square {
-    ($x:expr) => {{
-        let v = $x; // evaluate the argument once
-        v * v
-    }};
-}
-
-fn main() {
-    let mut i = 2;
-    let y = square!(i); // i is evaluated once
-    println!("{y} {i}");
-}`,
-  },
   'rust-unsafe-soundness': {
     language: 'rust',
     caption: 'A sound safe wrapper makes the unsafe precondition impossible to break',
@@ -462,17 +329,6 @@ float read_bits(std::uint32_t bits) {
 
 // float f = *reinterpret_cast<float*>(&bits); // strict-aliasing UB`,
   },
-  'shared-layout': {
-    language: 'cpp',
-    caption: 'Padding depends on alignment and declaration order',
-    content: `#include <cstddef>
-
-struct A { char c; int i; }; // likely 8 bytes: 3 bytes padding before i
-struct B { int i; char c; }; // likely 8 bytes: 3 bytes tail padding
-
-static_assert(offsetof(A, i) == 4);
-// Rust default repr may reorder fields; #[repr(C)] fixes C-compatible layout.`,
-  },
   'rust-pin': {
     language: 'rust',
     caption: 'Box::pin moves a future to a stable heap address',
@@ -485,42 +341,6 @@ where
 {
     Box::pin(f) // address stays fixed once pinned
 }`,
-  },
-  'shared-allocators': {
-    language: 'cpp',
-    caption: 'An arena allocates many objects and frees them together',
-    content: `alignas(16) char arena[4096];
-std::size_t used = 0;
-
-void* arena_alloc(std::size_t n) {
-    n = (n + 15) & ~std::size_t(15);
-    if (used + n > sizeof arena) return nullptr;
-    void* p = arena + used;
-    used += n;
-    return p;
-} // free everything at once by resetting used (or ending the scope)`,
-  },
-  'shared-zero-cost': {
-    language: 'rust',
-    caption: 'An iterator chain can optimize to the same loop',
-    content: `let v = vec![1, 2, 3, 4];
-
-let sum: i32 = v.iter().filter(|x| *x % 2 == 0).sum();
-// Often compiles to a tight loop. Not free in every case:
-// collect() allocates, trait objects add indirection, bounds checks may remain.`,
-  },
-  'shared-data-races': {
-    language: 'rust',
-    caption: 'No data race, still a race condition in check-then-act',
-    content: `// Each access is locked, but the lock is released between the two steps.
-let exists = {
-    let map = state.lock().unwrap();
-    map.contains_key(&key)
-};
-if !exists {
-    state.lock().unwrap().insert(key, value); // another thread may insert here
-}
-// Fix: perform the check and insert under one lock (entry API).`,
   },
   'cpp-memory-ordering': {
     language: 'cpp',
@@ -558,18 +378,6 @@ fn main() {
     thread::spawn(move || *c.lock().unwrap() += 1).join().unwrap();
 }`,
   },
-  'shared-coroutines-async': {
-    language: 'rust',
-    caption: 'Calling an async fn creates a lazy future',
-    content: `async fn add_one(x: u32) -> u32 {
-    x + 1
-}
-
-// Calling it does not spawn a thread or run the body yet:
-let fut = add_one(41);
-// An executor polls fut to completion; C++20 coroutines leave the
-// scheduler and executor policy to libraries as well.`,
-  },
   'rust-async-pitfalls': {
     language: 'rust',
     caption: 'Drop the std MutexGuard before crossing .await',
@@ -582,16 +390,6 @@ let fut = add_one(41);
 }
 
 // Holding guard across save(...).await makes the future !Send.`,
-  },
-  'shared-thread-lifetime': {
-    language: 'rust',
-    caption: 'thread::scope joins before locals go away',
-    content: `fn main() {
-    let data = vec![1, 2, 3];
-    std::thread::scope(|s| {
-        s.spawn(|| println!("{:?}", data)); // borrows local data
-    }); // all scoped threads are joined here: borrow is valid
-}`,
   },
   'cpp-cmake-targets': {
     language: 'cmake',
@@ -632,57 +430,6 @@ void widget_free(struct Widget* w);
 }
 #endif`,
   },
-  'shared-lockfiles-reproducibility': {
-    language: 'bash',
-    caption: 'Pin the toolchain and target too, not just crate versions',
-    content: `rustup toolchain install 1.80.0
-cargo +1.80.0 build --locked
-
-# The lockfile fixes crate resolution. Reproducibility also needs:
-# rustup target add <triple>, pinned linker/sysroot, RUSTFLAGS,
-# build-script tools, and deterministic generated inputs.`,
-  },
-  'shared-ffi-boundary': {
-    language: 'rust',
-    caption: 'Explicit C layout, ownership, and a matching destructor',
-    content: `#[repr(C)]
-pub struct Buffer {
-    ptr: *mut u8,
-    len: usize,
-}
-
-#[no_mangle]
-pub extern "C" fn buffer_free(buf: *mut Buffer) {
-    if !buf.is_null() {
-        unsafe { drop(Box::from_raw(buf)); } // allocated with Box
-    }
-}`,
-  },
-  'shared-cross-compilation': {
-    language: 'bash',
-    caption: 'Pick the target triple and target linker',
-    content: `rustup target add aarch64-unknown-linux-gnu
-cargo build --target aarch64-unknown-linux-gnu
-
-# .cargo/config.toml
-# [target.aarch64-unknown-linux-gnu]
-# linker = "aarch64-linux-gnu-gcc"
-
-# Build scripts and proc macros run on the host, not the ARM target.`,
-  },
-  'shared-review-method': {
-    language: 'cpp',
-    caption: 'Review boundary, ownership, and partial-failure paths',
-    content: `struct Connection { int fd; std::vector<char> buffer; };
-
-Result send(Connection& c, std::string_view payload) {
-    if (c.fd < 0) return Error::Closed;
-    // Who owns payload? Can buffer reallocate while a view is live?
-    // What happens if flush fails after partial append?
-    c.buffer.insert(c.buffer.end(), payload.begin(), payload.end());
-    return flush(c);
-}`,
-  },
   'cpp-moved-from-state': {
     language: 'cpp',
     caption: 'Moved-from is valid but unspecified; reset before reading',
@@ -693,16 +440,6 @@ std::string t = std::move(s); // t owns the old buffer
 s.clear();                    // make it known empty
 s = "new value";              // or assign a fresh value
 std::cout << t;               // still "hello"`,
-  },
-  'shared-release-only-bug': {
-    language: 'cpp',
-    caption: 'Debug checks disappear and UB gets optimized in release',
-    content: `int bucket(int x) {
-    assert(x >= 0); // compiled out with -DNDEBUG
-    return x * 2;   // signed overflow is UB; optimizer may assume none
-}
-
-// Debug may trap at assert; release can miscompile without any message.`,
   },
   'rust-arc-mutex-design': {
     language: 'rust',
@@ -718,66 +455,6 @@ for _ in 0..4 {
     }));
 }
 for h in handles { h.join().unwrap(); }`,
-  },
-  'shared-compile-time-budget': {
-    language: 'bash',
-    caption: 'Measure frontend, codegen, and link before restructuring',
-    content: `# C++: sample compile time and template instantiation costs
-clang++ -ftime-trace -std=c++20 -c src/api.cpp -o api.o
-
-# Rust: per-crate and dependency build timings
-cargo build --timings
-
-# Then reduce header/crate coupling and move non-generic code
-# out of templates/generics before touching the public API.`,
-  },
-  'shared-backpressure-design': {
-    language: 'rust',
-    caption: 'Make the full-queue policy explicit',
-    content: `use std::sync::mpsc::{sync_channel, TrySendError};
-
-let (tx, rx) = sync_channel(100); // bounded queue
-
-match tx.try_send(job) {
-    Ok(()) => metrics.accepted(),
-    Err(TrySendError::Full(_job)) => metrics.rejected(), // or retry with timeout
-    Err(TrySendError::Disconnected(_)) => return Err(Closed),
-}`,
-  },
-  'shared-migration-plan': {
-    language: 'cpp',
-    caption: 'Keep the C boundary stable while swapping implementations',
-    content: `// Stable C boundary used by all three consumer teams:
-extern "C" int analyze(const std::uint8_t* data, std::size_t len, Result* out);
-
-int analyze_dispatch(const std::uint8_t* data, std::size_t len, Result* out) {
-    if (use_rust_impl.load()) return rust_analyze(data, len, out);
-    return cpp_analyze(data, len, out); // rollback path stays available
-}`,
-  },
-  'shared-behavioral-conflict': {
-    language: 'cpp',
-    caption: 'Turn the disagreement into a small measurable experiment',
-    content: `// Baseline: shared ownership at every call site
-void apply(std::shared_ptr<const Config> cfg);
-
-// Proposal: borrow when the caller keeps the config alive
-void apply(const Config& cfg);
-
-// Prototype both, measure call-site churn and hot-path cost,
-// then agree on the interface based on evidence.`,
-  },
-  'shared-system-design-queue': {
-    language: 'rust',
-    caption: 'Define queue semantics in the interface before implementation',
-    content: `trait Queue {
-    fn submit(&self, job: Job, idem_key: &str) -> Result<JobId, Full>;
-    fn lease(&self, worker: &str, timeout: Duration) -> Option<Lease>;
-    fn ack(&self, lease: Lease) -> Result<(), Expired>;
-    fn nack(&self, lease: Lease, retry_in: Duration);
-}
-
-// submit is durable/idempotent; lease gives visibility-timeout delivery.`,
   },
   'rust-staff-api-design': {
     language: 'rust',
@@ -813,18 +490,6 @@ if (!load(buf)) {
 
 free(buf); // if another path frees earlier: double free
 // returning without free: leak`,
-  },
-  'cpp-raii-fix': {
-    language: 'cpp',
-    caption: 'The value owns cleanup in both C++ and Rust',
-    content: `void f() {
-    auto buf = std::make_unique<char[]>(64); // owns allocation
-    if (!load(buf.get())) return;            // delete[] runs automatically
-}
-
-// Rust:
-// let buf = vec![0u8; 64];
-// if !load(&buf) { return; } // dropped automatically here`,
   },
   'cpp-raii-unwind': {
     language: 'cpp',
