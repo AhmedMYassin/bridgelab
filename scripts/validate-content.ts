@@ -6,7 +6,23 @@
  * malformed resources. Keep this dependency-free so it stays fast and runs
  * before the app is built.
  */
-import { cards, labs, drills, phases, roles, families, allCodeLabs, allBuildLabs } from '../content';
+import {
+  cards,
+  labs,
+  drills,
+  phases,
+  roles,
+  families,
+  allCodeLabs,
+  allBuildLabs,
+  cppRoadmap,
+  rustRoadmap,
+  roadmapModules,
+  comparisonRows,
+  learningStages,
+  teachingLevels,
+  roadmapLessons,
+} from '../content';
 import type {
   Artifact,
   Card,
@@ -21,6 +37,9 @@ import type {
   Level,
   ModeAwareCode,
   Resource,
+  RoadmapLesson,
+  RoadmapModule,
+  RoadmapTrackField,
   Scope,
   Solution,
   Track,
@@ -703,6 +722,133 @@ if (labs.length < targetLabs) {
 }
 
 /* -------------------------------------------------------------------------- */
+/* Roadmap and lessons                                                        */
+/* -------------------------------------------------------------------------- */
+const ROADMAP_TRACKS = ['cpp', 'rust'] as const;
+const ROADMAP_TRACK_FIELDS: RoadmapTrackField[] = [
+  'introduced',
+  'understood',
+  'needsRevision',
+  'exercisesDone',
+  'projectDone',
+  'interviewReady',
+];
+if (cppRoadmap.length !== 12) fail('roadmap', `expected 12 C++ modules, found ${cppRoadmap.length}`);
+if (rustRoadmap.length !== 11) fail('roadmap', `expected 11 Rust modules, found ${rustRoadmap.length}`);
+
+const roadmapModuleIds = new Set<string>();
+const roadmapModuleTrack = new Map<string, Track>();
+
+function validateRoadmapModule(module: RoadmapModule, track: (typeof ROADMAP_TRACKS)[number], index: number): void {
+  const scope = module.id ? `roadmap module ${module.id}` : `roadmap module[${index}]`;
+  if (!isNonEmptyString(module.id)) {
+    fail(scope, 'id is missing');
+  } else {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(module.id)) fail(scope, 'id must be lowercase kebab-case');
+    if (roadmapModuleIds.has(module.id)) fail(scope, 'duplicate roadmap module id');
+    roadmapModuleIds.add(module.id);
+  }
+  if (module.track !== track) fail(scope, `track is "${String(module.track)}" but expected "${track}"`);
+  roadmapModuleTrack.set(module.id, module.track);
+  if (module.number !== index + 1) fail(scope, `number must be ${index + 1}`);
+  if (!isNonEmptyString(module.title)) fail(scope, 'title is missing');
+  if (!isNonEmptyString(module.summary)) fail(scope, 'summary is missing');
+  if (!isNonEmptyString(module.miniProject)) fail(scope, 'miniProject is missing');
+  checkStringArray(scope, 'prerequisites', module.prerequisites, 1);
+  checkStringArray(scope, 'objectives', module.objectives, 2);
+  checkStringArray(scope, 'topics', module.topics, 2);
+  checkStringArray(scope, 'exercises', module.exercises, 2);
+  checkStringArray(scope, 'interviewQuestions', module.interviewQuestions, 2);
+  checkStringArray(scope, 'exitSkills', module.exitSkills, 1);
+}
+
+cppRoadmap.forEach((module, index) => validateRoadmapModule(module, 'cpp', index));
+rustRoadmap.forEach((module, index) => validateRoadmapModule(module, 'rust', index));
+if (roadmapModules.length !== cppRoadmap.length + rustRoadmap.length) {
+  fail('roadmap', 'roadmapModules must combine cppRoadmap and rustRoadmap');
+}
+
+if (comparisonRows.length === 0) fail('roadmap', 'comparisonRows is empty');
+const comparisonAreas = new Set<string>();
+comparisonRows.forEach((row, index) => {
+  const scope = `roadmap comparison[${index}]`;
+  if (!isNonEmptyString(row.area)) fail(scope, 'area is missing');
+  else if (comparisonAreas.has(row.area)) fail(scope, `duplicate area "${row.area}"`);
+  else comparisonAreas.add(row.area);
+  if (!isNonEmptyString(row.cpp)) fail(scope, 'cpp is missing');
+  if (!isNonEmptyString(row.rust)) fail(scope, 'rust is missing');
+});
+
+if (learningStages.length === 0) fail('roadmap', 'learningStages is empty');
+learningStages.forEach((stage, index) => {
+  const scope = `roadmap learningStage[${index}]`;
+  if (!isNonEmptyString(stage.title)) fail(scope, 'title is missing');
+  if (!isNonEmptyString(stage.body)) fail(scope, 'body is missing');
+});
+
+if (teachingLevels.length !== 6) fail('roadmap', `expected 6 teaching levels, found ${teachingLevels.length}`);
+teachingLevels.forEach((level, index) => {
+  const scope = `teaching level[${index}]`;
+  if (level.level !== index + 1) fail(scope, `level must be ${index + 1}`);
+  if (!isNonEmptyString(level.title)) fail(scope, 'title is missing');
+  if (!isNonEmptyString(level.description)) fail(scope, 'description is missing');
+});
+
+const roadmapLessonIds = new Set<string>();
+function validateRoadmapLesson(lesson: RoadmapLesson, index: number): void {
+  const scope = lesson.id ? `roadmap lesson ${lesson.id}` : `roadmap lesson[${index}]`;
+  if (!isNonEmptyString(lesson.id)) {
+    fail(scope, 'id is missing');
+  } else {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(lesson.id)) fail(scope, 'id must be lowercase kebab-case');
+    if (roadmapLessonIds.has(lesson.id)) fail(scope, 'duplicate roadmap lesson id');
+    roadmapLessonIds.add(lesson.id);
+  }
+  if (!ROADMAP_TRACKS.includes(lesson.track)) fail(scope, `invalid track "${String(lesson.track)}"`);
+  if (!roadmapModuleIds.has(lesson.moduleId)) {
+    fail(scope, `moduleId "${lesson.moduleId}" does not exist`);
+  } else if (roadmapModuleTrack.get(lesson.moduleId) !== lesson.track) {
+    fail(scope, `track "${lesson.track}" does not match module track "${roadmapModuleTrack.get(lesson.moduleId)}"`);
+  }
+  if (!Number.isInteger(lesson.number) || lesson.number < 1) fail(scope, 'number must be a positive integer');
+  if (!isNonEmptyString(lesson.title)) fail(scope, 'title is missing');
+  if (!isNonEmptyString(lesson.summary)) fail(scope, 'summary is missing');
+  if (!Number.isFinite(lesson.minutes) || lesson.minutes <= 0) fail(scope, 'minutes must be a positive number');
+  if (lesson.sections.length !== 6) {
+    fail(scope, `expected 6 teaching-level sections, found ${lesson.sections.length}`);
+  }
+  const sectionIds = new Set<string>();
+  lesson.sections.forEach((section, sectionIndex) => {
+    const sectionScope = `${scope} section[${sectionIndex}]`;
+    if (!isNonEmptyString(section.id)) fail(sectionScope, 'id is missing');
+    else {
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(section.id)) fail(sectionScope, 'id must be lowercase kebab-case');
+      if (sectionIds.has(section.id)) fail(sectionScope, 'duplicate section id');
+      sectionIds.add(section.id);
+    }
+    if (!isNonEmptyString(section.label)) fail(sectionScope, 'label is missing');
+    if (!isNonEmptyString(section.title)) fail(sectionScope, 'title is missing');
+    if (!isNonEmptyString(section.body)) fail(sectionScope, 'body is missing');
+    else {
+      if (section.body.trim().length < 120) warn(sectionScope, 'body is unusually short (< 120 chars)');
+      checkMarkdownFences(sectionScope, 'body', section.body);
+    }
+  });
+  if (lesson.exercises.length === 0) fail(scope, 'exercises must not be empty');
+  lesson.exercises.forEach((group, groupIndex) => {
+    const groupScope = `${scope} exercise[${groupIndex}]`;
+    if (!isNonEmptyString(group.title)) fail(groupScope, 'title is missing');
+    checkStringArray(groupScope, 'items', group.items, 1);
+  });
+}
+if (roadmapLessons.length === 0) warn('roadmap', 'no structured lessons defined yet');
+roadmapLessons.forEach((lesson, index) => validateRoadmapLesson(lesson, index));
+
+// Every roadmap tracker field must be represented in the progress store shape
+// (kept explicit so adding a field to types requires updating UI labels and tests).
+if (ROADMAP_TRACK_FIELDS.length !== 6) fail('roadmap', 'tracker field list drifted from RoadmapModuleProgress');
+
+/* -------------------------------------------------------------------------- */
 /* Report                                                                     */
 /* -------------------------------------------------------------------------- */
 const summary = {
@@ -714,6 +860,13 @@ const summary = {
   labs: labs.length,
   codeLabs: allCodeLabs.length,
   buildLabs: allBuildLabs.length,
+  roadmap: {
+    cppModules: cppRoadmap.length,
+    rustModules: rustRoadmap.length,
+    lessons: roadmapLessons.length,
+    comparisonRows: comparisonRows.length,
+    teachingLevels: teachingLevels.length,
+  },
   metadata: {
     explicitCards: explicitCardMeta,
     legacyInferredCards: cards.length - explicitCardMeta,
@@ -757,4 +910,6 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log(`\nContent is valid: ${cards.length} cards, ${drills.length} drills, ${labs.length} labs across ${phases.length} phases.`);
+console.log(
+  `\nContent is valid: ${cards.length} cards, ${drills.length} drills, ${labs.length} labs across ${phases.length} phases, plus ${roadmapModules.length} roadmap modules and ${roadmapLessons.length} lesson(s).`,
+);

@@ -65,3 +65,13 @@ export const labs = [...allCodeLabs, ...allBuildLabs];
 
 export { phases, roles };
 export { families, familiesById } from './families';
+export {
+  cppRoadmap,
+  rustRoadmap,
+  roadmapModules,
+  roadmapByTrack,
+  comparisonRows,
+  learningStages,
+  teachingLevels,
+} from './roadmap';
+export { roadmapLessons, lessonsById } from './lessons';

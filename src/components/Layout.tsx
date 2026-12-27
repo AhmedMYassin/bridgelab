@@ -8,6 +8,7 @@ import {
   FileCode2,
   Hammer,
   LayoutDashboard,
+  Map as MapIcon,
   Menu,
   Mic,
   Moon,
@@ -27,6 +28,7 @@ import { ProgressBar } from './ui';
 const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/learn', label: 'Learn', icon: BookOpen },
+  { to: '/roadmap', label: 'Roadmap', icon: MapIcon },
   { to: '/playbook', label: 'Playbook', icon: Compass },
   { to: '/review', label: 'Review', icon: RefreshCw },
   { to: '/drills', label: 'Drills', icon: Dumbbell },
@@ -119,7 +121,7 @@ export function Layout() {
 
         <nav className="nav-list">
           <p className="nav-section-label">Study</p>
-          {NAV_ITEMS.slice(0, 4).map(({ to, label, icon: Icon, end }) => (
+          {NAV_ITEMS.slice(0, 5).map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
@@ -132,7 +134,7 @@ export function Layout() {
             </NavLink>
           ))}
           <p className="nav-section-label">Practice</p>
-          {NAV_ITEMS.slice(4).map(({ to, label, icon: Icon }) => (
+          {NAV_ITEMS.slice(5).map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}

@@ -85,6 +85,86 @@ export interface ConceptFamily {
   summary: string;
 }
 
+export type RoadmapTrack = 'cpp' | 'rust';
+
+export type RoadmapTrackField =
+  | 'introduced'
+  | 'understood'
+  | 'needsRevision'
+  | 'exercisesDone'
+  | 'projectDone'
+  | 'interviewReady';
+
+/** One module in the C++ or Rust learning roadmap. */
+export interface RoadmapModule {
+  id: string;
+  track: RoadmapTrack;
+  number: number;
+  title: string;
+  summary: string;
+  prerequisites: string[];
+  objectives: string[];
+  topics: string[];
+  exercises: string[];
+  miniProject: string;
+  interviewQuestions: string[];
+  exitSkills: string[];
+}
+
+export interface RoadmapComparisonRow {
+  area: string;
+  cpp: string;
+  rust: string;
+}
+
+export interface RoadmapLearningStage {
+  title: string;
+  body: string;
+}
+
+export interface TeachingLevel {
+  level: number;
+  title: string;
+  description: string;
+}
+
+export interface LessonSection {
+  id: string;
+  label: string;
+  title: string;
+  /** Markdown body rendered by the lesson page. */
+  body: string;
+}
+
+export interface LessonExerciseGroup {
+  title: string;
+  items: string[];
+}
+
+/** A structured lesson attached to a roadmap module. */
+export interface RoadmapLesson {
+  id: string;
+  moduleId: string;
+  track: RoadmapTrack;
+  number: number;
+  title: string;
+  summary: string;
+  minutes: number;
+  sections: LessonSection[];
+  exercises: LessonExerciseGroup[];
+}
+
+/** Manual study tracker for a roadmap module. Mastery still requires evidence. */
+export interface RoadmapModuleProgress {
+  introduced: boolean;
+  understood: boolean;
+  needsRevision: boolean;
+  exercisesDone: boolean;
+  projectDone: boolean;
+  interviewReady: boolean;
+  updatedAt: string;
+}
+
 export interface Phase {
   id: number;
   name: string;
@@ -264,6 +344,7 @@ export interface ProgressStore {
   cardAnswers: Record<string, string>;
   drills: Record<string, DrillProgress>;
   labs: Record<string, LabProgress>;
+  roadmap: Record<string, RoadmapModuleProgress>;
   sessions: MockSession[];
   settings: Settings;
 }

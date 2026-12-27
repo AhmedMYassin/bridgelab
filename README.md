@@ -95,6 +95,15 @@ The gates are an explicit local study signal, not a hiring prediction.
 - Level, competency, scope, type, and standard badges make the depth of each question visible.
 - Follow-up questions and references encourage deeper reading.
 
+### Roadmap (`/roadmap`, `/roadmap/lessons/:lessonId`)
+
+- Two complete engineering roadmaps: **C++ (12 modules)** and **Rust (11 modules)**, with prerequisites, objectives, topics, exercises, mini-projects, interview questions, and exit skills for every module. The current mode lens shows its track; comparison rows stay available in both modes.
+- Explicit **six teaching levels** used by structured lessons: explain like I am 10, professional engineering, math and CS foundations, practical coding, interview preparation, and real-world engineering.
+- Four-stage study path (C++ foundations → Rust depth → alternating advanced topics → proof of readiness) plus a C++/Rust comparison table.
+- Manual module progress stored locally in `ProgressStore.roadmap`: `introduced`, `understood`, `needsRevision`, `exercisesDone`, `projectDone`, and `interviewReady`, with per-module evidence progress. These are study notes; mastery still requires evidence from cards, labs, and mocks.
+- Structured lesson detail pages render Markdown sections with code blocks, exercises, and module navigation. The first lesson is C++ Module 1 Lesson 1: values, types, initialization, and integer representation, including Rust comparisons and exercises.
+- Roadmap and lesson content is validated by `npm run validate` (module counts, unique IDs, references, six lesson sections, and required fields).
+
 ### Playbook (`/playbook`)
 
 - A reusable **six-question reading pass** for unfamiliar snippets: contract, ownership/lifetime, copy/move/borrow/alias, failure paths, build/runtime context, and verification.
@@ -157,8 +166,8 @@ Five build/contract diagnosis scenarios: missing target source/linker failure, C
 ### Local-first storage
 
 - Storage key: `bridgelab.progress.v1` (`STORAGE_KEY` in `src/lib/progress.ts`).
-- Export format: `{ "version": 1, "cards": {...}, "cardAnswers": {...}, "drills": {...}, "labs": {...}, "sessions": [...], "settings": {...} }`.
-- Data is sanitized on load/import: invalid fields fall back to safe defaults and unknown IDs are ignored by the UI. Legacy saved answer drafts are still preserved and capped at 20,000 characters; `settings.mode` is optional and defaults to `null` (first-run chooser), and mock `mode`/`learningMode` are optional for older sessions. Existing progress is preserved when a mode is chosen or reset.
+- Export format: `{ "version": 1, "cards": {...}, "cardAnswers": {...}, "drills": {...}, "labs": {...}, "roadmap": {...}, "sessions": [...], "settings": {...} }`.
+- Data is sanitized on load/import: invalid fields fall back to safe defaults and unknown IDs are ignored by the UI. Older stores without `roadmap` load with `roadmap: {}`; roadmap module progress is sanitized field by field. Legacy saved answer drafts are still preserved and capped at 20,000 characters; `settings.mode` is optional and defaults to `null` (first-run chooser), and mock `mode`/`learningMode` are optional for older sessions. Existing progress is preserved when a mode is chosen or reset.
 - Changes sync across tabs via the browser `storage` event (reloading the store).
 
 ---

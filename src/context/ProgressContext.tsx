@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import type { Grade, MockSession, ProgressStore, Settings } from '../types';
+import type { Grade, MockSession, ProgressStore, RoadmapTrackField, Settings } from '../types';
 import {
   addMockSession,
   createEmptyStore,
@@ -20,6 +20,7 @@ import {
   saveDrillNotes,
   saveLabNotes,
   saveStore,
+  setRoadmapField,
   STORAGE_KEY,
 } from '../lib/progress';
 
@@ -31,6 +32,7 @@ interface ProgressContextValue {
   setDrillNotes: (drillId: string, notes: string) => void;
   gradeLabAttempt: (labId: string, value: Grade, notes: string) => void;
   setLabNotes: (labId: string, notes: string) => void;
+  setRoadmapModuleField: (moduleId: string, field: RoadmapTrackField, value: boolean) => void;
   saveMock: (session: MockSession) => void;
   updateSettings: (patch: Partial<Settings>) => void;
   reset: () => void;
@@ -95,6 +97,13 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     setStore((current) => saveLabNotes(current, labId, notes));
   }, []);
 
+  const setRoadmapModuleField = useCallback(
+    (moduleId: string, field: RoadmapTrackField, value: boolean) => {
+      setStore((current) => setRoadmapField(current, moduleId, field, value));
+    },
+    [],
+  );
+
   const saveMock = useCallback((session: MockSession) => {
     setStore((current) => addMockSession(current, session));
   }, []);
@@ -123,6 +132,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       setDrillNotes,
       gradeLabAttempt,
       setLabNotes,
+      setRoadmapModuleField,
       saveMock,
       updateSettings,
       reset,
@@ -136,6 +146,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       setDrillNotes,
       gradeLabAttempt,
       setLabNotes,
+      setRoadmapModuleField,
       saveMock,
       updateSettings,
       reset,

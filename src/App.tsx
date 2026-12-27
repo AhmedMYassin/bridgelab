@@ -11,6 +11,7 @@ import { DrillDetailPage, DrillListPage } from './pages/Drills';
 import { MockInterview } from './pages/Mock';
 import { SettingsPage } from './pages/Settings';
 import { Playbook } from './pages/Playbook';
+import { LessonDetail, Roadmap } from './pages/Roadmap';
 import { EmptyState } from './components/ui';
 
 function NotFound() {
@@ -38,6 +39,8 @@ export default function App() {
             <Route index element={<Dashboard />} />
             <Route path="learn" element={<Learn />} />
             <Route path="learn/:cardId" element={<CardDetail />} />
+            <Route path="roadmap" element={<Roadmap />} />
+            <Route path="roadmap/lessons/:lessonId" element={<LessonDetail />} />
             <Route path="playbook" element={<Playbook />} />
             <Route path="review" element={<Review />} />
             <Route path="labs/code" element={<LabListPage kind="code" />} />

@@ -7,6 +7,8 @@ import type {
   MockSession,
   ProgressStore,
   ReviewQueueItem,
+  RoadmapModuleProgress,
+  RoadmapTrackField,
   Settings,
 } from '../types';
 
@@ -30,6 +32,7 @@ export function createEmptyStore(): ProgressStore {
     cardAnswers: {},
     drills: {},
     labs: {},
+    roadmap: {},
     sessions: [],
     settings: { ...defaultSettings, roles: [...defaultSettings.roles] },
   };
@@ -148,6 +151,23 @@ export function sanitizeStore(raw: unknown): ProgressStore {
     }
   }
 
+  const roadmap: Record<string, RoadmapModuleProgress> = {};
+  if (isRecord(raw.roadmap)) {
+    for (const [id, value] of Object.entries(raw.roadmap)) {
+      if (isRecord(value)) {
+        roadmap[id] = {
+          introduced: value.introduced === true,
+          understood: value.understood === true,
+          needsRevision: value.needsRevision === true,
+          exercisesDone: value.exercisesDone === true,
+          projectDone: value.projectDone === true,
+          interviewReady: value.interviewReady === true,
+          updatedAt: typeof value.updatedAt === 'string' ? value.updatedAt : '',
+        };
+      }
+    }
+  }
+
   const sessions: MockSession[] = [];
   if (Array.isArray(raw.sessions)) {
     for (const value of raw.sessions) {
@@ -220,6 +240,7 @@ export function sanitizeStore(raw: unknown): ProgressStore {
     cardAnswers,
     drills,
     labs,
+    roadmap,
     sessions,
     settings,
   };
@@ -233,6 +254,33 @@ export function saveCardAnswer(store: ProgressStore, cardId: string, answer: str
     cardAnswers: {
       ...store.cardAnswers,
       [cardId]: trimmed,
+    },
+  };
+}
+
+export function setRoadmapField(
+  store: ProgressStore,
+  moduleId: string,
+  field: RoadmapTrackField,
+  value: boolean,
+  now: Date = new Date(),
+): ProgressStore {
+  const previous = store.roadmap[moduleId];
+  const next: RoadmapModuleProgress = {
+    introduced: previous?.introduced ?? false,
+    understood: previous?.understood ?? false,
+    needsRevision: previous?.needsRevision ?? false,
+    exercisesDone: previous?.exercisesDone ?? false,
+    projectDone: previous?.projectDone ?? false,
+    interviewReady: previous?.interviewReady ?? false,
+    [field]: value,
+    updatedAt: now.toISOString(),
+  };
+  return {
+    ...store,
+    roadmap: {
+      ...store.roadmap,
+      [moduleId]: next,
     },
   };
 }
