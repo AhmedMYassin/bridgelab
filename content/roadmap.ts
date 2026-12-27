@@ -892,7 +892,7 @@ export const learningStages: RoadmapLearningStage[] = [
 export const teachingLevels: TeachingLevel[] = [
   {
     level: 1,
-    title: 'Explain like I am 10',
+    title: 'Foundation',
     description: 'Build intuition with simple language and everyday analogies before introducing jargon.',
   },
   {

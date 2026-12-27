@@ -17,7 +17,7 @@ export const roadmapLessons: RoadmapLesson[] = [
     sections: [
       {
         id: "level-1-intuition",
-        label: "Level 1 · Explain like I am 10",
+        label: "Level 1 · Foundation",
         title: "Memory is a row of lockers",
         body: `
 Imagine computer memory as a giant row of numbered lockers. Each locker holds one **byte**, which is eight tiny switches that can each be on or off.

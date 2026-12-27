@@ -92,7 +92,7 @@ The gates are an explicit local study signal, not a hiring prediction.
 ### Roadmap (`/roadmap`, `/roadmap/lessons/:lessonId`)
 
 - Two complete engineering roadmaps: **C++ (12 modules)** and **Rust (11 modules)**, with prerequisites, objectives, topics, exercises, mini-projects, interview questions, and exit skills for every module.
-- Explicit **six teaching levels** used by structured lessons: explain like I am 10, professional engineering, math and CS foundations, practical coding, interview preparation, and real-world engineering.
+- Explicit **six teaching levels** used by structured lessons: Foundation, professional engineering, math and CS foundations, practical coding, interview preparation, and real-world engineering.
 - Four-stage study path (C++ foundations → Rust depth → alternating advanced topics → proof of readiness) plus a C++/Rust comparison table.
 - Manual module progress stored locally in `ProgressStore.roadmap`: `introduced`, `understood`, `needsRevision`, `exercisesDone`, `projectDone`, and `interviewReady`, with per-module evidence progress. These are study notes; mastery still requires evidence from roadmap questions, labs, and mocks.
 - Structured lesson detail pages render Markdown sections with code blocks, exercises, and module navigation.
