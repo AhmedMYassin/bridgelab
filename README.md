@@ -52,6 +52,8 @@ Learning modes are a lens, not separate progress stores:
 - C++ mode never shows Rust code or Rust-only material, and vice versa.
 - Progress and schedules stay shared across modes; switching modes keeps valid filters and drops invalid module filters or detail routes.
 
+The Dashboard, Learn, Review, and mocks all share the same roadmap-only question pool; any question that does not map to a real roadmap module is skipped.
+
 The legacy 113-card concept bank has been removed. Legacy card progress keys from older exports are still parsed, sanitized, and preserved in the export shape, but they are ignored by every screen and statistic because current progress is keyed by the generated roadmap-question IDs.
 
 Target pacing in the app is independent of real time: the copy is tuned for a 6–8 hour/week learner, while Review enforces a configurable daily new-question limit (default 10).
