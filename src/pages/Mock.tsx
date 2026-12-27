@@ -806,7 +806,7 @@ function MockInterviewSession({ mode }: { mode: LearningMode }) {
                 <span>3</span>
                 <div>
                   <strong>Debrief the misses.</strong>
-                  <p>Re-read the weak questions, then open them in Learn and Review to reschedule them. Staff-loop results feed the evidence gates.</p>
+                  <p>Re-read the weak questions, then open them in the Dashboard question bank and Review to reschedule them. Staff-loop results feed the evidence gates.</p>
                 </div>
               </li>
             </ol>

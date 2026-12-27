@@ -109,7 +109,7 @@ export function DrillListPage() {
           title={`No ${MODE_META[mode].label} mode drills yet`}
           action={
             <div className="empty-actions">
-              <Link to="/learn" className="btn btn-primary">
+              <Link to="/" className="btn btn-primary">
                 Browse roadmap questions
               </Link>
               <Link to="/labs/code" className="btn btn-secondary">

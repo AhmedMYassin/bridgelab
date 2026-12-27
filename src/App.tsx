@@ -1,9 +1,8 @@
-import { HashRouter, Link, Route, Routes } from 'react-router-dom';
+import { HashRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import { Compass } from 'lucide-react';
 import { ProgressProvider } from './context/ProgressContext';
 import { Layout } from './components/Layout';
 import { Dashboard } from './pages/Dashboard';
-import { Learn } from './pages/Learn';
 import { QuestionDetail } from './pages/QuestionDetail';
 import { Review } from './pages/Review';
 import { LabDetailPage, LabListPage } from './pages/Labs';
@@ -36,8 +35,8 @@ export default function App() {
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<Dashboard />} />
-            <Route path="learn" element={<Learn />} />
-            <Route path="learn/:questionId" element={<QuestionDetail />} />
+            <Route path="learn" element={<Navigate to="/" replace />} />
+            <Route path="questions/:questionId" element={<QuestionDetail />} />
             <Route path="roadmap" element={<Roadmap />} />
             <Route path="roadmap/lessons/:lessonId" element={<LessonDetail />} />
             <Route path="review" element={<Review />} />

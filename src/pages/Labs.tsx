@@ -142,7 +142,7 @@ export function LabListPage({ kind }: { kind: LabKindParam }) {
           icon={<Icon size={28} />}
           title={config.emptyTitle}
           action={
-            <Link to="/learn" className="btn btn-primary">
+            <Link to="/" className="btn btn-primary">
               Browse roadmap questions
             </Link>
           }

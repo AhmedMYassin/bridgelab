@@ -11,10 +11,10 @@ const MODE_ICONS: Record<LearningMode, typeof CodeXml> = {
 };
 
 function detailRouteFor(pathname: string): { listPath: string; track: Track } | null {
-  if (pathname.startsWith('/learn/')) {
-    const id = decodeURIComponent(pathname.slice('/learn/'.length));
+  if (pathname.startsWith('/questions/')) {
+    const id = decodeURIComponent(pathname.slice('/questions/'.length));
     const question = questions.find((item) => item.id === id);
-    return question ? { listPath: '/learn', track: question.track } : null;
+    return question ? { listPath: '/', track: question.track } : null;
   }
   if (pathname.startsWith('/labs/code/')) {
     const id = decodeURIComponent(pathname.slice('/labs/code/'.length));
@@ -63,9 +63,10 @@ export function ModeSwitch({
       return;
     }
 
-    // Learn filters live in the URL. Drop only a module filter that no longer
-    // exists in the next mode; kind, status, and search stay intact.
-    if (location.pathname === '/learn') {
+    // Dashboard question-bank filters live in the URL. Drop only a module
+    // filter that no longer exists in the next mode; kind, status, and search
+    // stay intact.
+    if (location.pathname === '/') {
       const params = new URLSearchParams(location.search);
       const moduleId = params.get('module');
       if (
@@ -76,7 +77,7 @@ export function ModeSwitch({
         params.delete('module');
       }
       const search = params.toString();
-      navigate({ pathname: '/learn', search: search ? `?${search}` : '' }, { replace: true });
+      navigate({ pathname: '/', search: search ? `?${search}` : '' }, { replace: true });
     }
   };
 

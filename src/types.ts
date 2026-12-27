@@ -145,7 +145,7 @@ export interface Phase {
   focus: string[];
 }
 
-/** A Learn question generated from a roadmap module's prompts. */
+/** A roadmap question generated from a roadmap module's prompts. */
 export interface RoadmapQuestion {
   id: string;
   /** Roadmap module that owns this interview question or exercise. */

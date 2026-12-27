@@ -173,7 +173,7 @@ function ReviewSession({ mode }: { mode: LearningMode }) {
           </div>
         </section>
         <p className="review-footnote">
-          Need to look something up? <Link to="/learn" className="text-link">Browse the question bank</Link>.
+          Need to look something up? <Link to="/" className="text-link">Browse the question bank</Link>.
         </p>
       </div>
     );
@@ -193,7 +193,7 @@ function ReviewSession({ mode }: { mode: LearningMode }) {
           title={reviewedToday > 0 ? 'No more questions due right now' : 'Nothing is due yet'}
           action={
             <div className="empty-actions">
-              <Link to="/learn" className="btn btn-primary">
+              <Link to="/" className="btn btn-primary">
                 Browse roadmap questions
               </Link>
               <button type="button" className="btn btn-secondary" onClick={startAhead}>

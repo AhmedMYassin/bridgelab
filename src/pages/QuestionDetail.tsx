@@ -83,7 +83,7 @@ export function QuestionDetail() {
         icon={<Sparkles size={28} />}
         title="That question does not exist"
         action={
-          <Link to="/learn" className="btn btn-primary">
+          <Link to="/" className="btn btn-primary">
             Back to question bank
           </Link>
         }
@@ -108,7 +108,7 @@ export function QuestionDetail() {
             >
               Switch to {MODE_META[neededMode].label} mode
             </button>
-            <Link to="/learn" className="btn btn-secondary">
+            <Link to="/" className="btn btn-secondary">
               Back to {MODE_META[mode].label} mode question bank
             </Link>
           </div>
@@ -125,7 +125,7 @@ export function QuestionDetail() {
   return (
     <div className="study-page">
       <div className="study-nav">
-        <Link to="/learn" className="back-link">
+        <Link to="/" className="back-link">
           <ArrowLeft size={16} aria-hidden="true" />
           Roadmap question bank
         </Link>
@@ -252,7 +252,7 @@ export function QuestionDetail() {
               </div>
               <div className="family-pager-links">
                 {previousSibling ? (
-                  <Link to={`/learn/${previousSibling.id}`} className="family-pager-link prev" rel="prev">
+                  <Link to={`/questions/${previousSibling.id}`} className="family-pager-link prev" rel="prev">
                     <ArrowLeft size={16} aria-hidden="true" />
                     <span>
                       <small>Previous question</small>
@@ -271,7 +271,7 @@ export function QuestionDetail() {
                   </span>
                 )}
                 {nextSibling ? (
-                  <Link to={`/learn/${nextSibling.id}`} className="family-pager-link next" rel="next">
+                  <Link to={`/questions/${nextSibling.id}`} className="family-pager-link next" rel="next">
                     <span>
                       <small>Next question</small>
                       <strong>
@@ -294,7 +294,7 @@ export function QuestionDetail() {
           )}
 
           <div className="study-footer">
-            <Link to="/learn" className="btn btn-ghost">
+            <Link to="/" className="btn btn-ghost">
               <ArrowLeft size={16} aria-hidden="true" />
               Back to question bank
             </Link>

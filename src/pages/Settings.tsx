@@ -205,7 +205,7 @@ export function SettingsPage() {
             </div>
             <p className="panel-note">
               Limits how many never-seen roadmap questions enter the Review queue each day. You can always open new questions
-              directly from Learn; the limit only paces scheduled intake. Current setting:{' '}
+              directly from the Dashboard question bank; the limit only paces scheduled intake. Current setting:{' '}
               <strong>{store.settings.dailyNewLimit} new questions/day</strong>.
             </p>
           </section>

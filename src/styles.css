@@ -3645,6 +3645,27 @@ kbd {
   margin-top: 13px;
 }
 
+.question-bank {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.question-bank-head {
+  align-items: flex-start;
+}
+
+.question-bank-head p {
+  margin: 6px 0 0;
+}
+
+.question-bank-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 /* --------------------------------------------------------------------------
    Responsive
    -------------------------------------------------------------------------- */

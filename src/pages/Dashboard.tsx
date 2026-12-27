@@ -53,6 +53,7 @@ import {
 import { computeReadinessGates, gateStatusLabel } from '../lib/readiness';
 import { selectedRoleBoost } from '../lib/roles';
 import { ModeSwitch } from '../components/ModeSwitch';
+import { QuestionBank } from '../components/QuestionBank';
 import {
   DifficultyDots,
   LevelBadge,
@@ -272,15 +273,23 @@ function DashboardForMode({ mode }: { mode: LearningMode }) {
                 Start today’s review · {queue.totalDue}
               </Link>
             ) : (
-              <Link to={`/learn/${nextQuestion.id}`} className="btn btn-primary">
+              <Link to={`/questions/${nextQuestion.id}`} className="btn btn-primary">
                 <Play size={16} aria-hidden="true" />
                 Continue with next question
               </Link>
             )}
-            <Link to="/learn" className="btn btn-ghost">
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() =>
+                document
+                  .getElementById('question-bank')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }
+            >
               Browse roadmap questions
               <ArrowRight size={16} aria-hidden="true" />
-            </Link>
+            </button>
           </div>
           <div className="hero-notes">
             <span>
@@ -367,6 +376,8 @@ function DashboardForMode({ mode }: { mode: LearningMode }) {
         </div>
       </section>
 
+      <QuestionBank mode={mode} />
+
       <div className="dashboard-grid">
         <div className="dashboard-main">
           <section className="panel next-panel">
@@ -398,7 +409,7 @@ function DashboardForMode({ mode }: { mode: LearningMode }) {
                 </p>
               </div>
               <Link
-                to={queue.totalDue > 0 ? '/review' : `/learn/${nextQuestion.id}`}
+                to={queue.totalDue > 0 ? '/review' : `/questions/${nextQuestion.id}`}
                 className="btn btn-primary btn-small"
               >
                 {queue.totalDue > 0 ? 'Start review' : 'Open question'}
@@ -440,7 +451,7 @@ function DashboardForMode({ mode }: { mode: LearningMode }) {
               {moduleStats.map(({ module, total, solid, touched, pct }) => (
                 <Link
                   key={module.id}
-                  to={`/learn?module=${module.id}`}
+                  to={`/?module=${module.id}`}
                   className="phase-row"
                 >
                   <span className="phase-number">{module.number}</span>

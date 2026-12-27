@@ -498,7 +498,7 @@ export function LessonDetail() {
             <ArrowLeft size={15} aria-hidden="true" />
             Back to roadmap
           </Link>
-          <Link to="/learn?kind=interview" className="btn btn-primary">
+          <Link to="/?kind=interview" className="btn btn-primary">
             Practice roadmap questions
             <ArrowRight size={15} aria-hidden="true" />
           </Link>

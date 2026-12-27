@@ -33,10 +33,10 @@ The app uses `HashRouter`, so the production build works on any static host with
 
 ## Curriculum at a glance
 
-The Learn question bank is **generated from the roadmap**, not authored as a separate set of concept cards. Every C++ and Rust roadmap module contributes all of its `interviewQuestions` and `exercises` prompts, plus the module summary, objectives, topics, and exit skills as reference context after reveal.
+The Dashboard question bank is **generated from the roadmap**, not authored as a separate set of concept cards. Every C++ and Rust roadmap module contributes all of its `interviewQuestions` and `exercises` prompts, plus the module summary, objectives, topics, and exit skills as reference context after reveal.
 
 - **Roadmap modules:** 12 C++ + 11 Rust = **23 modules**.
-- **Generated Learn questions:** **138** total: **69 interview questions** and **69 exercises**.
+- **Generated Dashboard questions:** **138** total: **69 interview questions** and **69 exercises**.
   - C++ mode: **72** questions across 12 modules.
   - Rust mode: **66** questions across 11 modules.
 - **Structured lessons:** 1 lesson (C++ Module 1 Lesson 1: values, types, initialization, and integer representation), with six teaching-level sections and exercise groups.
@@ -52,7 +52,7 @@ Learning modes are a lens, not separate progress stores:
 - C++ mode never shows Rust code or Rust-only material, and vice versa.
 - Progress and schedules stay shared across modes; switching modes keeps valid filters and drops invalid module filters or detail routes.
 
-The Dashboard, Learn, Review, and mocks all share the same roadmap-only question pool; any question that does not map to a real roadmap module is skipped.
+The Dashboard, Review, and mocks all share the same roadmap-only question pool; any question that does not map to a real roadmap module is skipped.
 
 The legacy 113-card concept bank has been removed. Legacy card progress keys from older exports are still parsed, sanitized, and preserved in the export shape, but they are ignored by every screen and statistic because current progress is keyed by the generated roadmap-question IDs.
 
@@ -65,31 +65,34 @@ Target pacing in the app is independent of real time: the copy is tuned for a 6�
 ### Dashboard (`/`)
 
 - First run (or any store without a saved mode) opens a **learning mode chooser**: C++ mode or Rust mode. The choice is saved locally, and other routes redirect to `/` until a mode is chosen.
-- Mode switch in the dashboard hero, sidebar, and mobile top bar changes the lens at any time. Out-of-mode detail routes redirect or show a switch prompt; invalid Learn module filters are dropped.
+- Mode switch in the dashboard hero, sidebar, and mobile top bar changes the lens at any time. Out-of-mode detail routes redirect or show a switch prompt; invalid Dashboard question-bank module filters are dropped.
 - Hero progress ring for roadmap questions solid (last grade Good/Easy) within the active mode, plus introduced, confident, and mastered counts.
 - Stats: questions introduced, confident (Good+), reviews today vs. daily new-question goal, study streak.
 - "Up next" question from the queue with new/due counts, labs due for another pass, drills due for a rep, and next scheduled review.
-- Module-by-module mastery bars for the active mode's roadmap modules, linking into filtered Learn views.
+- Module-by-module mastery bars for the active mode's roadmap modules, linking into filtered question-bank views on the Dashboard.
 - **Evidence gates** replacing the old single readiness number: question knowledge, code reading & review, build/debug, L3/L4 scope, role overlay depth, and staff-loop simulations. A gate with zero attempts reads **Evidence missing**, not failed or 0%.
 - Competency coverage showing "No evidence yet" separately from weak coverage, scored only over touched roadmap questions.
 - 14-day activity chart and study rhythm summary (legacy removed question IDs are excluded).
 - Quick links to Practice Drills, Code Lab, Build Lab, Mock Interview, and current role overlays with weighted-prompt counts.
+- **Roadmap question bank** merged into the Dashboard (the former Learn section):
+  - Questions are grouped by **roadmap module**, with module number, title, summary, and question count.
+  - Filters:
+    - search across prompts, module titles/summaries/topics, reference context, and tags;
+    - question kind: interview questions or exercises;
+    - roadmap module;
+    - study status: new, learning, confident, or due now.
+  - Filter state lives in the URL query string, so views can be bookmarked/shared (for example `/?module=<module-id>&kind=interview`). Switching modes keeps valid filters and drops a module that belongs to the other track.
+  - Question detail flow: read the module summary and prompt, **recall an answer before reveal**, reveal the **reference context** (module objectives, topics, and exit skills), then self-grade with **Hard**, **Good**, or **Easy**.
+  - Previous/next pager walks through all questions in the same module and stays visible before reveal.
+  - Opening an out-of-mode question shows which mode it belongs to and a one-click switch; progress and schedules remain intact.
+  - Level, competency, scope, question-type, difficulty, and time badges make each prompt's depth visible.
 
 The gates are an explicit local study signal, not a hiring prediction.
 
-### Learn (`/learn`, `/learn/:questionId`)
+### Question detail (`/questions/:questionId`)
 
-- Questions are grouped by **roadmap module**, with module number, title, summary, and question count.
-- Filters:
-  - search across prompts, module titles/summaries/topics, reference context, and tags;
-  - question kind: interview questions or exercises;
-  - roadmap module;
-  - study status: new, learning, confident, or due now.
-- Filter state lives in the URL query string, so views can be bookmarked/shared (for example `/learn?module=<module-id>&kind=interview`). Switching modes keeps valid filters and drops a module that belongs to the other track.
-- Question detail flow: read the module summary and prompt, **recall an answer before reveal**, reveal the **reference context** (module objectives, topics, and exit skills), then self-grade with **Hard**, **Good**, or **Easy**.
-- Previous/next pager walks through all questions in the same module and stays visible before reveal.
-- Opening an out-of-mode question shows which mode it belongs to and a one-click switch; progress and schedules remain intact.
-- Level, competency, scope, question-type, difficulty, and time badges make each prompt's depth visible.
+- Opened from the Dashboard question bank or the module question pager.
+- Shows the roadmap prompt, recall-first reveal of module reference context, self-grading, and links to the roadmap, lesson, and review queue.
 
 ### Roadmap (`/roadmap`, `/roadmap/lessons/:lessonId`)
 
@@ -157,7 +160,7 @@ Five build/contract diagnosis scenarios: missing target source/linker failure, C
 
 - Storage key: `bridgelab.progress.v1` (`STORAGE_KEY` in `src/lib/progress.ts`).
 - Export format: `{ "version": 1, "cards": {...}, "cardAnswers": {...}, "drills": {...}, "labs": {...}, "roadmap": {...}, "sessions": [...], "settings": {...} }`.
-- The `cards` map keeps its historical field name for export compatibility, but current entries are keyed by generated roadmap-question IDs. Older legacy card IDs may remain in that map after load/import; they are sanitized, preserved for lossless-compatible export, and ignored by Learn, Review, Dashboard, Settings, and readiness.
+- The `cards` map keeps its historical field name for export compatibility, but current entries are keyed by generated roadmap-question IDs. Older legacy card IDs may remain in that map after load/import; they are sanitized, preserved for lossless-compatible export, and ignored by Review, Dashboard, Settings, and readiness.
 - Data is sanitized on load/import: invalid fields fall back to safe defaults and unknown IDs are ignored by the UI. Older stores without `roadmap` load with `roadmap: {}`; roadmap module progress is sanitized field by field. Legacy saved answer drafts in `cardAnswers` are still preserved and capped at 20,000 characters; `settings.mode` is optional and defaults to `null` (first-run chooser), and mock `mode`/`learningMode` are optional for older sessions. Existing progress is preserved when a mode is chosen or reset.
 - Changes sync across tabs via the browser `storage` event (reloading the store).
 
@@ -191,7 +194,7 @@ The scheduler is a compact SM-2-style algorithm in `src/lib/progress.ts`:
 │   ├── curriculum.ts          # 9 phases and 4 role overlays
 │   ├── format.ts              # md() template joiner
 │   ├── roadmap.ts             # C++/Rust roadmap modules, comparison rows, stages, teaching levels
-│   ├── roadmap-questions.ts   # generates Learn questions from module interviewQuestions + exercises
+│   ├── roadmap-questions.ts   # generates Dashboard questions from module interviewQuestions + exercises
 │   ├── lessons.ts             # structured roadmap lessons
 │   ├── drills-shared-graphs.ts # 5 short drills for the shared-graphs topic family
 │   ├── labs-shared-graphs.ts  # synthesis review lab for the shared-graphs family
@@ -212,6 +215,7 @@ The scheduler is a compact SM-2-style algorithm in `src/lib/progress.ts`:
 │   ├── styles.css             # tokens, components, responsive rules
 │   ├── types.ts               # all content/progress types
 │   ├── components/
+│   │   ├── QuestionBank.tsx   # Dashboard roadmap question bank (filters + module groups)
 │   │   ├── Layout.tsx         # sidebar, mobile drawer, topbar, theme/mode switches, first-run gate
 │   │   ├── ModeSwitch.tsx     # persistent C++/Rust lens switch + route/filter cleanup
 │   │   ├── ui.tsx             # badges (track/level/competency/scope), progress, self-grade, empty state
@@ -228,7 +232,6 @@ The scheduler is a compact SM-2-style algorithm in `src/lib/progress.ts`:
 │   │   └── ui.ts              # labels, level/competency helpers, grades, shuffle, quality score
 │   └── pages/
 │       ├── Dashboard.tsx
-│       ├── Learn.tsx
 │       ├── QuestionDetail.tsx
 │       ├── Review.tsx
 │       ├── Drills.tsx         # DrillListPage + DrillDetailPage
@@ -245,8 +248,7 @@ The scheduler is a compact SM-2-style algorithm in `src/lib/progress.ts`:
 Routes:
 
 - `/` — first-run learning-mode chooser (`settings.mode === null`), then Dashboard for the active mode
-- `/learn` — roadmap question bank grouped by module, with filters
-- `/learn/:questionId` — roadmap question detail
+- `/questions/:questionId` — roadmap question detail (the old `/learn` URL redirects to `/`)
 - `/roadmap` and `/roadmap/lessons/:lessonId` — roadmap overview and structured lessons
 - `/review` — spaced review session
 - `/drills` and `/drills/:drillId` — Practice Drills
@@ -266,9 +268,9 @@ Content is plain typed TypeScript data. Markdown strings are rendered with `reac
 
 ### Adding or editing roadmap questions
 
-There is no separate Learn card file. Edit `interviewQuestions` or `exercises` on a module in `content/roadmap.ts` (or add a module and update the expected module count in `scripts/validate-content.ts` if the curriculum expands).
+There is no separate question file. Edit `interviewQuestions` or `exercises` on a module in `content/roadmap.ts` (or add a module and update the expected module count in `scripts/validate-content.ts` if the curriculum expands).
 
-`content/roadmap-questions.ts` generates one Learn question per prompt:
+`content/roadmap-questions.ts` generates one Dashboard question per prompt:
 
 - stable ID: `<module-id>-interview-<n>` or `<module-id>-exercise-<n>`;
 - `moduleId` and `questionKind` (`interview` | `exercise`) for grouping and filtering;
@@ -353,7 +355,7 @@ Notes:
    - Templates/concepts/lifetime error diagnosis, allocator/Pin/UB reviews, async cancellation and concurrency reviews.
    - Runnable lab tests and reference patches so learners can execute checks rather than only self-grade.
 4. **Per-question answer guidance.** Generated questions currently reveal module-level objectives, topics, and exit skills. Add optional question-specific expected points and red flags per roadmap prompt without reintroducing a separate legacy bank.
-5. **Deepen role overlays.** Add overlay-specific Learn recommendations, debrief prompts, and transparent explanations of why a prompt was selected.
+5. **Deepen role overlays.** Add overlay-specific question-bank recommendations, debrief prompts, and transparent explanations of why a prompt was selected.
 6. **App hardening.** Add route-level code splitting to shrink the single JS chunk, expand keyboard shortcuts to labs and mocks, add PWA/offline caching, add scheduled review reminders (still local), and version export migrations if the progress schema changes.
 7. **Accessibility and polish.** Continue responsive testing at narrow/wide viewports, keyboard-only flows, reduced-motion preferences, and contrast checks for both themes.
 8. **Content quality research.** Expert calibration of reference context, compiling/running every snippet under pinned toolchains, expected-failure diagnostic matching, and item analytics.
@@ -370,8 +372,8 @@ Notes:
 
 ### Manual verification checklist
 
-- Dashboard renders mode chooser on first run, then module bars, evidence gates, and stats after activity.
-- Learn lists only roadmap questions for the active language track, grouped by module; kind/module/status/search filters and URL state work.
+- Dashboard renders mode chooser on first run, then module bars, evidence gates, stats, and the roadmap question bank after activity.
+- The Dashboard question bank lists only roadmap questions for the active language track, grouped by module; kind/module/status/search filters and URL state work.
 - Question detail reveal resets across navigation/reload, reference context shows objectives/topics/exit skills, self-grade persists, and mode switch handles out-of-mode questions.
 - Review keyboard reveal/grade flow and queue advancement work; legacy card IDs do not appear or count.
 - Code Lab recall + reveal + grade, Build Lab reveal + grade, and drill recall/reveal/grade flows work in both modes.

@@ -1,18 +1,13 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, BookOpen, Map as MapIcon, Search, SlidersHorizontal, X } from 'lucide-react';
 import { questions, roadmapByTrack } from '../../content';
 import { useProgress } from '../context/ProgressContext';
 import { filterByMode, MODE_META } from '../lib/mode';
 import { pluralize } from '../lib/ui';
-import { InlineMarkdown } from '../components/Markdown';
-import {
-  LevelBadge,
-  MasteryMark,
-  PageHeader,
-  TrackBadge,
-} from '../components/ui';
-import type { QuestionKind } from '../types';
+import { InlineMarkdown } from './Markdown';
+import { LevelBadge, MasteryMark, TrackBadge } from './ui';
+import type { LearningMode, QuestionKind } from '../types';
 
 type StatusFilter = 'all' | 'new' | 'learning' | 'confident' | 'due';
 
@@ -46,11 +41,14 @@ function statusOf(
   return progress.lastGrade >= 2 ? 'confident' : 'learning';
 }
 
-export function Learn() {
+/**
+ * Roadmap question bank merged into the Dashboard: browse, filter, and open
+ * questions generated from the active mode's roadmap modules.
+ */
+export function QuestionBank({ mode }: { mode: LearningMode }) {
   const { store } = useProgress();
   const [params, setParams] = useSearchParams();
   const now = useMemo(() => new Date(), []);
-  const mode = store.settings.mode ?? 'cpp';
   const modeModules = roadmapByTrack[mode];
   const modeQuestions = useMemo(() => filterByMode(questions, mode), [mode]);
   const moduleIds = useMemo(() => new Set(modeModules.map((module) => module.id)), [modeModules]);
@@ -74,6 +72,14 @@ export function Learn() {
   };
 
   const reset = () => setParams({}, { replace: true });
+
+  useEffect(() => {
+    if (moduleId !== 'all') {
+      document
+        .getElementById('question-bank')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [moduleId]);
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -119,24 +125,29 @@ export function Learn() {
   ).length;
 
   return (
-    <div className="learn-page">
-      <PageHeader
-        eyebrow={`${MODE_META[mode].label} mode · Roadmap question bank`}
-        title="Practice the roadmap questions"
-        description={`Interview questions and exercises drawn directly from the ${MODE_META[mode].label} roadmap modules. Recall your answer in your mind, reveal the module context, then self-grade. Switch modes to study the other language track.`}
-        actions={
-          <>
-            <Link to="/roadmap" className="btn btn-secondary">
-              <MapIcon size={16} aria-hidden="true" />
-              Open roadmap
-            </Link>
-            <Link to="/review" className="btn btn-secondary">
-              <BookOpen size={16} aria-hidden="true" />
-              Review due questions{dueCount > 0 ? ` · ${dueCount}` : ''}
-            </Link>
-          </>
-        }
-      />
+    <section id="question-bank" className="question-bank" aria-label="Roadmap question bank">
+      <div className="panel-head question-bank-head">
+        <div>
+          <p className="eyebrow">
+            {MODE_META[mode].label} mode · Roadmap question bank
+          </p>
+          <h2>Practice the roadmap questions</h2>
+          <p className="muted small">
+            Interview questions and exercises drawn directly from the {MODE_META[mode].label} roadmap
+            modules. Recall your answer in your mind, reveal the module context, then self-grade.
+          </p>
+        </div>
+        <div className="question-bank-actions">
+          <Link to="/roadmap" className="btn btn-secondary btn-small">
+            <MapIcon size={15} aria-hidden="true" />
+            Open roadmap
+          </Link>
+          <Link to="/review" className="btn btn-secondary btn-small">
+            <BookOpen size={15} aria-hidden="true" />
+            Review due{dueCount > 0 ? ` · ${dueCount}` : ''}
+          </Link>
+        </div>
+      </div>
 
       <section className="filter-panel" aria-label="Filter roadmap questions">
         <div className="search-field">
@@ -248,7 +259,7 @@ export function Learn() {
                   const kind = question.questionKind ?? 'interview';
                   const relatedModule = modeModules.find((item) => item.id === question.moduleId);
                   return (
-                    <Link to={`/learn/${question.id}`} className="concept-card" key={question.id}>
+                    <Link to={`/questions/${question.id}`} className="concept-card" key={question.id}>
                       <div className="concept-card-top">
                         <TrackBadge track={question.track} />
                         <span className="badge badge-type">{KIND_LABEL[kind]}</span>
@@ -288,6 +299,6 @@ export function Learn() {
           ))}
         </div>
       )}
-    </div>
+    </section>
   );
 }
