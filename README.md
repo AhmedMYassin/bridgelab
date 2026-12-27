@@ -71,7 +71,7 @@ Target pacing in the app is independent of real time: the copy is tuned for a 6�
 - **Evidence gates** replacing the old single readiness number: question knowledge, code reading & review, build/debug, L3/L4 scope, role overlay depth, and staff-loop simulations. A gate with zero attempts reads **Evidence missing**, not failed or 0%.
 - Competency coverage showing "No evidence yet" separately from weak coverage, scored only over touched roadmap questions.
 - 14-day activity chart and study rhythm summary (legacy removed question IDs are excluded).
-- Quick links to Practice Drills, Code Lab, Build Lab, Mock Interview, the reading Playbook, and current role overlays with weighted-prompt counts.
+- Quick links to Practice Drills, Code Lab, Build Lab, Mock Interview, and current role overlays with weighted-prompt counts.
 
 The gates are an explicit local study signal, not a hiring prediction.
 
@@ -97,13 +97,6 @@ The gates are an explicit local study signal, not a hiring prediction.
 - Manual module progress stored locally in `ProgressStore.roadmap`: `introduced`, `understood`, `needsRevision`, `exercisesDone`, `projectDone`, and `interviewReady`, with per-module evidence progress. These are study notes; mastery still requires evidence from roadmap questions, labs, and mocks.
 - Structured lesson detail pages render Markdown sections with code blocks, exercises, and module navigation.
 - Roadmap and lesson content is validated by `npm run validate` (module counts, unique IDs, references, six lesson sections, and required fields).
-
-### Playbook (`/playbook`)
-
-- A reusable **six-question reading pass** for unfamiliar snippets: contract, ownership/lifetime, copy/move/borrow/alias, failure paths, build/runtime context, and verification.
-- The active language lens (C++ or Rust) plus the shared bridge lens and self-check list, with worked snippets and explicit callouts for release-only, CI-only, and FFI bugs. Switching mode swaps the language lens.
-- Self-check list for what “understanding a snippet” means, plus direct links into roadmap interview questions, roadmap exercises, roadmap modules, Code Lab, Build Lab, and Mock loops.
-- Frames the goal explicitly: concepts first, syntax second, and the ability to read any C++ or Rust code snippet, diagnostic, or build failure.
 
 ### Review (`/review`)
 
@@ -235,7 +228,6 @@ The scheduler is a compact SM-2-style algorithm in `src/lib/progress.ts`:
 │       ├── Dashboard.tsx
 │       ├── Learn.tsx
 │       ├── QuestionDetail.tsx
-│       ├── Playbook.tsx       # code-reading method, lenses, and practice routes
 │       ├── Review.tsx
 │       ├── Drills.tsx         # DrillListPage + DrillDetailPage
 │       ├── Labs.tsx           # LabListPage + LabDetailPage (kind="code"|"build")
@@ -254,7 +246,6 @@ Routes:
 - `/learn` — roadmap question bank grouped by module, with filters
 - `/learn/:questionId` — roadmap question detail
 - `/roadmap` and `/roadmap/lessons/:lessonId` — roadmap overview and structured lessons
-- `/playbook` — code-reading method and practice routes
 - `/review` — spaced review session
 - `/drills` and `/drills/:drillId` — Practice Drills
 - `/labs/code` and `/labs/code/:labId` — Code Lab

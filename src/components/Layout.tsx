@@ -3,7 +3,6 @@ import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   BookOpen,
   Code2,
-  Compass,
   Dumbbell,
   FileCode2,
   Hammer,
@@ -29,7 +28,6 @@ const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/learn', label: 'Learn', icon: BookOpen },
   { to: '/roadmap', label: 'Roadmap', icon: MapIcon },
-  { to: '/playbook', label: 'Playbook', icon: Compass },
   { to: '/review', label: 'Review', icon: RefreshCw },
   { to: '/drills', label: 'Drills', icon: Dumbbell },
   { to: '/labs/code', label: 'Code Lab', icon: FileCode2 },

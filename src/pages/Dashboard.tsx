@@ -281,10 +281,6 @@ function DashboardForMode({ mode }: { mode: LearningMode }) {
               Browse roadmap questions
               <ArrowRight size={16} aria-hidden="true" />
             </Link>
-            <Link to="/playbook" className="btn btn-ghost">
-              How to read code
-              <ArrowRight size={16} aria-hidden="true" />
-            </Link>
           </div>
           <div className="hero-notes">
             <span>
