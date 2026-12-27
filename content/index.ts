@@ -7,6 +7,8 @@ import { sharedGraphDrills } from './drills-shared-graphs';
 import { sharedGraphLabs } from './labs-shared-graphs';
 import { legacyLabMeta, type ItemMeta } from './lab-meta';
 import { phases, roles } from './curriculum';
+import { roadmapModules } from './roadmap';
+import { roadmapQuestions } from './roadmap-questions';
 
 function withLegacyMeta<T extends { id: string }>(item: T, meta: ItemMeta | undefined): T {
   return meta ? { ...item, ...meta } : item;
@@ -41,7 +43,17 @@ export {
   cppQuestions,
   rustQuestions,
   roadmapQuestions,
-  roadmapQuestions as questions,
   roadmapQuestionsByModule,
   roadmapQuestionById,
 } from './roadmap-questions';
+
+/**
+ * The single question pool used by Dashboard, Learn, Review, and mocks.
+ * Only questions generated from a real roadmap module are eligible; anything
+ * outside the roadmap is skipped.
+ */
+export const questions = roadmapQuestions.filter((question) =>
+  roadmapModules.some(
+    (module) => module.id === question.moduleId && module.track === question.track,
+  ),
+);
