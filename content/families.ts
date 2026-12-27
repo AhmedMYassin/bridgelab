@@ -1,15 +1,7 @@
 import type { ConceptFamily } from '../src/types';
 
 /**
- * Concept families.
- *
- * A family is a category of questions that share one problem. The `problem`
- * is stated once at the category level; each member card then asks a single,
- * focused question that builds toward the solution. Cards declare membership
- * with `familyId` and an ordering hint with `step`.
- *
- * Keep families small enough to read in one sitting. If a family grows past
- * roughly a dozen cards, split it into two categories with distinct problems.
+ * Topic families used to group drills and labs that share one problem.
  */
 export const families: ConceptFamily[] = [
   {

@@ -1,22 +1,9 @@
-import type { Card, CardType, Competency, Grade, Lab, Level, Track } from '../types';
+import type { Competency, Grade, Lab, Level, RoadmapQuestion, Track } from '../types';
 
 export const TRACK_META: Record<Track, { label: string; short: string }> = {
   cpp: { label: 'C++', short: 'C++' },
   rust: { label: 'Rust', short: 'Rust' },
   shared: { label: 'Shared', short: 'C++ ↔ Rust' },
-};
-
-export const CARD_TYPE_LABEL: Record<CardType, string> = {
-  concept: 'Concept',
-  contrast: 'Contrast',
-  predict: 'Predict',
-  reading: 'Code reading',
-  review: 'Review',
-  interview: 'Interview',
-  debug: 'Debug',
-  design: 'Design',
-  incident: 'Incident',
-  behavioral: 'Behavioral',
 };
 
 export const LEVEL_LABEL: Record<Level, string> = {
@@ -59,16 +46,8 @@ export const COMPETENCY_ORDER: Competency[] = [
   'leadership-communication',
 ];
 
-/**
- * Existing seed cards predate the explicit level field. Infer a reasonable
- * default so old progress and filters keep working without rewriting every
- * historical card at once.
- */
-export function cardLevel(card: Pick<Card, 'level' | 'difficulty' | 'type'>): Level {
-  if (card.level) return card.level;
-  if (card.type === 'interview' || card.type === 'design' || card.type === 'incident' || card.type === 'behavioral') return 4;
-  if (card.type === 'review' || card.type === 'reading' || card.type === 'predict' || card.type === 'debug') return 3;
-  return Math.min(4, Math.max(1, card.difficulty)) as Level;
+export function questionLevel(question: Pick<RoadmapQuestion, 'level' | 'difficulty'>): Level {
+  return question.level ?? (Math.min(4, Math.max(1, question.difficulty)) as Level);
 }
 
 export function labLevel(lab: Pick<Lab, 'level' | 'kind'>): Level {
@@ -76,9 +55,9 @@ export function labLevel(lab: Pick<Lab, 'level' | 'kind'>): Level {
   return lab.kind === 'build' ? 2 : 3;
 }
 
-export function cardCompetency(card: Pick<Card, 'competency' | 'tags'>): Competency | undefined {
-  if (card.competency) return card.competency;
-  const tags = new Set(card.tags);
+export function itemCompetency(item: Pick<Lab, 'competency' | 'tags'> | Pick<RoadmapQuestion, 'competency' | 'tags'>): Competency | undefined {
+  if (item.competency) return item.competency;
+  const tags = new Set(item.tags);
   if (tags.has('concurrency') || tags.has('async') || tags.has('atomics') || tags.has('send-sync')) return 'concurrency-async';
   if (tags.has('unsafe') || tags.has('ub') || tags.has('soundness') || tags.has('errors') || tags.has('exceptions')) return 'errors-safety';
   if (tags.has('build') || tags.has('cargo') || tags.has('cmake') || tags.has('abi') || tags.has('ffi') || tags.has('linking')) return 'build-tooling-abi';

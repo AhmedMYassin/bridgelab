@@ -1,5 +1,4 @@
 import type {
-  Card,
   CardProgress,
   DrillProgress,
   Grade,
@@ -8,6 +7,7 @@ import type {
   ProgressStore,
   ReviewQueueItem,
   RoadmapModuleProgress,
+  RoadmapQuestion,
   RoadmapTrackField,
   Settings,
 } from '../types';
@@ -303,7 +303,7 @@ export function gradeCard(
 }
 
 /**
- * A compact SM-2-style scheduler tuned for a concept course.
+ * A compact SM-2-style scheduler tuned for spaced repetition.
  * 0 Again: ~10 minutes, reset repetitions.
  * 1 Hard: short step, lower ease.
  * 2 Good: normal interval growth.
@@ -362,7 +362,7 @@ export function scheduleCard(
 }
 
 /**
- * Labs use the same idea as cards, but the first successful attempt returns
+ * Labs use the same idea as questions, but the first successful attempt returns
  * after one day and later successes stretch the interval. Failed attempts
  * come back quickly. A variant is encouraged on the next pass.
  */
@@ -587,28 +587,28 @@ interface QueueResult {
 }
 
 export function buildReviewQueue(
-  cards: Card[],
+  questions: RoadmapQuestion[],
   store: ProgressStore,
   now: Date = new Date(),
 ): QueueResult {
-  const dueProgress = cards
-    .map((card) => ({ card, progress: store.cards[card.id] }))
+  const dueProgress = questions
+    .map((question) => ({ question, progress: store.cards[question.id] }))
     .filter(
-      (entry): entry is { card: Card; progress: CardProgress } =>
+      (entry): entry is { question: RoadmapQuestion; progress: CardProgress } =>
         !!entry.progress && new Date(entry.progress.due).getTime() <= now.getTime(),
     )
     .sort((a, b) => new Date(a.progress.due).getTime() - new Date(b.progress.due).getTime());
 
-  const newCards = cards.filter((card) => !store.cards[card.id]);
-  const newIntroducedToday = cards.filter((card) => {
-    const first = store.cards[card.id]?.history[0]?.at;
+  const newQuestions = questions.filter((question) => !store.cards[question.id]);
+  const newIntroducedToday = questions.filter((question) => {
+    const first = store.cards[question.id]?.history[0]?.at;
     return !!first && isSameLocalDay(first, now);
   }).length;
   const newRemaining = Math.max(0, store.settings.dailyNewLimit - newIntroducedToday);
 
   const queue: ReviewQueueItem[] = [
-    ...dueProgress.map(({ card, progress }) => ({ card, progress, isNew: false })),
-    ...newCards.slice(0, newRemaining).map((card) => ({ card, isNew: true })),
+    ...dueProgress.map(({ question, progress }) => ({ question, progress, isNew: false })),
+    ...newQuestions.slice(0, newRemaining).map((question) => ({ question, isNew: true })),
   ];
 
   return {
@@ -669,9 +669,16 @@ export function formatDuration(totalSeconds: number): string {
   return `${minutes}:${String(seconds).padStart(2, '0')}`;
 }
 
-export function activityByDay(store: ProgressStore, days = 14, now: Date = new Date()): { date: string; count: number }[] {
+export function activityByDay(
+  store: ProgressStore,
+  days = 14,
+  now: Date = new Date(),
+  questions?: { id: string }[],
+): { date: string; count: number }[] {
+  const allowed = questions ? new Set(questions.map((item) => item.id)) : null;
   const counts = new Map<string, number>();
   for (const progress of Object.values(store.cards)) {
+    if (allowed && !allowed.has(progress.cardId)) continue;
     for (const event of progress.history) {
       const key = localDateKey(event.at);
       counts.set(key, (counts.get(key) ?? 0) + 1);
@@ -702,9 +709,15 @@ export function activityByDay(store: ProgressStore, days = 14, now: Date = new D
   });
 }
 
-export function computeStreak(store: ProgressStore, now: Date = new Date()): number {
+export function computeStreak(
+  store: ProgressStore,
+  now: Date = new Date(),
+  questions?: { id: string }[],
+): number {
+  const allowed = questions ? new Set(questions.map((item) => item.id)) : null;
   const active = new Set<string>();
   for (const progress of Object.values(store.cards)) {
+    if (allowed && !allowed.has(progress.cardId)) continue;
     for (const event of progress.history) active.add(localDateKey(event.at));
   }
   for (const drill of Object.values(store.drills)) {

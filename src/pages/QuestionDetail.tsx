@@ -3,30 +3,30 @@ import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
+  BookOpen,
   CheckCircle2,
   Clock3,
   Eye,
+  Map as MapIcon,
   RotateCcw,
   Sparkles,
 } from 'lucide-react';
-import { cards, familiesById, phases } from '../../content';
+import { questions, roadmapLessons, roadmapModules } from '../../content';
 import { useProgress } from '../context/ProgressContext';
 import { filterByMode, MODE_META, modeIncludesTrack } from '../lib/mode';
 import { formatDue, formatRelative, scheduleCard } from '../lib/progress';
-import { cardCompetency, cardLevel } from '../lib/ui';
-import type { Grade, LearningMode } from '../types';
-import { CardAnswer, CardPrompt } from '../components/CardContent';
+import { itemCompetency, questionLevel } from '../lib/ui';
+import type { Grade, LearningMode, QuestionKind } from '../types';
+import { QuestionContext, QuestionPrompt } from '../components/QuestionContent';
 import { InlineMarkdown } from '../components/Markdown';
 import {
   CompetencyBadge,
   DifficultyDots,
   EmptyState,
   LevelBadge,
-  PhasePill,
   ScopeBadge,
   SelfGrade,
   TrackBadge,
-  TypeBadge,
 } from '../components/ui';
 
 interface GradeResult {
@@ -34,72 +34,71 @@ interface GradeResult {
   due: string;
 }
 
-export function CardDetail() {
-  const { cardId } = useParams<{ cardId: string }>();
+const KIND_LABEL: Record<QuestionKind, string> = {
+  interview: 'Interview question',
+  exercise: 'Exercise',
+};
+
+export function QuestionDetail() {
+  const { questionId } = useParams<{ questionId: string }>();
   const { store, grade, updateSettings } = useProgress();
   const mode = store.settings.mode ?? 'cpp';
   const [revealed, setRevealed] = useState(false);
   const [result, setResult] = useState<GradeResult | null>(null);
 
-  const card = cards.find((item) => item.id === cardId);
-  const modeCards = useMemo(() => filterByMode(cards, mode), [mode]);
-  const progress = card ? store.cards[card.id] : undefined;
-  const phase = card ? phases.find((item) => item.id === card.phase) : undefined;
-  const family = card ? familiesById.get(card.familyId ?? '') : undefined;
+  const question = questions.find((item) => item.id === questionId);
+  const modeQuestions = useMemo(() => filterByMode(questions, mode), [mode]);
+  const progress = question ? store.cards[question.id] : undefined;
+  const module = question ? roadmapModules.find((item) => item.id === question.moduleId) : undefined;
+  const lesson = question
+    ? roadmapLessons.find((item) => item.moduleId === question.moduleId)
+    : undefined;
   const siblings = useMemo(() => {
-    if (!card) return [];
-    return modeCards
-      .filter((item) => item.familyId === card.familyId && item.familyId !== undefined)
-      .sort((a, b) => (a.step ?? 0) - (b.step ?? 0));
-  }, [card, modeCards]);
+    if (!question) return [];
+    return modeQuestions.filter((item) => item.moduleId === question.moduleId);
+  }, [question, modeQuestions]);
 
   useEffect(() => {
     setRevealed(false);
     setResult(null);
-    // Reset the reveal state when the card changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cardId]);
+  }, [questionId]);
 
-  const siblingIndex = card ? siblings.findIndex((item) => item.id === card.id) : -1;
+  const siblingIndex = question ? siblings.findIndex((item) => item.id === question.id) : -1;
   const previousSibling = siblingIndex > 0 ? siblings[siblingIndex - 1] : undefined;
   const nextSibling =
     siblingIndex >= 0 && siblingIndex < siblings.length - 1
       ? siblings[siblingIndex + 1]
       : undefined;
 
-  const reveal = () => {
-    setRevealed(true);
-  };
-
   const handleGrade = (value: Grade) => {
-    if (!card) return;
-    const preview = scheduleCard(progress, card.id, value);
-    grade(card.id, value);
+    if (!question) return;
+    const preview = scheduleCard(progress, question.id, value);
+    grade(question.id, value);
     setResult({ grade: value, due: preview.due });
   };
 
-  if (!card) {
+  if (!question) {
     return (
       <EmptyState
         icon={<Sparkles size={28} />}
-        title="That concept does not exist"
+        title="That question does not exist"
         action={
           <Link to="/learn" className="btn btn-primary">
-            Back to concept bank
+            Back to question bank
           </Link>
         }
       >
-        The card may have been removed or the link is mistyped.
+        The question may have been removed or the link is mistyped.
       </EmptyState>
     );
   }
 
-  if (!modeIncludesTrack(mode, card.track)) {
-    const neededMode: LearningMode = card.track === 'rust' ? 'rust' : 'cpp';
+  if (!modeIncludesTrack(mode, question.track)) {
+    const neededMode: LearningMode = question.track === 'rust' ? 'rust' : 'cpp';
     return (
       <EmptyState
         icon={<Sparkles size={28} />}
-        title={`This concept is in ${MODE_META[neededMode].label} mode`}
+        title={`This question is in ${MODE_META[neededMode].label} mode`}
         action={
           <div className="empty-actions">
             <button
@@ -110,61 +109,70 @@ export function CardDetail() {
               Switch to {MODE_META[neededMode].label} mode
             </button>
             <Link to="/learn" className="btn btn-secondary">
-              Back to {MODE_META[mode].label} mode bank
+              Back to {MODE_META[mode].label} mode question bank
             </Link>
           </div>
         }
       >
-        Your current mode is {MODE_META[mode].label}. Switch modes to open this concept; your progress
-        and schedule stay intact.
+        Your current mode is {MODE_META[mode].label}. Switch modes to open this question; your
+        progress and schedule stay intact.
       </EmptyState>
     );
   }
+
+  const kind = question.questionKind;
 
   return (
     <div className="study-page">
       <div className="study-nav">
         <Link to="/learn" className="back-link">
           <ArrowLeft size={16} aria-hidden="true" />
-          Concept bank
+          Roadmap question bank
         </Link>
-        <span className="study-nav-progress">
-          {phases.findIndex((item) => item.id === card.phase) + 1} / {phases.length} phases
-        </span>
+        {module && (
+          <span className="study-nav-progress">
+            {question.track === 'cpp' ? 'C++' : 'Rust'} · Module {module.number}
+          </span>
+        )}
       </div>
 
       <article className="study-card">
         <header className="study-head">
           <div className="card-meta-row">
-            <TrackBadge track={card.track} />
-            <PhasePill phase={card.phase} name={phase?.name} />
-            <TypeBadge type={card.type} />
-            <LevelBadge level={cardLevel(card)} />
-            <CompetencyBadge competency={cardCompetency(card)} />
-            <ScopeBadge scope={card.scope} />
-            <DifficultyDots difficulty={card.difficulty} />
+            <TrackBadge track={question.track} />
+            {module && <span className="badge badge-soft">Module {module.number}</span>}
+            <span className="badge badge-type">{KIND_LABEL[kind]}</span>
+            <LevelBadge level={questionLevel(question)} />
+            <CompetencyBadge competency={itemCompetency(question)} />
+            <ScopeBadge scope={question.scope} />
+            <DifficultyDots difficulty={question.difficulty} />
             <span className="meta-time">
-              <Clock3 size={13} aria-hidden="true" /> {card.minutes} min
+              <Clock3 size={13} aria-hidden="true" /> {question.minutes} min
             </span>
           </div>
           <h1>
-            <InlineMarkdown>{card.title}</InlineMarkdown>
+            <InlineMarkdown>{question.title}</InlineMarkdown>
           </h1>
-          {family && (
+          {module && (
             <div className="family-context">
-              <span className="family-eyebrow">Concept family</span>
-              <Link to={`/learn?family=${family.id}`} className="family-name">
-                {family.title}
-              </Link>
+              <span className="family-eyebrow">
+                {question.track === 'rust' ? 'Rust' : 'C++'} · Roadmap module {module.number}
+              </span>
+              <strong className="family-name">{module.title}</strong>
               <span className="family-step">
-                Step {card.step} of {siblings.length}
+                Question {siblingIndex + 1} of {siblings.length}
               </span>
             </div>
           )}
           <div className="tag-row">
-            {card.tags.map((tag) => (
-              <span key={tag} className="tag">#{tag}</span>
-            ))}
+            {question.tags
+              .filter((tag) => tag !== 'roadmap' && tag !== question.track && tag !== kind)
+              .slice(0, 6)
+              .map((tag) => (
+                <span key={tag} className="tag">
+                  #{tag}
+                </span>
+              ))}
           </div>
           {progress && (
             <p className="previous-attempt">
@@ -176,16 +184,40 @@ export function CardDetail() {
         </header>
 
         <div className="study-body">
-          <CardPrompt card={card} mode={mode} showTitle={false} />
+          <QuestionPrompt question={question} showTitle={false} />
 
           {!revealed ? (
-            <button type="button" className="btn btn-primary btn-large card-reveal" onClick={reveal}>
+            <button type="button" className="btn btn-primary btn-large card-reveal" onClick={() => setRevealed(true)}>
               <Eye size={17} aria-hidden="true" />
-              Reveal model answer
+              Reveal module context
             </button>
           ) : (
             <>
-              <CardAnswer card={card} mode={mode} />
+              <QuestionContext question={question} />
+              {module && (
+                <section className="answer-card">
+                  <div className="section-label">
+                    <MapIcon size={15} aria-hidden="true" />
+                    Continue with this module
+                  </div>
+                  <p>
+                    Study the full module objectives, topics, mini-project, and tracker on the roadmap.
+                    {lesson ? ' The structured lesson for this module is ready too.' : ''}
+                  </p>
+                  <div className="empty-actions" style={{ marginTop: 10 }}>
+                    <Link to="/roadmap" className="btn btn-secondary btn-small">
+                      <MapIcon size={14} aria-hidden="true" />
+                      Open roadmap
+                    </Link>
+                    {lesson && (
+                      <Link to={`/roadmap/lessons/${lesson.id}`} className="btn btn-primary btn-small">
+                        <BookOpen size={14} aria-hidden="true" />
+                        Open lesson
+                      </Link>
+                    )}
+                  </div>
+                </section>
+              )}
               <SelfGrade onGrade={handleGrade} selected={result?.grade} />
 
               {result && (
@@ -198,34 +230,29 @@ export function CardDetail() {
                     <p>
                       Next review {formatDue(result.due)}.{' '}
                       {result.grade < 2
-                        ? 'You will see this again soon—re-read the model answer before moving on.'
+                        ? 'You will see this again soon—review the module context before moving on.'
                         : 'The interval grows as your recall stays strong.'}
                     </p>
                   </div>
                 </div>
               )}
-
             </>
           )}
 
-          {family && siblings.length > 1 && (
-            <nav className="family-pager" aria-label={`${family.title} question navigation`}>
+          {module && siblings.length > 1 && (
+            <nav className="family-pager" aria-label={`${module.title} question navigation`}>
               <div className="family-pager-head">
                 <div>
-                  <div className="section-label">Build-up in this category</div>
-                  <h2>{family.title}</h2>
+                  <div className="section-label">More questions in this module</div>
+                  <h2>{module.title}</h2>
                 </div>
                 <span className="family-pager-count">
-                  Step {card.step} of {siblings.length}
+                  Question {siblingIndex + 1} of {siblings.length}
                 </span>
               </div>
               <div className="family-pager-links">
                 {previousSibling ? (
-                  <Link
-                    to={`/learn/${previousSibling.id}`}
-                    className="family-pager-link prev"
-                    rel="prev"
-                  >
+                  <Link to={`/learn/${previousSibling.id}`} className="family-pager-link prev" rel="prev">
                     <ArrowLeft size={16} aria-hidden="true" />
                     <span>
                       <small>Previous question</small>
@@ -239,16 +266,12 @@ export function CardDetail() {
                     <ArrowLeft size={16} aria-hidden="true" />
                     <span>
                       <small>Previous question</small>
-                      <strong>Start of category</strong>
+                      <strong>Start of module</strong>
                     </span>
                   </span>
                 )}
                 {nextSibling ? (
-                  <Link
-                    to={`/learn/${nextSibling.id}`}
-                    className="family-pager-link next"
-                    rel="next"
-                  >
+                  <Link to={`/learn/${nextSibling.id}`} className="family-pager-link next" rel="next">
                     <span>
                       <small>Next question</small>
                       <strong>
@@ -261,7 +284,7 @@ export function CardDetail() {
                   <span className="family-pager-link next is-disabled" aria-disabled="true">
                     <span>
                       <small>Next question</small>
-                      <strong>End of category</strong>
+                      <strong>End of module</strong>
                     </span>
                     <ArrowRight size={16} aria-hidden="true" />
                   </span>
@@ -273,9 +296,13 @@ export function CardDetail() {
           <div className="study-footer">
             <Link to="/learn" className="btn btn-ghost">
               <ArrowLeft size={16} aria-hidden="true" />
-              Back to bank
+              Back to question bank
             </Link>
             <div className="study-footer-right">
+              <Link to="/roadmap" className="btn btn-secondary">
+                <MapIcon size={15} aria-hidden="true" />
+                Roadmap
+              </Link>
               <Link to="/review" className="btn btn-secondary">
                 <RotateCcw size={15} aria-hidden="true" />
                 Review queue

@@ -16,9 +16,9 @@ import {
   Upload,
   UserRound,
 } from 'lucide-react';
-import { cards, labs, roles } from '../../content';
+import { labs, questions, roles } from '../../content';
 import { useProgress } from '../context/ProgressContext';
-import { LEARNING_MODES, MODE_META } from '../lib/mode';
+import { filterByMode, LEARNING_MODES, MODE_META } from '../lib/mode';
 import { downloadProgress, EXPORT_VERSION, STORAGE_KEY } from '../lib/progress';
 import type { LearningMode, Settings, ThemeMode } from '../types';
 import { PageHeader, ProgressBar } from '../components/ui';
@@ -46,7 +46,13 @@ export function SettingsPage() {
   const [notice, setNotice] = useState<Notice | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const introduced = Object.keys(store.cards).length;
+  const activeMode = store.settings.mode ?? 'cpp';
+  const modeQuestions = filterByMode(questions, activeMode);
+  const introduced = modeQuestions.filter((question) => store.cards[question.id]).length;
+  const questionReviews = modeQuestions.reduce(
+    (sum, question) => sum + (store.cards[question.id]?.history.length ?? 0),
+    0,
+  );
   const labsAttempted = Object.values(store.labs).filter((lab) => lab.attempts > 0).length;
   const storageKb = Math.max(1, Math.round(new Blob([JSON.stringify(store)]).size / 1024));
 
@@ -92,7 +98,7 @@ export function SettingsPage() {
   const handleReset = () => {
     if (
       !window.confirm(
-        'Reset all BridgeLab progress in this browser? Cards, labs, mock sessions, and settings will be cleared.',
+        'Reset all BridgeLab progress in this browser? Questions, labs, mock sessions, and settings will be cleared.',
       )
     ) {
       return;
@@ -144,9 +150,10 @@ export function SettingsPage() {
               })}
             </div>
             <p className="panel-note">
-              C++ mode shows C++ and shared bridge concepts; Rust mode shows Rust and shared bridge
-              concepts. Switching changes the home page, concept bank, review queue, drills, labs, mocks,
-              and playbook lens. Progress and schedules are shared across both modes, so nothing is lost.
+              C++ mode shows C++ roadmap questions, labs, and shared bridge material; Rust mode shows
+              Rust roadmap questions, labs, and shared bridge material. Switching changes the home page,
+              question bank, review queue, drills, labs, mocks, and playbook lens. Progress and schedules
+              stay shared across both modes, so nothing is lost.
             </p>
           </section>
 
@@ -179,11 +186,11 @@ export function SettingsPage() {
             <div className="panel-head">
               <div>
                 <p className="eyebrow">Review queue</p>
-                <h2>New cards per day</h2>
+                <h2>New questions per day</h2>
               </div>
               <RefreshCw size={18} className="muted" aria-hidden="true" />
             </div>
-            <div className="segmented" role="group" aria-label="New cards per day">
+            <div className="segmented" role="group" aria-label="New questions per day">
               {NEW_LIMIT_OPTIONS.map((limit) => (
                 <button
                   key={limit}
@@ -197,9 +204,9 @@ export function SettingsPage() {
               ))}
             </div>
             <p className="panel-note">
-              Limits how many never-seen concepts enter the Review queue each day. You can always open new cards
+              Limits how many never-seen roadmap questions enter the Review queue each day. You can always open new questions
               directly from Learn; the limit only paces scheduled intake. Current setting:{' '}
-              <strong>{store.settings.dailyNewLimit} new cards/day</strong>.
+              <strong>{store.settings.dailyNewLimit} new questions/day</strong>.
             </p>
           </section>
 
@@ -256,15 +263,15 @@ export function SettingsPage() {
             </div>
             <div className="local-stats">
               <div>
-                <strong>{introduced}<span> / {cards.length}</span></strong>
-                <small>concepts introduced</small>
+                <strong>{introduced}<span> / {modeQuestions.length}</span></strong>
+                <small>roadmap questions introduced</small>
               </div>
               <div>
                 <strong>{labsAttempted}<span> / {labs.length}</span></strong>
                 <small>labs attempted</small>
               </div>
               <div>
-                <strong>{Object.values(store.cards).reduce((sum, item) => sum + item.history.length, 0)}</strong>
+                <strong>{questionReviews}</strong>
                 <small>review events</small>
               </div>
               <div>

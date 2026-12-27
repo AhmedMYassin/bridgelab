@@ -3,17 +3,7 @@ export type Track = 'cpp' | 'rust' | 'shared';
 /** The learner-facing lens over the common curriculum. */
 export type LearningMode = 'cpp' | 'rust';
 
-export type CardType =
-  | 'concept'
-  | 'contrast'
-  | 'predict'
-  | 'reading'
-  | 'review'
-  | 'interview'
-  | 'debug'
-  | 'design'
-  | 'incident'
-  | 'behavioral';
+export type QuestionKind = 'interview' | 'exercise';
 
 export type LabKind = 'reading' | 'review' | 'build';
 
@@ -50,31 +40,13 @@ export interface CodeSample {
   caption?: string;
 }
 
-/** A code sample that changes with the learner's C++ or Rust mode. */
-export type ModeCodeSamples = Partial<Record<LearningMode, CodeSample>>;
-
-/** Either one code sample for all modes, or a mode-specific pair. */
-export type ModeAwareCode = CodeSample | ModeCodeSamples;
-
 export interface Resource {
   label: string;
   url: string;
 }
 
 /**
- * One way to implement a concept. A concept card may be satisfied by several
- * designs; each has a situation where it fits and a cost to accept.
- */
-export interface Solution {
-  approach: string;
-  useWhen: string;
-  tradeoff: string;
-}
-
-/**
- * A category of related questions that build on one another. The family
- * states the shared problem once; each member card asks a single, focused
- * question that adds one step toward solving it.
+ * A topic family used to group short drills and labs that share one problem.
  */
 export interface ConceptFamily {
   id: string;
@@ -173,40 +145,29 @@ export interface Phase {
   focus: string[];
 }
 
-export interface Card {
+/** A Learn question generated from a roadmap module's prompts. */
+export interface RoadmapQuestion {
   id: string;
+  /** Roadmap module that owns this interview question or exercise. */
+  moduleId: string;
+  /** Whether the prompt came from interviewQuestions or exercises. */
+  questionKind: QuestionKind;
   phase: number;
-  track: Track;
-  type: CardType;
+  track: RoadmapTrack;
   title: string;
-  /** The situation, tension, or failing case that motivates the question. */
+  /** The module summary that frames the prompt. */
   problem?: string;
-  /** One focused question. Additional sub-questions belong in followUps or sibling cards. */
+  /** The interview question or exercise prompt, in Markdown. */
   question: string;
-  /** Code needed to ask the question (code reading, diagnostics, prediction). */
-  code?: ModeAwareCode;
+  /** Reference context (objectives, topics, exit skills) in Markdown. */
   answer: string;
-  /** Illustrative code shown with the revealed answer, in the active mode. */
-  answerCode?: ModeAwareCode;
-  /** Alternative designs that solve the same problem under different constraints. */
-  solutions?: Solution[];
-  cContrast?: string;
-  checklist?: string[];
-  followUps?: string[];
-  references?: Resource[];
   tags: string[];
   difficulty: 1 | 2 | 3 | 4;
   minutes: number;
-  level?: Level;
-  competency?: Competency;
-  scope?: Scope;
-  artifact?: Artifact;
-  rubric?: Rubric;
-  staffSignal?: string[];
-  familyId?: string;
-  /** Build-up position of this card within its family (1-based). */
-  step?: number;
-  standard?: string;
+  level: Level;
+  competency: Competency;
+  scope: Scope;
+  artifact: Artifact;
 }
 
 export interface Lab {
@@ -257,7 +218,6 @@ export interface Drill {
   rubric: Rubric;
   staffSignal?: string[];
   familyId: string;
-  cardId?: string;
   standard: string;
 }
 
@@ -350,7 +310,7 @@ export interface ProgressStore {
 }
 
 export interface ReviewQueueItem {
-  card: Card;
+  question: RoadmapQuestion;
   progress?: CardProgress;
   isNew: boolean;
 }

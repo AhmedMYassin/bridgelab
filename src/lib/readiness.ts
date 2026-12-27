@@ -1,5 +1,5 @@
-import type { Card, Lab, LearningMode, ProgressStore, RoleOverlay } from '../types';
-import { cardCompetency, cardLevel, labLevel, qualityScore } from './ui';
+import type { Lab, LearningMode, ProgressStore, RoadmapQuestion, RoleOverlay } from '../types';
+import { itemCompetency, questionLevel, labLevel, qualityScore } from './ui';
 import { selectedRoleBoost } from './roles';
 import { sessionBelongsToMode } from './mode';
 
@@ -15,7 +15,7 @@ export interface ReadinessGate {
   status: GateStatus;
 }
 
-export function isRetainedCard(progress: ProgressStore['cards'][string] | undefined): boolean {
+export function isRetainedQuestion(progress: ProgressStore['cards'][string] | undefined): boolean {
   return !!progress && progress.lastGrade >= 2 && progress.reps >= 2;
 }
 
@@ -47,40 +47,42 @@ function makeGate(
  * A gate with zero evidence is shown as missing rather than failed.
  */
 export function computeReadinessGates(
-  cards: Card[],
+  questions: RoadmapQuestion[],
   labs: Lab[],
   store: ProgressStore,
   mode?: LearningMode,
 ): ReadinessGate[] {
-  const retainedCards = cards.filter((card) => isRetainedCard(store.cards[card.id]));
+  const retainedQuestions = questions.filter((question) => isRetainedQuestion(store.cards[question.id]));
   const solvedLabs = labs.filter((lab) => isSolvedLab(store.labs[lab.id]));
 
-  const conceptTarget = Math.max(10, Math.ceil(cards.length * 0.6));
+  const conceptTarget = Math.max(10, Math.ceil(questions.length * 0.6));
   const conceptGate = makeGate(
     'knowledge',
-    'Concept knowledge',
-    'Cards answered Good/Easy at least twice, so recall is retained rather than recognized once.',
-    retainedCards.length,
+    'Question knowledge',
+    'Roadmap questions answered Good/Easy at least twice, so recall is retained rather than recognized once.',
+    retainedQuestions.length,
     conceptTarget,
   );
 
-  const readingReview = [
-    ...retainedCards.filter((card) => card.type === 'reading' || card.type === 'review'),
-    ...solvedLabs.filter((lab) => lab.kind === 'reading' || lab.kind === 'review'),
-  ];
+  const readingReview = solvedLabs.filter(
+    (lab) => lab.kind === 'reading' || lab.kind === 'review',
+  );
   const readingTarget = Math.max(6, Math.ceil(readingReview.length * 0.4));
   const readingGate = makeGate(
     'reading-review',
     'Code reading & review',
-    'Reading/review cards and labs solved at Good or above; explain invariants, failure paths, and fixes.',
+    'Reading/review labs solved at Good or above; explain invariants, failure paths, and fixes.',
     readingReview.length,
     readingTarget,
   );
 
   const buildDebug = [
-    ...retainedCards.filter((card) => {
-      const competency = cardCompetency(card);
-      return card.type === 'debug' || competency === 'debugging-testing';
+    ...retainedQuestions.filter((question) => {
+      const competency = itemCompetency(question);
+      return (
+        competency === 'debugging-testing' ||
+        question.tags.some((tag) => /debug|sanitiz|diagnos/.test(tag))
+      );
     }),
     ...solvedLabs.filter((lab) => lab.kind === 'build'),
   ];
@@ -93,7 +95,7 @@ export function computeReadinessGates(
   );
 
   const seniorStaff = [
-    ...retainedCards.filter((card) => cardLevel(card) >= 3),
+    ...retainedQuestions.filter((question) => questionLevel(question) >= 3),
     ...solvedLabs.filter((lab) => labLevel(lab) >= 3),
   ];
   const seniorGate = makeGate(
@@ -106,16 +108,16 @@ export function computeReadinessGates(
 
   const selectedRoles = store.settings.roles.filter((role) => role !== 'broad');
   const roleEvidence = [
-    ...retainedCards.filter((card) =>
+    ...retainedQuestions.filter((question) =>
       selectedRoles.some(
         (role) =>
           selectedRoleBoost(
             {
-              tags: card.tags,
-              title: card.title,
-              type: card.type,
-              competency: cardCompetency(card),
-              track: card.track,
+              tags: question.tags,
+              title: question.title,
+              type: question.questionKind,
+              competency: itemCompetency(question),
+              track: question.track,
             },
             role,
           ) > 0,
@@ -128,7 +130,7 @@ export function computeReadinessGates(
             {
               tags: lab.tags,
               title: lab.title,
-              competency: cardCompetency(lab),
+              competency: itemCompetency(lab),
               track: lab.track,
             },
             role,

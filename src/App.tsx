@@ -4,7 +4,7 @@ import { ProgressProvider } from './context/ProgressContext';
 import { Layout } from './components/Layout';
 import { Dashboard } from './pages/Dashboard';
 import { Learn } from './pages/Learn';
-import { CardDetail } from './pages/CardDetail';
+import { QuestionDetail } from './pages/QuestionDetail';
 import { Review } from './pages/Review';
 import { LabDetailPage, LabListPage } from './pages/Labs';
 import { DrillDetailPage, DrillListPage } from './pages/Drills';
@@ -38,7 +38,7 @@ export default function App() {
           <Route element={<Layout />}>
             <Route index element={<Dashboard />} />
             <Route path="learn" element={<Learn />} />
-            <Route path="learn/:cardId" element={<CardDetail />} />
+            <Route path="learn/:questionId" element={<QuestionDetail />} />
             <Route path="roadmap" element={<Roadmap />} />
             <Route path="roadmap/lessons/:lessonId" element={<LessonDetail />} />
             <Route path="playbook" element={<Playbook />} />

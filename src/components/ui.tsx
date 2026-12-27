@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import { Check } from 'lucide-react';
-import type { CardType, Competency, Grade, Level, Scope, Track } from '../types';
+import type { Competency, Grade, Level, Scope, Track } from '../types';
 import {
-  CARD_TYPE_LABEL,
   COMPETENCY_LABEL,
   DIFFICULTY_LABEL,
   GRADE_META,
@@ -18,10 +17,6 @@ export function TrackBadge({ track, subtle = false }: { track: Track; subtle?: b
       {TRACK_META[track].label}
     </span>
   );
-}
-
-export function TypeBadge({ type }: { type: CardType }) {
-  return <span className="badge badge-type">{CARD_TYPE_LABEL[type]}</span>;
 }
 
 export function PhasePill({ phase, name }: { phase: number; name?: string }) {

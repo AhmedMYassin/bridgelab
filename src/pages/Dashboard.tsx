@@ -18,7 +18,7 @@ import {
   Sparkles,
   Target,
 } from 'lucide-react';
-import { cards, drills, labs, phases, roles, allBuildLabs, allCodeLabs } from '../../content';
+import { questions, drills, labs, roles, allBuildLabs, allCodeLabs, roadmapByTrack } from '../../content';
 import { useProgress } from '../context/ProgressContext';
 import { InlineMarkdown } from '../components/Markdown';
 import {
@@ -37,8 +37,8 @@ import {
   COMPETENCY_LABEL,
   COMPETENCY_ORDER,
   TRACK_META,
-  cardCompetency,
-  cardLevel,
+  itemCompetency,
+  questionLevel,
   labLevel,
   percent,
   pluralize,
@@ -56,7 +56,6 @@ import { ModeSwitch } from '../components/ModeSwitch';
 import {
   DifficultyDots,
   LevelBadge,
-  PhasePill,
   ProgressBar,
   TrackBadge,
 } from '../components/ui';
@@ -76,7 +75,7 @@ function ModeChooser() {
     return {
       mode,
       Icon,
-      cardCount: filterByMode(cards, mode).length,
+      questionCount: filterByMode(questions, mode).length,
       labCount: filterByMode(labs, mode).length,
       drillCount: filterByMode(drills, mode).length,
     };
@@ -93,13 +92,13 @@ function ModeChooser() {
           <span> Two ways across.</span>
         </h1>
         <p>
-          Pick the language you want to focus on. Your home page, concept bank, review queue, drills,
-          labs, and mocks will follow that mode. Cross-language bridge concepts stay visible in both.
+          Pick the language you want to focus on. Your home page, question bank, review queue, drills,
+          labs, and mocks will follow that mode. Cross-language bridge drills and labs stay visible in both.
         </p>
       </section>
 
       <div className="mode-choice-grid" role="group" aria-label="Choose a learning mode">
-        {choices.map(({ mode, Icon, cardCount, labCount, drillCount }) => (
+        {choices.map(({ mode, Icon, questionCount, labCount, drillCount }) => (
           <article key={mode} className={`mode-choice mode-choice-${mode}`}>
             <div className="mode-choice-top">
               <span className="mode-choice-icon" aria-hidden="true">
@@ -113,7 +112,7 @@ function ModeChooser() {
             <p>{MODE_META[mode].description}</p>
             <div className="mode-choice-stats" aria-label={`${MODE_META[mode].label} mode content`}>
               <span>
-                <strong>{cardCount}</strong> concept cards
+                <strong>{questionCount}</strong> roadmap questions
               </span>
               <span>
                 <strong>{labCount}</strong> labs
@@ -156,62 +155,62 @@ export function Dashboard() {
 function DashboardForMode({ mode }: { mode: LearningMode }) {
   const { store } = useProgress();
   const now = useMemo(() => new Date(), []);
-  const modeCards = useMemo(() => filterByMode(cards, mode), [mode]);
+  const modeQuestions = useMemo(() => filterByMode(questions, mode), [mode]);
   const modeLabs = useMemo(() => filterByMode(labs, mode), [mode]);
   const modeCodeLabs = useMemo(() => filterByMode(allCodeLabs, mode), [mode]);
   const modeBuildLabs = useMemo(() => filterByMode(allBuildLabs, mode), [mode]);
   const modeDrills = useMemo(() => filterByMode(drills, mode), [mode]);
 
-  const queue = useMemo(() => buildReviewQueue(modeCards, store, now), [modeCards, store, now]);
+  const queue = useMemo(() => buildReviewQueue(modeQuestions, store, now), [modeQuestions, store, now]);
   const dueDrills = useMemo(
     () => buildDrillReviewQueue(modeDrills, store, now),
     [modeDrills, store, now],
   );
   const dueLabs = useMemo(() => buildLabReviewQueue(modeLabs, store, now), [modeLabs, store, now]);
   const gates = useMemo(
-    () => computeReadinessGates(modeCards, modeLabs, store, mode),
-    [modeCards, modeLabs, store, mode],
+    () => computeReadinessGates(modeQuestions, modeLabs, store, mode),
+    [modeQuestions, modeLabs, store, mode],
   );
-  const activity = useMemo(() => activityByDay(store, 14, now), [store, now]);
-  const streak = useMemo(() => computeStreak(store, now), [store, now]);
+  const activity = useMemo(() => activityByDay(store, 14, now, questions), [store, now]);
+  const streak = useMemo(() => computeStreak(store, now, questions), [store, now]);
 
-  const introducedCards = modeCards.filter((card) => store.cards[card.id]);
-  const confidentCards = modeCards.filter((card) => isConfident(store.cards[card.id]));
-  const masteredCards = modeCards.filter((card) => isMastered(store.cards[card.id]));
-  const reviewsToday = todayReviews(store, now, modeCards);
-  const nextDue = getNextDue(store, now, modeCards);
-  const nextCard =
-    queue.queue[0]?.card ??
-    modeCards.find((card) => !store.cards[card.id]) ??
-    modeCards.find((card) => !isConfident(store.cards[card.id])) ??
-    modeCards[0];
+  const introducedQuestions = modeQuestions.filter((question) => store.cards[question.id]);
+  const confidentQuestions = modeQuestions.filter((question) => isConfident(store.cards[question.id]));
+  const masteredQuestions = modeQuestions.filter((question) => isMastered(store.cards[question.id]));
+  const reviewsToday = todayReviews(store, now, modeQuestions);
+  const nextDue = getNextDue(store, now, modeQuestions);
+  const nextQuestion =
+    queue.queue[0]?.question ??
+    modeQuestions.find((question) => !store.cards[question.id]) ??
+    modeQuestions.find((question) => !isConfident(store.cards[question.id])) ??
+    modeQuestions[0];
 
-  const phaseStats = phases.map((phase) => {
-    const phaseCards = modeCards.filter((card) => card.phase === phase.id);
-    const solid = phaseCards.filter((card) => isConfident(store.cards[card.id])).length;
-    const touched = phaseCards.filter((card) => store.cards[card.id]).length;
+  const moduleStats = roadmapByTrack[mode].map((module) => {
+    const moduleQuestions = modeQuestions.filter((question) => question.moduleId === module.id);
+    const solid = moduleQuestions.filter((question) => isConfident(store.cards[question.id])).length;
+    const touched = moduleQuestions.filter((question) => store.cards[question.id]).length;
     return {
-      phase,
-      total: phaseCards.length,
+      module,
+      total: moduleQuestions.length,
       solid,
       touched,
-      pct: percent(solid, phaseCards.length),
+      pct: percent(solid, moduleQuestions.length),
     };
   });
 
   const competencyCoverage = COMPETENCY_ORDER.map((competency) => {
-    const related = modeCards.filter((card) => cardCompetency(card) === competency);
-    const touchedCards = related.filter((card) => store.cards[card.id]);
+    const related = modeQuestions.filter((question) => itemCompetency(question) === competency);
+    const touchedQuestions = related.filter((question) => store.cards[question.id]);
     const confident = related.filter((card) => isConfident(store.cards[card.id])).length;
-    const score = touchedCards.length
-      ? qualityScore(touchedCards.map((card) => store.cards[card.id].lastGrade))
+    const score = touchedQuestions.length
+      ? qualityScore(touchedQuestions.map((question) => store.cards[question.id].lastGrade))
       : 0;
     return {
       id: competency,
       label: COMPETENCY_LABEL[competency],
       score,
       total: related.length,
-      touched: touchedCards.length,
+      touched: touchedQuestions.length,
       confident,
     };
   }).filter((item) => item.total > 0);
@@ -225,15 +224,15 @@ function DashboardForMode({ mode }: { mode: LearningMode }) {
   const selectedRoles = roles.filter((role) => store.settings.roles.includes(role.id));
   const selectedRoleStats = selectedRoles.map((role) => ({
     ...role,
-    matches: [...modeCards, ...modeLabs].filter(
+    matches: [...modeQuestions, ...modeLabs].filter(
       (item) =>
         selectedRoleBoost(
           {
             tags: item.tags,
             title: item.title,
-            competency: cardCompetency(item),
+            competency: itemCompetency(item),
             track: item.track,
-            type: 'type' in item ? item.type : item.kind,
+            type: 'questionKind' in item ? item.questionKind : item.kind,
           },
           role.id,
         ) > 0,
@@ -253,7 +252,7 @@ function DashboardForMode({ mode }: { mode: LearningMode }) {
             <ModeSwitch variant="hero" />
           </div>
           <p className="eyebrow">
-            <Sparkles size={14} aria-hidden="true" /> {MODE_META[mode].label} mode · concept-first for C
+            <Sparkles size={14} aria-hidden="true" /> {MODE_META[mode].label} mode · roadmap-driven for C
             developers
           </p>
           <h1>
@@ -261,10 +260,10 @@ function DashboardForMode({ mode }: { mode: LearningMode }) {
             <span> Read code. Review it. Defend it.</span>
           </h1>
           <p className="hero-description">
-            {modeCards.length} leveled concept and code-reading cards across {phases.length} phases, with{' '}
-            {modeLabs.length} diagnosis and review labs, model-answer comparison, and timed mock loops.
-            Shared bridge concepts compare both languages. No syntax trivia—build the mental models that
-            let you read any {MODE_META[mode].label} snippet.
+            {modeQuestions.length} roadmap interview questions and exercises across{' '}
+            {roadmapByTrack[mode].length} {MODE_META[mode].label} modules, with {modeLabs.length}{' '}
+            diagnosis and review labs, reference-context comparison, and timed mock loops. No syntax
+            trivia—build the mental models that let you read any {MODE_META[mode].label} snippet.
           </p>
           <div className="hero-actions">
             {queue.totalDue > 0 ? (
@@ -273,13 +272,13 @@ function DashboardForMode({ mode }: { mode: LearningMode }) {
                 Start today’s review · {queue.totalDue}
               </Link>
             ) : (
-              <Link to={`/learn/${nextCard.id}`} className="btn btn-primary">
+              <Link to={`/learn/${nextQuestion.id}`} className="btn btn-primary">
                 <Play size={16} aria-hidden="true" />
-                Continue with next concept
+                Continue with next question
               </Link>
             )}
             <Link to="/learn" className="btn btn-ghost">
-              Browse the concept bank
+              Browse roadmap questions
               <ArrowRight size={16} aria-hidden="true" />
             </Link>
             <Link to="/playbook" className="btn btn-ghost">
@@ -293,28 +292,28 @@ function DashboardForMode({ mode }: { mode: LearningMode }) {
             </span>
             <span>
               <Layers size={14} aria-hidden="true" /> {MODE_META[mode].title} includes shared C++ ↔ Rust
-              bridge concepts
+              bridge drills
             </span>
           </div>
         </div>
         <div className="hero-side">
-          <div className="hero-ring" style={{ '--pct': `${percent(confidentCards.length, modeCards.length) * 3.6}deg` } as React.CSSProperties}>
+          <div className="hero-ring" style={{ '--pct': `${percent(confidentQuestions.length, modeQuestions.length) * 3.6}deg` } as React.CSSProperties}>
             <div className="hero-ring-inner">
-              <strong>{percent(confidentCards.length, modeCards.length)}%</strong>
-              <span>concepts solid</span>
+              <strong>{percent(confidentQuestions.length, modeQuestions.length)}%</strong>
+              <span>questions solid</span>
             </div>
           </div>
           <div className="hero-side-meta">
             <div>
-              <strong>{introducedCards.length}</strong>
+              <strong>{introducedQuestions.length}</strong>
               <span>introduced</span>
             </div>
             <div>
-              <strong>{confidentCards.length}</strong>
+              <strong>{confidentQuestions.length}</strong>
               <span>confident</span>
             </div>
             <div>
-              <strong>{masteredCards.length}</strong>
+              <strong>{masteredQuestions.length}</strong>
               <span>mastered</span>
             </div>
           </div>
@@ -327,10 +326,10 @@ function DashboardForMode({ mode }: { mode: LearningMode }) {
             <Brain size={18} aria-hidden="true" />
           </span>
           <div>
-            <p className="stat-label">Concepts introduced</p>
+            <p className="stat-label">Questions introduced</p>
             <p className="stat-value">
-              {introducedCards.length}
-              <span> / {modeCards.length}</span>
+              {introducedQuestions.length}
+              <span> / {modeQuestions.length}</span>
             </p>
           </div>
         </div>
@@ -341,8 +340,8 @@ function DashboardForMode({ mode }: { mode: LearningMode }) {
           <div>
             <p className="stat-label">Confident (Good+)</p>
             <p className="stat-value">
-              {confidentCards.length}
-              <span> / {modeCards.length}</span>
+              {confidentQuestions.length}
+              <span> / {modeQuestions.length}</span>
             </p>
           </div>
         </div>
@@ -387,32 +386,32 @@ function DashboardForMode({ mode }: { mode: LearningMode }) {
             <div className="next-card">
               <div className="next-card-main">
                 <div className="card-meta-row">
-                  <TrackBadge track={nextCard.track} />
-                  <PhasePill phase={nextCard.phase} name={phases.find((p) => p.id === nextCard.phase)?.name} />
-                  <DifficultyDots difficulty={nextCard.difficulty} />
-                  <LevelBadge level={cardLevel(nextCard)} />
-                  <span className="muted small">{nextCard.minutes} min</span>
+                  <TrackBadge track={nextQuestion.track} />
+                  <span className="badge badge-soft">Module {nextQuestion.phase}</span>
+                  <DifficultyDots difficulty={nextQuestion.difficulty} />
+                  <LevelBadge level={questionLevel(nextQuestion)} />
+                  <span className="muted small">{nextQuestion.minutes} min</span>
                 </div>
                 <h3>
-                  <InlineMarkdown>{nextCard.title}</InlineMarkdown>
+                  <InlineMarkdown>{nextQuestion.title}</InlineMarkdown>
                 </h3>
                 <p className="next-card-tags">
-                  {nextCard.tags.slice(0, 4).map((tag) => (
+                  {nextQuestion.tags.slice(0, 4).map((tag) => (
                     <span key={tag} className="tag">#{tag}</span>
                   ))}
                 </p>
               </div>
               <Link
-                to={queue.totalDue > 0 ? '/review' : `/learn/${nextCard.id}`}
+                to={queue.totalDue > 0 ? '/review' : `/learn/${nextQuestion.id}`}
                 className="btn btn-primary btn-small"
               >
-                {queue.totalDue > 0 ? 'Start review' : 'Open concept'}
+                {queue.totalDue > 0 ? 'Start review' : 'Open question'}
                 <ArrowRight size={15} aria-hidden="true" />
               </Link>
             </div>
             <div className="queue-breakdown">
               <span>
-                <i className="dot-new" /> {pluralize(queue.newRemaining, 'new card')} available
+                <i className="dot-new" /> {pluralize(queue.newRemaining, 'new question')} available
               </span>
               <span>
                 <RotateCcw size={13} aria-hidden="true" /> {pluralize(queue.dueReviews, 'review')} due
@@ -437,29 +436,29 @@ function DashboardForMode({ mode }: { mode: LearningMode }) {
             <div className="panel-head">
               <div>
                 <p className="eyebrow">Curriculum</p>
-                <h2>Nine phases, one bridge</h2>
+                <h2>{MODE_META[mode].label} roadmap modules</h2>
               </div>
-              <span className="muted small">{confidentCards.length} of {modeCards.length} confident</span>
+              <span className="muted small">{confidentQuestions.length} of {modeQuestions.length} confident</span>
             </div>
             <div className="phase-list">
-              {phaseStats.map(({ phase, total, solid, touched, pct }) => (
+              {moduleStats.map(({ module, total, solid, touched, pct }) => (
                 <Link
-                  key={phase.id}
-                  to={`/learn?phase=${phase.id}`}
+                  key={module.id}
+                  to={`/learn?module=${module.id}`}
                   className="phase-row"
                 >
-                  <span className={`phase-number phase-${phase.id}`}>{phase.id}</span>
+                  <span className="phase-number">{module.number}</span>
                   <div className="phase-row-main">
                     <div className="phase-row-title">
-                      <strong>{phase.name}</strong>
+                      <strong>{module.title}</strong>
                       <span className="muted small">
-                        {touched ? `${solid} solid · ${total} cards` : `${total} cards`}
+                        {touched ? `${solid} solid · ${total} questions` : `${total} questions`}
                       </span>
                     </div>
                     <ProgressBar value={pct} height={6} tone={toneForPercent(pct)} />
-                    <p className="phase-focus">{phase.focus.join(' · ')}</p>
+                    <p className="phase-focus">{module.topics.slice(0, 4).join(' · ')}</p>
                   </div>
-                  <span className="phase-weeks">{phase.weeks}</span>
+                  <span className="phase-weeks">{total} Q</span>
                 </Link>
               ))}
             </div>
@@ -566,7 +565,7 @@ function DashboardForMode({ mode }: { mode: LearningMode }) {
           <section className="panel">
             <div className="panel-head">
               <div>
-                <p className="eyebrow">Concept breadth</p>
+                <p className="eyebrow">Competency breadth</p>
                 <h2>Competency coverage</h2>
               </div>
               <Layers size={18} className="muted" aria-hidden="true" />
@@ -585,7 +584,7 @@ function DashboardForMode({ mode }: { mode: LearningMode }) {
                   />
                   <span className="muted small">
                     {item.touched === 0
-                      ? `No evidence yet · ${item.total} cards available`
+                      ? `No evidence yet · ${item.total} questions available`
                       : `${item.touched} of ${item.total} touched · ${item.confident} confident`}
                   </span>
                 </div>
@@ -616,8 +615,8 @@ function DashboardForMode({ mode }: { mode: LearningMode }) {
             </div>
             <div className="practice-mini">
               <div>
-                <span className="stat-mini-label">Concept bank</span>
-                <strong>{modeCards.length} Q&As</strong>
+                <span className="stat-mini-label">Question bank</span>
+                <strong>{modeQuestions.length} roadmap Qs</strong>
               </div>
               <div>
                 <span className="stat-mini-label">Drills</span>

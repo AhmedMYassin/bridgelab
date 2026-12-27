@@ -18,7 +18,7 @@ import {
   Waypoints,
   X,
 } from 'lucide-react';
-import { cards, drills } from '../../content';
+import { questions, drills } from '../../content';
 import { useProgress } from '../context/ProgressContext';
 import { filterByMode } from '../lib/mode';
 import { buildDrillReviewQueue, buildReviewQueue } from '../lib/progress';
@@ -57,11 +57,11 @@ export function Layout() {
   const { store, updateSettings } = useProgress();
   const mode = store.settings.mode;
 
-  const modeCards = useMemo(() => (mode ? filterByMode(cards, mode) : []), [mode]);
+  const modeQuestions = useMemo(() => (mode ? filterByMode(questions, mode) : []), [mode]);
   const modeDrills = useMemo(() => (mode ? filterByMode(drills, mode) : []), [mode]);
-  const queue = useMemo(() => buildReviewQueue(modeCards, store), [modeCards, store]);
+  const queue = useMemo(() => buildReviewQueue(modeQuestions, store), [modeQuestions, store]);
   const drillQueue = useMemo(() => buildDrillReviewQueue(modeDrills, store), [modeDrills, store]);
-  const introduced = modeCards.filter((card) => store.cards[card.id]).length;
+  const introduced = modeQuestions.filter((question) => store.cards[question.id]).length;
   const dueCount = queue.totalDue;
   const dueDrills = drillQueue.length;
   const theme = store.settings.theme;
@@ -159,11 +159,11 @@ export function Layout() {
           <div className="sidebar-progress">
             <div className="sidebar-progress-row">
               <span>
-                <Code2 size={14} aria-hidden="true" /> {mode === 'cpp' ? 'C++' : 'Rust'} mode bank
+                <Code2 size={14} aria-hidden="true" /> {mode === 'cpp' ? 'C++' : 'Rust'} question bank
               </span>
-              <span>{introduced}/{modeCards.length}</span>
+              <span>{introduced}/{modeQuestions.length}</span>
             </div>
-            <ProgressBar value={(introduced / Math.max(1, modeCards.length)) * 100} height={5} />
+            <ProgressBar value={(introduced / Math.max(1, modeQuestions.length)) * 100} height={5} />
           </div>
           <button type="button" className="theme-toggle" onClick={toggleTheme}>
             {isLight ? <Moon size={15} aria-hidden="true" /> : <Sun size={15} aria-hidden="true" />}

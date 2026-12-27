@@ -87,22 +87,22 @@ const READINESS = [
 
 const PRACTICE_LINKS = [
   {
-    to: '/learn?type=reading',
+    to: '/learn?kind=interview',
     icon: BookOpen,
-    title: 'Code-reading cards',
-    body: 'Read a snippet, state its contract, then reveal the model answer.',
+    title: 'Roadmap interview questions',
+    body: 'Answer a module interview question, then compare with the module context.',
   },
   {
-    to: '/learn?type=debug',
+    to: '/learn?kind=exercise',
     icon: ShieldAlert,
-    title: 'Debug cards',
-    body: 'Triage diagnostics, sanitizer reports, and failure symptoms by root cause.',
+    title: 'Roadmap exercises',
+    body: 'Work a module exercise and check the objectives, topics, and exit skills.',
   },
   {
-    to: '/learn?type=predict',
-    icon: Brain,
-    title: 'Predict cards',
-    body: 'Predict behavior or compiler outcome before revealing the explanation.',
+    to: '/roadmap',
+    icon: Layers,
+    title: 'Roadmap modules',
+    body: 'Read prerequisites, topics, mini-projects, and track module progress.',
   },
   {
     to: '/labs/code',
@@ -156,9 +156,9 @@ export function Playbook() {
         title="Read any snippet. Learn concepts, not syntax."
         description={`The goal is not to memorize keywords. It is to build durable mental models of ownership, lifetimes, dispatch, errors, concurrency, and build contracts, so an unfamiliar snippet or diagnostic becomes readable. This page shows the ${modeLabel} lens and the shared bridge lens; the other language lens appears when you switch modes.`}
         actions={
-          <Link to="/learn?type=reading" className="btn btn-primary">
+          <Link to="/learn?kind=interview" className="btn btn-primary">
             <BookOpen size={16} aria-hidden="true" />
-            Practice reading
+            Practice questions
           </Link>
         }
       />
@@ -169,7 +169,7 @@ export function Playbook() {
           <h2>Concepts first. Syntax second. Code reading always.</h2>
           <p>
             BridgeLab asks you to explain the <strong>mechanism</strong>, the <strong>trade-off</strong>, and the{' '}
-            <strong>failure mode</strong> before revealing a model answer. Syntax is a surface detail you can look
+            <strong>failure mode</strong> before revealing the reference context. Syntax is a surface detail you can look
             up. Concepts tell you what a snippet is trying to do, what it assumes, and where it breaks.
           </p>
         </div>
@@ -335,7 +335,7 @@ export function Playbook() {
         </div>
         <p className="panel-note">
           Recalling an answer in your mind before revealing is the core exercise: it trains retrieval, exposes gaps, and makes
-          comparison against the model answer meaningful. Reveal the answer, then grade yourself honestly.
+          comparison against the reference context meaningful. Reveal the context, then grade yourself honestly.
         </p>
       </section>
     </div>

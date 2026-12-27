@@ -1,6 +1,6 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CodeXml, Cog } from 'lucide-react';
-import { allBuildLabs, allCodeLabs, cards, drills } from '../../content';
+import { allBuildLabs, allCodeLabs, questions, drills, roadmapByTrack } from '../../content';
 import { useProgress } from '../context/ProgressContext';
 import { LEARNING_MODES, MODE_META, modeIncludesTrack } from '../lib/mode';
 import type { LearningMode, Track } from '../types';
@@ -13,8 +13,8 @@ const MODE_ICONS: Record<LearningMode, typeof CodeXml> = {
 function detailRouteFor(pathname: string): { listPath: string; track: Track } | null {
   if (pathname.startsWith('/learn/')) {
     const id = decodeURIComponent(pathname.slice('/learn/'.length));
-    const card = cards.find((item) => item.id === id);
-    return card ? { listPath: '/learn', track: card.track } : null;
+    const question = questions.find((item) => item.id === id);
+    return question ? { listPath: '/learn', track: question.track } : null;
   }
   if (pathname.startsWith('/labs/code/')) {
     const id = decodeURIComponent(pathname.slice('/labs/code/'.length));
@@ -63,23 +63,17 @@ export function ModeSwitch({
       return;
     }
 
-    // Learn filters live in the URL. Drop only the filters that no longer make
-    // sense; phase, type, level, status, and search stay intact.
+    // Learn filters live in the URL. Drop only a module filter that no longer
+    // exists in the next mode; kind, status, and search stay intact.
     if (location.pathname === '/learn') {
       const params = new URLSearchParams(location.search);
-      const track = params.get('track');
-      if (track && track !== 'all' && !modeIncludesTrack(next, track as Track)) {
-        params.delete('track');
-      }
-      const familyId = params.get('family');
+      const moduleId = params.get('module');
       if (
-        familyId &&
-        familyId !== 'all' &&
-        !cards.some(
-          (card) => card.familyId === familyId && modeIncludesTrack(next, card.track),
-        )
+        moduleId &&
+        moduleId !== 'all' &&
+        !roadmapByTrack[next].some((module) => module.id === moduleId)
       ) {
-        params.delete('family');
+        params.delete('module');
       }
       const search = params.toString();
       navigate({ pathname: '/learn', search: search ? `?${search}` : '' }, { replace: true });

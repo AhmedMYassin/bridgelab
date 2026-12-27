@@ -18,20 +18,18 @@ import {
   Timer,
   Trophy,
 } from 'lucide-react';
-import { allBuildLabs, allCodeLabs, cards, phases } from '../../content';
+import { allBuildLabs, allCodeLabs, questions, phases } from '../../content';
 import { useProgress } from '../context/ProgressContext';
 import { filterByMode, MODE_META, sessionBelongsToMode } from '../lib/mode';
 import { formatDuration, formatRelative } from '../lib/progress';
 import {
-  CARD_TYPE_LABEL,
-  cardCompetency,
-  cardLevel,
+  itemCompetency as competencyOf,
+  questionLevel,
   labLevel,
   qualityScore,
 } from '../lib/ui';
 import { selectedRoleBoost } from '../lib/roles';
 import type {
-  Card,
   Competency,
   Grade,
   Lab,
@@ -39,10 +37,11 @@ import type {
   Level,
   MockQuestionResult,
   MockSession,
+  RoadmapQuestion,
   RoleOverlay,
   Track,
 } from '../types';
-import { CardAnswer, CardPrompt } from '../components/CardContent';
+import { QuestionContext, QuestionPrompt } from '../components/QuestionContent';
 import { CodeBlock } from '../components/CodeBlock';
 import { InlineMarkdown, Markdown } from '../components/Markdown';
 import {
@@ -58,7 +57,7 @@ import {
 type MockFocus = 'mixed' | Track;
 type MockMode = 'quick' | 'staff-loop';
 type MockItem =
-  | { key: string; kind: 'card'; card: Card }
+  | { key: string; kind: 'question'; question: RoadmapQuestion }
   | { key: string; kind: 'lab'; lab: Lab };
 
 function focusOptionsFor(mode: LearningMode): { value: MockFocus; label: string; description: string }[] {
@@ -67,7 +66,7 @@ function focusOptionsFor(mode: LearningMode): { value: MockFocus; label: string;
     {
       value: 'mixed',
       label: `${label} mode`,
-      description: `All ${label} and shared bridge prompts, cards, and labs.`,
+      description: `All ${label} and shared bridge prompts, roadmap questions, and labs.`,
     },
     {
       value: mode,
@@ -80,7 +79,7 @@ function focusOptionsFor(mode: LearningMode): { value: MockFocus; label: string;
     {
       value: 'shared',
       label: 'Shared bridge',
-      description: 'Cross-language concepts, linking, concurrency, and FFI.',
+      description: 'Cross-language questions, linking, concurrency, and FFI.',
     },
   ];
 }
@@ -111,24 +110,27 @@ const STAFF_BLUEPRINT: BlueprintSlot[] = [
     label: 'Semantics & prediction',
     description: 'Explain a rule and trace what the code does.',
     match: (item) =>
-      item.kind === 'card' &&
-      ['concept', 'contrast', 'predict'].includes(item.card.type) &&
-      itemLevel(item) <= 2,
+      (item.kind === 'question' &&
+        itemLevel(item) <= 2 &&
+        (item.question.competency === 'language-semantics' ||
+          item.question.tags.some((tag) => /semantic|predict|type|value|initial/.test(tag)))) ||
+      (item.kind === 'lab' && itemLevel(item) <= 2),
   },
   {
     label: 'Read unfamiliar code',
     description: 'Read a snippet or diagnostic without running it.',
-    match: (item) =>
-      (item.kind === 'card' && item.card.code !== undefined) ||
-      (item.kind === 'lab' && item.lab.code !== undefined),
+    match: (item) => item.kind === 'lab' && item.lab.code !== undefined,
   },
   {
     label: 'Senior review',
     description: 'Find correctness, lifetime, or concurrency issues in a diff.',
     match: (item) =>
       itemLevel(item) >= 3 &&
-      (item.kind === 'card'
-        ? item.card.type === 'review' || item.card.type === 'debug'
+      (item.kind === 'question'
+        ? item.question.questionKind === 'interview' ||
+          item.question.competency === 'errors-safety' ||
+          item.question.competency === 'ownership-lifetimes' ||
+          item.question.tags.some((tag) => /review|debug|audit/.test(tag))
         : item.lab.kind === 'review'),
   },
   {
@@ -157,8 +159,8 @@ const STAFF_BLUEPRINT: BlueprintSlot[] = [
     description: 'Design trade-offs, failure behavior, and rollout under ambiguity.',
     match: (item) =>
       itemLevel(item) >= 3 &&
-      (item.kind === 'card'
-        ? ['design', 'incident', 'behavioral'].includes(item.card.type)
+      (item.kind === 'question'
+        ? item.question.questionKind === 'interview'
         : item.lab.level === 4),
   },
   {
@@ -166,24 +168,21 @@ const STAFF_BLUEPRINT: BlueprintSlot[] = [
     description: 'Show cross-team judgment, migration planning, or leadership.',
     match: (item) =>
       itemLevel(item) === 4 &&
-      (item.kind === 'card'
-        ? item.card.type === 'behavioral' ||
-          item.card.type === 'incident' ||
-          item.card.type === 'design' ||
-          (item.card.staffSignal?.length ?? 0) > 0
+      (item.kind === 'question'
+        ? item.question.questionKind === 'interview'
         : (item.lab.staffSignal?.length ?? 0) > 0),
   },
 ];
 
 function mockPool(focus: MockFocus, mode: LearningMode): MockItem[] {
   const matchesFocus = (track: Track) => focus === 'mixed' || track === focus;
-  const cardItems: MockItem[] = filterByMode(cards, mode)
-    .filter((card) => matchesFocus(card.track))
-    .map((card) => ({ key: `card:${card.id}`, kind: 'card', card }));
+  const questionItems: MockItem[] = filterByMode(questions, mode)
+    .filter((question) => matchesFocus(question.track))
+    .map((question) => ({ key: `question:${question.id}`, kind: 'question', question }));
   const labItems: MockItem[] = filterByMode([...allCodeLabs, ...allBuildLabs], mode)
     .filter((lab) => matchesFocus(lab.track))
     .map((lab) => ({ key: `lab:${lab.id}`, kind: 'lab', lab }));
-  return [...cardItems, ...labItems];
+  return [...questionItems, ...labItems];
 }
 
 function shuffled<T>(items: T[]): T[] {
@@ -196,31 +195,31 @@ function shuffled<T>(items: T[]): T[] {
 }
 
 function itemTrack(item: MockItem): Track {
-  return item.kind === 'card' ? item.card.track : item.lab.track;
+  return item.kind === 'question' ? item.question.track : item.lab.track;
 }
 
 function itemPhase(item: MockItem): number {
-  return item.kind === 'card' ? item.card.phase : item.lab.phase;
+  return item.kind === 'question' ? item.question.phase : item.lab.phase;
 }
 
 function itemTitle(item: MockItem): string {
-  return item.kind === 'card' ? item.card.title : item.lab.title;
+  return item.kind === 'question' ? item.question.title : item.lab.title;
 }
 
 function itemMinutes(item: MockItem): number {
-  return item.kind === 'card' ? item.card.minutes : item.lab.minutes;
+  return item.kind === 'question' ? item.question.minutes : item.lab.minutes;
 }
 
 function itemLevel(item: MockItem): Level {
-  return item.kind === 'card' ? cardLevel(item.card) : labLevel(item.lab);
+  return item.kind === 'question' ? questionLevel(item.question) : labLevel(item.lab);
 }
 
 function itemCompetency(item: MockItem): Competency | undefined {
-  return item.kind === 'card' ? cardCompetency(item.card) : cardCompetency(item.lab);
+  return item.kind === 'question' ? competencyOf(item.question) : competencyOf(item.lab);
 }
 
 function itemTags(item: MockItem): string[] {
-  return item.kind === 'card' ? item.card.tags : item.lab.tags;
+  return item.kind === 'question' ? item.question.tags : item.lab.tags;
 }
 
 function itemRoleBoost(item: MockItem, roles: RoleOverlay['id'][]): number {
@@ -228,7 +227,7 @@ function itemRoleBoost(item: MockItem, roles: RoleOverlay['id'][]): number {
     {
       tags: itemTags(item),
       title: itemTitle(item),
-      type: item.kind === 'card' ? item.card.type : item.lab.kind,
+      type: item.kind === 'question' ? item.question.questionKind : item.lab.kind,
       competency: itemCompetency(item),
       track: itemTrack(item),
     },
@@ -289,13 +288,15 @@ function buildStaffLoop(pool: MockItem[], roles: RoleOverlay['id'][]): { items: 
 }
 
 function itemKindLabel(item: MockItem): string {
-  if (item.kind === 'card') return CARD_TYPE_LABEL[item.card.type];
+  if (item.kind === 'question') {
+    return item.question.questionKind === 'exercise' ? 'Exercise' : 'Interview question';
+  }
   return item.lab.kind === 'build' ? 'Build lab' : 'Code lab';
 }
 
-function MockQuestion({ item, mode }: { item: MockItem; mode: LearningMode }) {
-  if (item.kind === 'card') {
-    return <CardPrompt card={item.card} mode={mode} showTitle={false} />;
+function MockQuestion({ item }: { item: MockItem }) {
+  if (item.kind === 'question') {
+    return <QuestionPrompt question={item.question} showTitle={false} />;
   }
   return (
     <div className="prompt-block">
@@ -308,9 +309,9 @@ function MockQuestion({ item, mode }: { item: MockItem; mode: LearningMode }) {
   );
 }
 
-function MockAnswer({ item, mode }: { item: MockItem; mode: LearningMode }) {
-  if (item.kind === 'card') {
-    return <CardAnswer card={item.card} mode={mode} />;
+function MockAnswer({ item }: { item: MockItem }) {
+  if (item.kind === 'question') {
+    return <QuestionContext question={item.question} />;
   }
   return (
     <div className="answer-block">
@@ -431,7 +432,7 @@ function MockInterviewSession({ mode }: { mode: LearningMode }) {
     const nextResults: MockQuestionResult[] = [
       ...results,
       {
-        itemId: current.kind === 'card' ? current.card.id : current.lab.id,
+        itemId: current.kind === 'question' ? current.question.id : current.lab.id,
         title: itemTitle(current),
         note: '',
         grade: value,
@@ -489,7 +490,11 @@ function MockInterviewSession({ mode }: { mode: LearningMode }) {
           <header className="study-head">
             <div className="card-meta-row">
               <TrackBadge track={itemTrack(current)} />
-              <PhasePill phase={itemPhase(current)} name={phaseName} />
+              {current.kind === 'question' ? (
+                <span className="badge badge-soft">Module {current.question.phase}</span>
+              ) : (
+                <PhasePill phase={itemPhase(current)} name={phaseName} />
+              )}
               <span className="badge badge-type">{itemKindLabel(current)}</span>
               <LevelBadge level={itemLevel(current)} />
               <CompetencyBadge competency={itemCompetency(current)} />
@@ -507,19 +512,19 @@ function MockInterviewSession({ mode }: { mode: LearningMode }) {
           </header>
 
           <div className="study-body">
-            <MockQuestion item={current} mode={mode} />
+            <MockQuestion item={current} />
 
             {step === 'answer' ? (
               <div className="reveal-panel">
                 <p>The timer keeps running. Submit when you have your answer in mind.</p>
                 <button type="button" className="btn btn-primary btn-large" onClick={submitAnswer}>
                   <Eye size={17} aria-hidden="true" />
-                  Submit & reveal model answer
+                  Submit & reveal answer
                 </button>
               </div>
             ) : (
               <>
-                <MockAnswer item={current} mode={mode} />
+                <MockAnswer item={current} />
                 <SelfGrade
                   onGrade={handleGrade}
                   label={index + 1 >= questions.length ? 'Grade your answer — this finishes the mock' : 'Grade your answer'}
@@ -545,7 +550,7 @@ function MockInterviewSession({ mode }: { mode: LearningMode }) {
         <PageHeader
           eyebrow="Mock interview"
           title="Debrief"
-          description="Review the answers you found hardest first. Then revisit the concepts and labs you marked Hard."
+          description="Review the answers you found hardest first. Then revisit the questions and labs you marked Hard."
           actions={
             <button type="button" className="btn btn-ghost" onClick={() => setStage('setup')}>
               <ArrowLeft size={16} aria-hidden="true" />
@@ -574,12 +579,12 @@ function MockInterviewSession({ mode }: { mode: LearningMode }) {
                   : score >= 80
                     ? 'Quick drill complete. Keep the recall warm.'
                     : score >= 60
-                      ? 'Useful quick drill — a few concepts need another pass.'
-                      : 'Useful diagnostic. Turn the misses into review cards.'}
+                      ? 'Useful quick drill — a few questions need another pass.'
+                      : 'Useful diagnostic. Turn the misses into review questions.'}
               </h2>
               <p>
                 {good} of {total} answers were Good or Easy. The score is a self-assessment signal, not a hiring
-                verdict. Staff-loop gates require repeated, varied evidence across cards, labs, and full loops.
+                verdict. Staff-loop gates require repeated, varied evidence across questions, labs, and full loops.
               </p>
             </div>
           </div>
@@ -607,7 +612,7 @@ function MockInterviewSession({ mode }: { mode: LearningMode }) {
           {results.map((result, resultIndex) => {
             const item = questions.find(
               (question) =>
-                (question.kind === 'card' ? question.card.id : question.lab.id) === result.itemId,
+                (question.kind === 'question' ? question.question.id : question.lab.id) === result.itemId,
             );
             return (
               <details key={`${result.itemId}-${resultIndex}`} className="debrief-item" open={result.grade < 2}>
@@ -630,7 +635,7 @@ function MockInterviewSession({ mode }: { mode: LearningMode }) {
                       <p>{result.note}</p>
                     </div>
                   )}
-                  {item && <MockAnswer item={item} mode={mode} />}
+                  {item && <MockAnswer item={item} />}
                 </div>
               </details>
             );
@@ -650,7 +655,7 @@ function MockInterviewSession({ mode }: { mode: LearningMode }) {
             Change setup
           </button>
           <Link to="/review" className="btn btn-ghost">
-            Review weak cards
+            Review weak questions
             <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </div>
@@ -663,7 +668,7 @@ function MockInterviewSession({ mode }: { mode: LearningMode }) {
       <PageHeader
         eyebrow={`Mock interview · ${MODE_META[mode].label} mode`}
         title="Practice thinking out loud"
-        description={`A timed practice loop with quick drills or a blueprinted staff loop. Prompts come from ${MODE_META[mode].label} and shared bridge material. Recall an answer, reveal the model answer, then grade yourself honestly.`}
+        description={`A timed practice loop with quick drills or a blueprinted staff loop. Prompts come from ${MODE_META[mode].label} and shared bridge material. Recall an answer, reveal the reference context, then grade yourself honestly.`}
       />
 
       <div className="mock-layout">
@@ -753,7 +758,7 @@ function MockInterviewSession({ mode }: { mode: LearningMode }) {
               <strong>{pool.length}</strong> prompts available in {focusLabel(focus, mode)}
             </span>
             <span className="muted small">
-              {pool.filter((item) => item.kind === 'card').length} concepts · {pool.filter((item) => item.kind === 'lab').length} labs
+              {pool.filter((item) => item.kind === 'question').length} roadmap questions · {pool.filter((item) => item.kind === 'lab').length} labs
             </span>
           </div>
 
@@ -793,7 +798,7 @@ function MockInterviewSession({ mode }: { mode: LearningMode }) {
               <li>
                 <span>2</span>
                 <div>
-                  <strong>Reveal and compare the model answer.</strong>
+                  <strong>Reveal and compare the reference context.</strong>
                   <p>Mark Good only if your explanation was complete and accurate.</p>
                 </div>
               </li>
@@ -801,7 +806,7 @@ function MockInterviewSession({ mode }: { mode: LearningMode }) {
                 <span>3</span>
                 <div>
                   <strong>Debrief the misses.</strong>
-                  <p>Re-read the weak concepts, then open them in Learn and Review to reschedule them. Staff-loop results feed the evidence gates.</p>
+                  <p>Re-read the weak questions, then open them in Learn and Review to reschedule them. Staff-loop results feed the evidence gates.</p>
                 </div>
               </li>
             </ol>

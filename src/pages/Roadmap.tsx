@@ -223,7 +223,7 @@ export function Roadmap() {
       <PageHeader
         eyebrow={`Roadmap · ${MODE_META[mode].label} mode`}
         title="A complete C++ and Rust engineering path."
-        description={`${MODE_META[mode].label} modules, prerequisites, objectives, practice, mini-projects, and interview focus in one place. Checkpoints are manual study notes kept in this browser; mastery still needs evidence from cards, labs, and mocks.`}
+        description={`${MODE_META[mode].label} modules, prerequisites, objectives, practice, mini-projects, and interview focus in one place. Checkpoints are manual study notes kept in this browser; mastery still needs evidence from roadmap questions, labs, and mocks.`}
         actions={
           lessonsForMode.length > 0 ? (
             <Link
@@ -490,7 +490,7 @@ export function LessonDetail() {
           ))}
         </div>
         <p className="panel-note">
-          Track completion on the module card in the roadmap: exercises, mini-project, and interview
+          Track completion on the module in the roadmap: exercises, mini-project, and interview
           readiness are separate checkpoints.
         </p>
         <div className="lesson-footer-actions">
@@ -498,8 +498,8 @@ export function LessonDetail() {
             <ArrowLeft size={15} aria-hidden="true" />
             Back to roadmap
           </Link>
-          <Link to="/learn?type=reading" className="btn btn-primary">
-            Practice code reading
+          <Link to="/learn?kind=interview" className="btn btn-primary">
+            Practice roadmap questions
             <ArrowRight size={15} aria-hidden="true" />
           </Link>
         </div>

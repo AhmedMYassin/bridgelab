@@ -73,7 +73,6 @@ fn main() {
     scope: 'snippet',
     artifact: 'trace',
     familyId: 'shared-graphs',
-    cardId: 'rust-rc-refcell-runtime-checks',
     standard: 'Rust 2021/2024',
     rubric: {
       mustHit: [
@@ -162,7 +161,6 @@ fn main() {
     scope: 'snippet',
     artifact: 'trace',
     familyId: 'shared-graphs',
-    cardId: 'rust-rc-refcell-runtime-checks',
     standard: 'Rust 2021/2024',
     rubric: {
       mustHit: [
@@ -276,7 +274,6 @@ fn main() {
     scope: 'snippet',
     artifact: 'diff',
     familyId: 'shared-graphs',
-    cardId: 'rust-rc-refcell-runtime-checks',
     standard: 'Rust 2021/2024',
     rubric: {
       mustHit: [
@@ -347,7 +344,6 @@ struct CallGraph {
     scope: 'module',
     artifact: 'design',
     familyId: 'shared-graphs',
-    cardId: 'rust-arena-index-graph-design',
     standard: 'Rust 2021/2024',
     rubric: {
       mustHit: [
@@ -474,7 +470,6 @@ struct Task {
     scope: 'module',
     artifact: 'code',
     familyId: 'shared-graphs',
-    cardId: 'rust-arena-index-graph-design',
     standard: 'Rust 2021/2024',
     rubric: {
       mustHit: [

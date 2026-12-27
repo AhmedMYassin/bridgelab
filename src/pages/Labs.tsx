@@ -17,7 +17,7 @@ import { allBuildLabs, allCodeLabs, phases } from '../../content';
 import { useProgress } from '../context/ProgressContext';
 import { filterByMode, MODE_META, modeIncludesTrack, tracksForMode } from '../lib/mode';
 import { formatRelative } from '../lib/progress';
-import { cardCompetency, labLevel } from '../lib/ui';
+import { itemCompetency, labLevel } from '../lib/ui';
 import type { Lab, LearningMode, Track } from '../types';
 import { CodeBlock } from '../components/CodeBlock';
 import { InlineMarkdown, Markdown } from '../components/Markdown';
@@ -143,7 +143,7 @@ export function LabListPage({ kind }: { kind: LabKindParam }) {
           title={config.emptyTitle}
           action={
             <Link to="/learn" className="btn btn-primary">
-              Browse concepts
+              Browse roadmap questions
             </Link>
           }
         >
@@ -305,7 +305,7 @@ export function LabDetailPage({ kind }: { kind: LabKindParam }) {
             <PhasePill phase={lab.phase} name={phase?.name} />
             <span className="badge badge-type">{config.eyebrow}</span>
             <LevelBadge level={labLevel(lab)} />
-            <CompetencyBadge competency={cardCompetency(lab)} />
+            <CompetencyBadge competency={itemCompetency(lab)} />
             <ScopeBadge scope={lab.scope} />
             <span className="meta-time">
               <Clock3 size={13} aria-hidden="true" /> {lab.minutes} min

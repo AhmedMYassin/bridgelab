@@ -10,7 +10,7 @@ import {
   RotateCcw,
   Sparkles,
 } from 'lucide-react';
-import { cards, phases } from '../../content';
+import { questions } from '../../content';
 import { useProgress } from '../context/ProgressContext';
 import { filterByMode, MODE_META } from '../lib/mode';
 import {
@@ -19,21 +19,19 @@ import {
   getNextDue,
   scheduleCard,
 } from '../lib/progress';
-import { GRADE_META, GRADES, cardCompetency, cardLevel, pluralize, shuffle } from '../lib/ui';
+import { GRADE_META, GRADES, itemCompetency, questionLevel, pluralize, shuffle } from '../lib/ui';
 import type { Grade, LearningMode, ReviewQueueItem } from '../types';
-import { CardAnswer, CardPrompt } from '../components/CardContent';
+import { QuestionContext, QuestionPrompt } from '../components/QuestionContent';
 import {
   CompetencyBadge,
   DifficultyDots,
   EmptyState,
   LevelBadge,
   PageHeader,
-  PhasePill,
   ProgressBar,
   ScopeBadge,
   SelfGrade,
   TrackBadge,
-  TypeBadge,
 } from '../components/ui';
 
 interface SessionSummary {
@@ -41,17 +39,17 @@ interface SessionSummary {
   total: number;
 }
 
-function practiceAhead(cardsWithProgress: typeof cards, store: ReturnType<typeof useProgress>['store']): ReviewQueueItem[] {
-  const candidates = cardsWithProgress.filter((card) => {
-    const progress = store.cards[card.id];
+function practiceAhead(questionsWithProgress: typeof questions, store: ReturnType<typeof useProgress>['store']): ReviewQueueItem[] {
+  const candidates = questionsWithProgress.filter((question) => {
+    const progress = store.cards[question.id];
     return !progress || progress.lastGrade < 2;
   });
-  const fallback = cardsWithProgress.filter(
-    (card) => !candidates.some((candidate) => candidate.id === card.id),
+  const fallback = questionsWithProgress.filter(
+    (question) => !candidates.some((candidate) => candidate.id === question.id),
   );
   return shuffle([...candidates, ...fallback])
     .slice(0, 5)
-    .map((card) => ({ card, progress: store.cards[card.id], isNew: !store.cards[card.id] }));
+    .map((question) => ({ question, progress: store.cards[question.id], isNew: !store.cards[question.id] }));
 }
 
 export function Review() {
@@ -65,8 +63,8 @@ export function Review() {
 function ReviewSession({ mode }: { mode: LearningMode }) {
   const { store, grade } = useProgress();
   const now = useMemo(() => new Date(), []);
-  const modeCards = useMemo(() => filterByMode(cards, mode), [mode]);
-  const [queue, setQueue] = useState<ReviewQueueItem[]>(() => buildReviewQueue(modeCards, store, now).queue);
+  const modeQuestions = useMemo(() => filterByMode(questions, mode), [mode]);
+  const [queue, setQueue] = useState<ReviewQueueItem[]>(() => buildReviewQueue(modeQuestions, store, now).queue);
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [summary, setSummary] = useState<SessionSummary>({ grades: [], total: 0 });
@@ -74,18 +72,18 @@ function ReviewSession({ mode }: { mode: LearningMode }) {
 
   const current = queue[index];
   const done = queue.length > 0 && index >= queue.length;
-  const nextDue = getNextDue(store, now, modeCards);
+  const nextDue = getNextDue(store, now, modeQuestions);
 
   useEffect(() => {
     setRevealed(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [current?.card.id]);
+  }, [current?.question.id]);
 
   const advance = useCallback(
     (value: Grade) => {
       if (!current) return;
-      const preview = scheduleCard(current.progress, current.card.id, value);
-      grade(current.card.id, value);
+      const preview = scheduleCard(current.progress, current.question.id, value);
+      grade(current.question.id, value);
       setSummary((previous) => ({
         grades: [...previous.grades, value],
         total: previous.total + 1,
@@ -98,7 +96,7 @@ function ReviewSession({ mode }: { mode: LearningMode }) {
   );
 
   const startFresh = () => {
-    const next = buildReviewQueue(modeCards, store, new Date()).queue;
+    const next = buildReviewQueue(modeQuestions, store, new Date()).queue;
     setQueue(next);
     setIndex(0);
     setRevealed(false);
@@ -107,7 +105,7 @@ function ReviewSession({ mode }: { mode: LearningMode }) {
   };
 
   const startAhead = () => {
-    setQueue(practiceAhead(modeCards, store));
+    setQueue(practiceAhead(modeQuestions, store));
     setIndex(0);
     setRevealed(false);
     setResult(null);
@@ -133,13 +131,13 @@ function ReviewSession({ mode }: { mode: LearningMode }) {
           <div className="summary-icon" aria-hidden="true">
             <PartyPopper size={30} />
           </div>
-          <h2>{summary.total} {summary.total === 1 ? 'concept' : 'concepts'} reviewed</h2>
+          <h2>{summary.total} {summary.total === 1 ? 'question' : 'questions'} reviewed</h2>
           <p className="summary-subtitle">
             {accuracy >= 80
               ? 'Strong recall. Your intervals will stretch out.'
               : accuracy >= 50
-                ? 'Solid work. The cards you marked Hard will come back sooner.'
-                : 'These ideas are still forming. Re-read the model answers and try again after a short break.'}
+                ? 'Solid work. The questions you marked Hard will come back sooner.'
+                : 'These ideas are still forming. Re-read the module context and try again after a short break.'}
           </p>
           <div className="summary-stats">
             <div>
@@ -156,17 +154,17 @@ function ReviewSession({ mode }: { mode: LearningMode }) {
           {result && (
             <p className="summary-next">
               <Clock3 size={14} aria-hidden="true" />
-              The last card returns {formatDue(result.due)}.
+              The last question returns {formatDue(result.due)}.
             </p>
           )}
           <div className="summary-actions">
             <button type="button" className="btn btn-primary" onClick={startFresh}>
               <RotateCcw size={16} aria-hidden="true" />
-              Check for more due cards
+              Check for more due questions
             </button>
             <button type="button" className="btn btn-secondary" onClick={startAhead}>
               <Compass size={16} aria-hidden="true" />
-              Practice ahead · 5 cards
+              Practice ahead · 5 questions
             </button>
             <Link to="/" className="btn btn-ghost">
               <ArrowLeft size={16} aria-hidden="true" />
@@ -175,7 +173,7 @@ function ReviewSession({ mode }: { mode: LearningMode }) {
           </div>
         </section>
         <p className="review-footnote">
-          Need to look something up? <Link to="/learn" className="text-link">Browse the concept bank</Link>.
+          Need to look something up? <Link to="/learn" className="text-link">Browse the question bank</Link>.
         </p>
       </div>
     );
@@ -188,32 +186,31 @@ function ReviewSession({ mode }: { mode: LearningMode }) {
         <PageHeader
           eyebrow={`Spaced review · ${MODE_META[mode].label} mode`}
           title="Review"
-          description="Recall first, then reveal. Cards return at growing intervals based on how confidently you explain them."
+          description="Recall first, then reveal. Questions return at growing intervals based on how confidently you explain them."
         />
         <EmptyState
           icon={<CheckCircle2 size={30} />}
-          title={reviewedToday > 0 ? 'No more cards due right now' : 'Nothing is due yet'}
+          title={reviewedToday > 0 ? 'No more questions due right now' : 'Nothing is due yet'}
           action={
             <div className="empty-actions">
               <Link to="/learn" className="btn btn-primary">
-                Browse concepts
+                Browse roadmap questions
               </Link>
               <button type="button" className="btn btn-secondary" onClick={startAhead}>
                 <Compass size={16} aria-hidden="true" />
-                Practice ahead · 5 cards
+                Practice ahead · 5 questions
               </button>
             </div>
           }
         >
           {nextDue
-            ? `The next scheduled card is due ${formatDue(nextDue, new Date())}. New cards unlock up to your daily limit, or you can practice ahead without changing the schedule.`
-            : 'Finish a concept card or lab first, and it will enter the spaced-repetition schedule.'}
+            ? `The next scheduled question is due ${formatDue(nextDue, new Date())}. New questions unlock up to your daily limit, or you can practice ahead without changing the schedule.`
+            : 'Answer a roadmap question or lab first, and it will enter the spaced-repetition schedule.'}
         </EmptyState>
       </div>
     );
   }
 
-  const phase = phases.find((item) => item.id === current.card.phase);
   const currentPct = Math.round((index / queue.length) * 100);
 
   return (
@@ -233,7 +230,7 @@ function ReviewSession({ mode }: { mode: LearningMode }) {
       <section className="review-status" aria-label="Session progress">
         <div className="review-status-top">
           <span>
-            <strong>{index + 1}</strong> of {queue.length} cards
+            <strong>{index + 1}</strong> of {queue.length} questions
           </span>
           <span className="muted small">
             {summary.total > 0
@@ -247,38 +244,38 @@ function ReviewSession({ mode }: { mode: LearningMode }) {
       <article className="study-card review-card">
         <header className="study-head">
           <div className="card-meta-row">
-            <TrackBadge track={current.card.track} />
-            <PhasePill phase={current.card.phase} name={phase?.name} />
-            <TypeBadge type={current.card.type} />
-            <LevelBadge level={cardLevel(current.card)} />
-            <CompetencyBadge competency={cardCompetency(current.card)} />
-            <ScopeBadge scope={current.card.scope} />
-            <DifficultyDots difficulty={current.card.difficulty} />
+            <TrackBadge track={current.question.track} />
+            <span className="badge badge-soft">Module {current.question.phase}</span>
+            <span className="badge badge-type">{current.question.questionKind === 'exercise' ? 'Exercise' : 'Interview question'}</span>
+            <LevelBadge level={questionLevel(current.question)} />
+            <CompetencyBadge competency={itemCompetency(current.question)} />
+            <ScopeBadge scope={current.question.scope} />
+            <DifficultyDots difficulty={current.question.difficulty} />
             <span className="badge badge-soft">
-              {current.isNew ? 'New card' : 'Scheduled review'}
+              {current.isNew ? 'New question' : 'Scheduled review'}
             </span>
           </div>
-          <h1>{current.card.title}</h1>
+          <h1>{current.question.title}</h1>
         </header>
 
         <div className="study-body">
-          <CardPrompt card={current.card} mode={mode} showTitle={false} />
+          <QuestionPrompt question={current.question} showTitle={false} />
 
           {!revealed ? (
             <div className="reveal-panel">
-              <p>Recall your answer in your mind, then reveal and compare against the model answer.</p>
+              <p>Recall your answer in your mind, then reveal and compare against the module context.</p>
               <button
                 type="button"
                 className="btn btn-primary btn-large"
                 onClick={() => setRevealed(true)}
               >
                 <Eye size={17} aria-hidden="true" />
-                Reveal model answer
+                Reveal module context
               </button>
             </div>
           ) : (
             <>
-              <CardAnswer card={current.card} mode={mode} />
+              <QuestionContext question={current.question} />
               <SelfGrade
                 onGrade={advance}
                 label="Grade your recall"
@@ -291,11 +288,11 @@ function ReviewSession({ mode }: { mode: LearningMode }) {
       {result && summary.total > 0 && (
         <p className="last-result" role="status">
           <Sparkles size={14} aria-hidden="true" />
-          Last card: {GRADE_META[result.grade].label} → next review {formatDue(result.due)}.
+          Last question: {GRADE_META[result.grade].label} → next review {formatDue(result.due)}.
         </p>
       )}
       <p className="review-footnote">
-        {pluralize(queue.length - index - 1, 'card')} left in this session.
+        {pluralize(queue.length - index - 1, 'question')} left in this session.
       </p>
     </div>
   );

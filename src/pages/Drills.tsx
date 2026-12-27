@@ -12,11 +12,10 @@ import {
   PenLine,
   RotateCcw,
 } from 'lucide-react';
-import { cards, drills, familiesById, phases } from '../../content';
+import { drills, familiesById, phases } from '../../content';
 import { useProgress } from '../context/ProgressContext';
 import { filterByMode, MODE_META, modeIncludesTrack, tracksForMode } from '../lib/mode';
 import { formatRelative } from '../lib/progress';
-import { COMPETENCY_LABEL, cardCompetency, cardLevel } from '../lib/ui';
 import type { Drill, DrillKind, LearningMode, Track } from '../types';
 import { CodeBlock } from '../components/CodeBlock';
 import { InlineMarkdown, Markdown } from '../components/Markdown';
@@ -111,7 +110,7 @@ export function DrillListPage() {
           action={
             <div className="empty-actions">
               <Link to="/learn" className="btn btn-primary">
-                Browse concepts
+                Browse roadmap questions
               </Link>
               <Link to="/labs/code" className="btn btn-secondary">
                 Open Code Lab
@@ -144,7 +143,7 @@ export function DrillListPage() {
               {attempted} of {items.length} drills attempted
             </strong>
             <p className="muted small">
-              {solid} solid at Good or above. Drills isolate one step of a concept family.
+              {solid} solid at Good or above. Drills isolate one step of a topic family.
             </p>
           </div>
         </div>
@@ -274,7 +273,6 @@ export function DrillDetailPage() {
 
   const drill = modeDrills.find((item) => item.id === drillId);
   const drillInOtherMode = drill ? undefined : drills.find((item) => item.id === drillId);
-  const linkedCard = drill?.cardId ? cards.find((card) => card.id === drill.cardId) : undefined;
   const progress = drill ? store.drills[drill.id] : undefined;
 
   const [revealed, setRevealed] = useState(false);
@@ -439,21 +437,6 @@ export function DrillDetailPage() {
                 </div>
                 <Markdown>{drill.answer}</Markdown>
               </section>
-
-              {linkedCard && (
-                <section className="answer-card">
-                  <div className="section-label">Related concept</div>
-                  <p>
-                    <Link to={`/learn/${linkedCard.id}`} className="text-link">
-                      <InlineMarkdown>{linkedCard.title}</InlineMarkdown>
-                    </Link>
-                    <span className="muted small">
-                      {' '}
-                      · Level {cardLevel(linkedCard)} · {cardCompetency(linkedCard) ? COMPETENCY_LABEL[cardCompetency(linkedCard)!] : 'General'}
-                    </span>
-                  </p>
-                </section>
-              )}
 
               {drill.references && drill.references.length > 0 && (
                 <section className="references">
