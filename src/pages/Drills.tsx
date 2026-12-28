@@ -20,13 +20,11 @@ import type { Drill, DrillKind, LearningMode, Track } from '../types';
 import { CodeBlock } from '../components/CodeBlock';
 import { InlineMarkdown, Markdown } from '../components/Markdown';
 import {
-  CompetencyBadge,
   EmptyState,
   LevelBadge,
   PageHeader,
   PhasePill,
   ProgressBar,
-  ScopeBadge,
   SelfGrade,
   TrackBadge,
 } from '../components/ui';
@@ -366,9 +364,6 @@ export function DrillDetailPage() {
             <TrackBadge track={drill.track} />
             <PhasePill phase={drill.phase} name={phase?.name} />
             <span className="badge badge-type">{DRILL_KIND_LABEL[drill.kind]}</span>
-            <LevelBadge level={drill.level} />
-            <CompetencyBadge competency={drill.competency} />
-            <ScopeBadge scope={drill.scope} />
             <span className="meta-time">
               <Clock3 size={13} aria-hidden="true" /> {drill.minutes} min
             </span>
@@ -384,13 +379,6 @@ export function DrillDetailPage() {
           <p className="lab-detail-scenario">
             <InlineMarkdown>{drill.problem}</InlineMarkdown>
           </p>
-          <div className="tag-row">
-            {drill.tags.map((tag) => (
-              <span key={tag} className="tag">
-                #{tag}
-              </span>
-            ))}
-          </div>
         </header>
 
         <div className="study-body">

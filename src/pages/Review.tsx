@@ -19,17 +19,13 @@ import {
   getNextDue,
   scheduleCard,
 } from '../lib/progress';
-import { GRADE_META, GRADES, itemCompetency, questionLevel, pluralize, shuffle } from '../lib/ui';
+import { GRADE_META, GRADES, pluralize, shuffle } from '../lib/ui';
 import type { Grade, LearningMode, ReviewQueueItem } from '../types';
 import { QuestionContext, QuestionPrompt } from '../components/QuestionContent';
 import {
-  CompetencyBadge,
-  DifficultyDots,
   EmptyState,
-  LevelBadge,
   PageHeader,
   ProgressBar,
-  ScopeBadge,
   SelfGrade,
   TrackBadge,
 } from '../components/ui';
@@ -245,14 +241,12 @@ function ReviewSession({ mode }: { mode: LearningMode }) {
         <header className="study-head">
           <div className="card-meta-row">
             <TrackBadge track={current.question.track} />
-            <span className="badge badge-soft">Module {current.question.phase}</span>
-            <span className="badge badge-type">{current.question.questionKind === 'exercise' ? 'Exercise' : 'Interview question'}</span>
-            <LevelBadge level={questionLevel(current.question)} />
-            <CompetencyBadge competency={itemCompetency(current.question)} />
-            <ScopeBadge scope={current.question.scope} />
-            <DifficultyDots difficulty={current.question.difficulty} />
             <span className="badge badge-soft">
-              {current.isNew ? 'New question' : 'Scheduled review'}
+              Module {current.question.phase} ·{' '}
+              {current.question.questionKind === 'exercise' ? 'Exercise' : 'Interview'}
+            </span>
+            <span className="badge badge-soft">
+              {current.isNew ? 'New' : 'Due review'}
             </span>
           </div>
           <h1>{current.question.title}</h1>

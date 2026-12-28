@@ -15,16 +15,11 @@ import { questions, roadmapLessons, roadmapModules } from '../../content';
 import { useProgress } from '../context/ProgressContext';
 import { filterByMode, MODE_META, modeIncludesTrack } from '../lib/mode';
 import { formatDue, formatRelative, scheduleCard } from '../lib/progress';
-import { itemCompetency, questionLevel } from '../lib/ui';
 import type { Grade, LearningMode, QuestionKind } from '../types';
 import { QuestionContext, QuestionPrompt } from '../components/QuestionContent';
 import { InlineMarkdown } from '../components/Markdown';
 import {
-  CompetencyBadge,
-  DifficultyDots,
   EmptyState,
-  LevelBadge,
-  ScopeBadge,
   SelfGrade,
   TrackBadge,
 } from '../components/ui';
@@ -140,12 +135,10 @@ export function QuestionDetail() {
         <header className="study-head">
           <div className="card-meta-row">
             <TrackBadge track={question.track} />
-            {module && <span className="badge badge-soft">Module {module.number}</span>}
-            <span className="badge badge-type">{KIND_LABEL[kind]}</span>
-            <LevelBadge level={questionLevel(question)} />
-            <CompetencyBadge competency={itemCompetency(question)} />
-            <ScopeBadge scope={question.scope} />
-            <DifficultyDots difficulty={question.difficulty} />
+            <span className="badge badge-soft">
+              {module ? `Module ${module.number} · ` : ''}
+              {KIND_LABEL[kind]}
+            </span>
             <span className="meta-time">
               <Clock3 size={13} aria-hidden="true" /> {question.minutes} min
             </span>
@@ -156,24 +149,14 @@ export function QuestionDetail() {
           {module && (
             <div className="family-context">
               <span className="family-eyebrow">
-                {question.track === 'rust' ? 'Rust' : 'C++'} · Roadmap module {module.number}
+                {question.track === 'rust' ? 'Rust' : 'C++'} · Module {module.number}
               </span>
               <strong className="family-name">{module.title}</strong>
               <span className="family-step">
-                Question {siblingIndex + 1} of {siblings.length}
+                {siblingIndex + 1} of {siblings.length}
               </span>
             </div>
           )}
-          <div className="tag-row">
-            {question.tags
-              .filter((tag) => tag !== 'roadmap' && tag !== question.track && tag !== kind)
-              .slice(0, 6)
-              .map((tag) => (
-                <span key={tag} className="tag">
-                  #{tag}
-                </span>
-              ))}
-          </div>
           {progress && (
             <p className="previous-attempt">
               Previous: <strong>{['Again', 'Hard', 'Good', 'Easy'][progress.lastGrade]}</strong> ·{' '}

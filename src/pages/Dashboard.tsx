@@ -490,74 +490,6 @@ function DashboardForMode({ mode }: { mode: LearningMode }) {
           <section className="panel">
             <div className="panel-head">
               <div>
-                <p className="eyebrow">Evidence gates</p>
-                <h2>Where you stand</h2>
-              </div>
-              <Target size={18} className="muted" aria-hidden="true" />
-            </div>
-            <div className="gate-list">
-              {gates.map((gate) => (
-                <div className={`gate-row gate-${gate.status}`} key={gate.id}>
-                  <div className="gate-top">
-                    <span>{gate.label}</span>
-                    <span className={`gate-status gate-status-${gate.status}`}>
-                      {gateStatusLabel(gate.status)}
-                    </span>
-                  </div>
-                  <ProgressBar
-                    value={gate.pct}
-                    height={6}
-                    tone={gate.status === 'met' ? 'green' : gate.status === 'missing' ? 'amber' : 'teal'}
-                  />
-                  <div className="gate-foot">
-                    <span className="gate-count">
-                      {gate.current} / {gate.target}
-                    </span>
-                    <span className="muted small">{gate.description}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <p className="panel-note">
-              {metGates} of {gates.length} evidence gates met. “Evidence missing” means you have not attempted
-              that kind of work yet, not that you failed it. This is still a local study signal, not a hiring
-              prediction.
-            </p>
-          </section>
-
-          <section className="panel">
-            <div className="panel-head">
-              <div>
-                <p className="eyebrow">Competency breadth</p>
-                <h2>Competency coverage</h2>
-              </div>
-              <Layers size={18} className="muted" aria-hidden="true" />
-            </div>
-            <div className="readiness-list">
-              {competencyCoverage.map((item) => (
-                <div className="readiness-row" key={item.id}>
-                  <div className="readiness-top">
-                    <span>{item.label}</span>
-                    <strong>{item.touched === 0 ? '—' : `${item.score}%`}</strong>
-                  </div>
-                  <ProgressBar
-                    value={item.touched === 0 ? 0 : item.score}
-                    height={6}
-                    tone={item.touched === 0 ? 'amber' : item.score >= 60 ? 'teal' : 'accent'}
-                  />
-                  <span className="muted small">
-                    {item.touched === 0
-                      ? `No evidence yet · ${item.total} questions available`
-                      : `${item.touched} of ${item.total} touched · ${item.confident} confident`}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="panel">
-            <div className="panel-head">
-              <div>
                 <p className="eyebrow">Last 14 days</p>
                 <h2>Study rhythm</h2>
               </div>
@@ -596,29 +528,67 @@ function DashboardForMode({ mode }: { mode: LearningMode }) {
             </div>
           </section>
 
-          <section className="panel role-panel">
-            <div className="panel-head">
+          <details className="panel dashboard-analytics-details">
+            <summary className="dashboard-analytics-summary">
               <div>
-                <p className="eyebrow">Interview focus</p>
-                <h2>Your overlays</h2>
+                <p className="eyebrow">Detailed progress</p>
+                <h2>Readiness &amp; competency ({metGates}/{gates.length} gates)</h2>
               </div>
-              <Link to="/settings" className="text-link">Edit</Link>
+              <Target size={18} className="muted" aria-hidden="true" />
+            </summary>
+
+            <div className="dashboard-analytics-body">
+              <div className="gate-list">
+                {gates.map((gate) => (
+                  <div className={`gate-row gate-${gate.status}`} key={gate.id}>
+                    <div className="gate-top">
+                      <span>{gate.label}</span>
+                      <span className={`gate-status gate-status-${gate.status}`}>
+                        {gateStatusLabel(gate.status)}
+                      </span>
+                    </div>
+                    <ProgressBar
+                      value={gate.pct}
+                      height={6}
+                      tone={gate.status === 'met' ? 'green' : gate.status === 'missing' ? 'amber' : 'teal'}
+                    />
+                    <div className="gate-foot">
+                      <span className="gate-count">
+                        {gate.current} / {gate.target}
+                      </span>
+                      <span className="muted small">{gate.description}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="readiness-list" style={{ marginTop: 18 }}>
+                {competencyCoverage.map((item) => (
+                  <div className="readiness-row" key={item.id}>
+                    <div className="readiness-top">
+                      <span>{item.label}</span>
+                      <strong>{item.touched === 0 ? '—' : `${item.score}%`}</strong>
+                    </div>
+                    <ProgressBar
+                      value={item.touched === 0 ? 0 : item.score}
+                      height={6}
+                      tone={item.touched === 0 ? 'amber' : item.score >= 60 ? 'teal' : 'accent'}
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div className="role-list" style={{ marginTop: 18 }}>
+                {selectedRoleStats.length === 0 && <p className="muted small">No role overlays selected.</p>}
+                {selectedRoleStats.map((role) => (
+                  <div key={role.id} className="role-chip-row">
+                    <strong>{role.name}</strong>
+                    <span>{role.id === 'broad' ? 'Universal core' : `${role.matches} weighted prompts`}</span>
+                  </div>
+                ))}
+              </div>
             </div>
-            <div className="role-list">
-              {selectedRoleStats.length === 0 && <p className="muted small">No role overlays selected.</p>}
-              {selectedRoleStats.map((role) => (
-                <div key={role.id} className="role-chip-row">
-                  <strong>{role.name}</strong>
-                  <span>{role.id === 'broad' ? 'Universal core' : `${role.matches} weighted prompts`}</span>
-                  <span>{role.topics.join(' · ')}</span>
-                </div>
-              ))}
-            </div>
-            <div className="grade-legend">
-              <span><i className="legend-dot" /> 0–1 learning</span>
-              <span><i className="legend-dot good" /> 2–3 confident</span>
-            </div>
-          </section>
+          </details>
         </aside>
       </div>
     </div>

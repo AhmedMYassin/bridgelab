@@ -33,19 +33,15 @@ import type {
 } from '../types';
 
 const TRACKER_FIELDS: { key: RoadmapTrackField; label: string; hint: string }[] = [
-  { key: 'introduced', label: 'Introduced', hint: 'I have seen and can explain the core idea.' },
-  { key: 'understood', label: 'Understood', hint: 'I can explain the mechanism and trade-offs.' },
-  { key: 'needsRevision', label: 'Needs revision', hint: 'I want to revisit this module.' },
-  { key: 'exercisesDone', label: 'Exercises done', hint: 'I completed the practice exercises.' },
-  { key: 'projectDone', label: 'Mini-project done', hint: 'I built and can defend the mini-project.' },
-  { key: 'interviewReady', label: 'Interview ready', hint: 'I can answer the interview questions clearly.' },
+  { key: 'understood', label: 'Studied', hint: 'I understand the core mechanism and trade-offs.' },
+  { key: 'exercisesDone', label: 'Practiced', hint: 'I completed the hands-on exercises or mini-project.' },
+  { key: 'interviewReady', label: 'Interview ready', hint: 'I can explain and defend these concepts in an interview.' },
+  { key: 'needsRevision', label: 'Revisit', hint: 'Bookmark this module to review again.' },
 ];
 
 const EVIDENCE_FIELDS: RoadmapTrackField[] = [
-  'introduced',
   'understood',
   'exercisesDone',
-  'projectDone',
   'interviewReady',
 ];
 
@@ -111,12 +107,17 @@ function ModuleCard({
         </div>
       </div>
 
-      <div className="roadmap-topics" aria-label="Topics">
-        {module.topics.map((topic) => (
+      <div className="roadmap-topics" aria-label="Key topics">
+        {module.topics.slice(0, 3).map((topic) => (
           <span key={topic} className="roadmap-topic">
             {topic}
           </span>
         ))}
+        {module.topics.length > 3 && (
+          <span className="roadmap-topic roadmap-topic-more">
+            +{module.topics.length - 3} more
+          </span>
+        )}
       </div>
 
       <div className="roadmap-tracker" role="group" aria-label={`${module.title} study tracker`}>
@@ -150,6 +151,12 @@ function ModuleCard({
             Open lesson
           </Link>
         )}
+        <Link
+          to={`/questions/${module.id}-interview-1`}
+          className="btn btn-secondary btn-small"
+        >
+          Practice questions
+        </Link>
         <details className="roadmap-module-details">
           <summary>Objectives, prerequisites, practice, and interview focus</summary>
           <div className="roadmap-module-detail-grid">

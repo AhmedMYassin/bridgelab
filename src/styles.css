@@ -5435,3 +5435,33 @@ a.family-pager-link:hover svg {
   flex-wrap: wrap;
   gap: 8px;
 }
+
+.roadmap-topic-more {
+  background: transparent;
+  border-style: dashed;
+  color: var(--muted);
+}
+
+.dashboard-analytics-details summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.dashboard-analytics-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.dashboard-analytics-details summary h2 {
+  font-size: 16px;
+  margin-top: 2px;
+}
+
+.dashboard-analytics-body {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
