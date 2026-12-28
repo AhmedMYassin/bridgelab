@@ -79,6 +79,7 @@ export const cppRoadmap: RoadmapModule[] = [
       'How does virtual dispatch work internally?',
       'Why should a polymorphic base destructor be virtual?',
       'When is composition better than inheritance?',
+      'What happens if you call a virtual function inside a base constructor or destructor?',
     ],
     exitSkills: [
       'Design small class hierarchies.',
@@ -116,6 +117,8 @@ export const cppRoadmap: RoadmapModule[] = [
       'When should you use `unique_ptr` versus `shared_ptr`?',
       'What does `std::move` actually do?',
       'How does the Rule of Five interact with resource ownership?',
+      'Why does `std::vector` copy instead of move during reallocation if your move constructor is not `noexcept`?',
+      'What is the hidden memory-retention hazard of `std::make_shared` combined with `std::weak_ptr`?',
     ],
     exitSkills: [
       'Write leak-safe resource-owning C++.',
@@ -261,6 +264,7 @@ export const cppRoadmap: RoadmapModule[] = [
       'Why does `std::move` not itself move anything?',
       'What is the difference between basic, strong, and no-throw guarantees?',
       'How can strict aliasing make an apparently valid cast undefined behavior?',
+      'When is `std::launder` required after placement new, and how does `std::bit_cast` solve type punning safely?',
     ],
     exitSkills: [
       'Reason about object representation and low-level C++ rules.',
@@ -297,6 +301,7 @@ export const cppRoadmap: RoadmapModule[] = [
       'What is the difference between a data race and a race condition?',
       'What does `memory_order_acquire` synchronize with?',
       'How would you prevent lock-ordering deadlocks?',
+      'Compare x86_64 TSO vs ARM64 memory ordering for `acquire`/`release` and `seq_cst` atomics.',
     ],
     exitSkills: [
       'Design and debug safe concurrent C++.',
@@ -333,6 +338,7 @@ export const cppRoadmap: RoadmapModule[] = [
       'What is the difference between blocking and nonblocking I/O?',
       'How do processes and threads share resources?',
       'What owns a file descriptor and when is it released?',
+      'Compare `epoll` (readiness-based) versus `io_uring` (completion-based) for high-throughput Linux I/O.',
     ],
     exitSkills: [
       'Write and debug Linux systems programs.',
@@ -368,6 +374,7 @@ export const cppRoadmap: RoadmapModule[] = [
       'Why can a linked list be slower than a vector in practice?',
       'What is false sharing and how do you detect it?',
       'How do you know a benchmark is measuring the right thing?',
+      'How does `__restrict` unlock SIMD auto-vectorization, and why do AoS layouts bottleneck memory bandwidth?',
     ],
     exitSkills: [
       'Profile scientifically and explain performance with evidence.',
@@ -476,6 +483,7 @@ export const cppRoadmap: RoadmapModule[] = [
       'How do you guarantee deterministic worst-case execution time (WCET) in a 1 kHz robotics control loop?',
       'Explain the ABA problem and compare hazard pointers versus epoch-based reclamation in lock-free structures.',
       'How do you design a zero-copy IPC transport across processes or C++/Rust FFI boundaries without UB?',
+      'Explain DMA cache coherency on non-coherent ARM/RISC-V cores: what breaks if you omit cache clean or invalidate?',
     ],
     exitSkills: [
       'Design and defend Staff-level embedded, robotics, and HPC architectures.',
@@ -549,6 +557,7 @@ export const rustRoadmap: RoadmapModule[] = [
       'Why does Rust move prevent double free and use-after-free?',
       'What does aliasing XOR mutability mean?',
       'How do lifetime parameters describe borrow relationships?',
+      'How do Non-Lexical Lifetimes (NLL) and disjoint field borrows work, and why does `&mut T` give LLVM `noalias`?',
     ],
     exitSkills: [
       'Design ownership-aware Rust APIs.',
@@ -685,6 +694,7 @@ export const rustRoadmap: RoadmapModule[] = [
       'What is the difference between `Rc` and `Arc`?',
       'When is `RefCell` the right tool, and what can go wrong?',
       'How do reference cycles leak and how does `Weak` fix them?',
+      'Why is `mem::zeroed::<&T>()` immediate UB, and how does `MaybeUninit<T>` solve uninitialized buffer initialization?',
     ],
     exitSkills: [
       'Choose Rust ownership and shared-mutation mechanisms.',
@@ -755,6 +765,7 @@ export const rustRoadmap: RoadmapModule[] = [
       'What is soundness, and what must an unsafe block uphold?',
       'Why does `Pin` exist for self-referential futures?',
       'How do declarative macros avoid some C preprocessor pitfalls?',
+      'How do Stacked Borrows / Tree Borrows and Miri catch unsafe aliasing bugs that pass normal unit tests?',
     ],
     exitSkills: [
       'Audit unsafe boundaries.',
@@ -897,6 +908,7 @@ export const rustRoadmap: RoadmapModule[] = [
       'What are the exact soundness invariants required when wrapping a C++ robotics/DDS library with Rust FFI?',
       'Compare RTIC hardware-scheduled tasks versus Embassy async executors for hard real-time embedded systems.',
       'How would you lead an incremental, low-risk migration of a safety-critical C++ subsystem to Rust?',
+      'How do you implement a sound `#![no_std]` wait-free SPSC ring buffer without `std::sync` or heap allocation?',
     ],
     exitSkills: [
       'Lead Staff-level Rust architecture across embedded, robotics, and HPC systems.',
