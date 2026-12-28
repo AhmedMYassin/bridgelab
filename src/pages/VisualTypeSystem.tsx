@@ -21,6 +21,8 @@ import { TypeSystemScene, type TypeSystemSceneId } from '../components/visual/Ty
 import '../styles-visual.css';
 
 const LESSON_ROUTE = '/roadmap/lessons/rust-m5-l1-advanced-type-system';
+const NOTES_ROUTE = `${LESSON_ROUTE}/notes`;
+const ROADMAP_ROUTE = '/roadmap';
 
 type VisualStep = {
   id: string;
@@ -428,10 +430,10 @@ export function VisualTypeSystem() {
           <span className="vl-brand-mark" aria-hidden="true">
             <Waypoints size={24} strokeWidth={2.2} />
           </span>
-          <p className="vl-kicker">Visual prototype · Rust Module 05</p>
-          <h1>This preview lives in Rust mode</h1>
+          <p className="vl-kicker">Visual lesson · Rust Module 05</p>
+          <h1>This lesson lives in Rust mode</h1>
           <p>
-            The visual companion covers Rust&apos;s advanced type system. Switch modes to open it —
+            This visual lesson covers Rust&apos;s advanced type system. Switch modes to open it —
             C++ material stays in the C++ lens, and this Rust-only lesson stays here.
           </p>
           <div className="vl-gate-actions">
@@ -488,21 +490,21 @@ export function VisualTypeSystem() {
           <Menu size={19} />
         </button>
 
-        <Link to={LESSON_ROUTE} className="vl-brand" aria-label="Back to the written lesson">
+        <Link to={ROADMAP_ROUTE} className="vl-brand" aria-label="Back to roadmap">
           <span className="vl-brand-mark" aria-hidden="true">
             <Waypoints size={20} strokeWidth={2.3} />
           </span>
           <span className="vl-brand-text">
             <strong>BridgeLab</strong>
-            <small>Visual prototype</small>
+            <small>Visual lesson</small>
           </span>
         </Link>
 
-        <nav className="vl-tabs" aria-label="Prototype navigation">
+        <nav className="vl-tabs" aria-label="Lesson views">
           <span className="vl-tab is-active">
             <Sparkles size={15} aria-hidden="true" /> Visual lesson
           </span>
-          <Link to={LESSON_ROUTE} className="vl-tab">
+          <Link to={NOTES_ROUTE} className="vl-tab">
             <BookOpen size={15} aria-hidden="true" /> Full notes
           </Link>
         </nav>
@@ -518,8 +520,8 @@ export function VisualTypeSystem() {
           >
             {isLight ? <Moon size={17} /> : <Sun size={17} />}
           </button>
-          <Link to={LESSON_ROUTE} className="vl-btn vl-btn-ghost vl-exit">
-            <ArrowLeft size={15} aria-hidden="true" /> Exit preview
+          <Link to={ROADMAP_ROUTE} className="vl-btn vl-btn-ghost vl-exit">
+            <ArrowLeft size={15} aria-hidden="true" /> Roadmap
           </Link>
         </div>
       </header>
@@ -603,8 +605,8 @@ export function VisualTypeSystem() {
             >
               <span style={{ width: `${progress}%` }} />
             </div>
-            <Link to={LESSON_ROUTE} className="vl-drawer-link">
-              Read the full written lesson <ArrowRight size={14} aria-hidden="true" />
+            <Link to={NOTES_ROUTE} className="vl-drawer-link">
+              Read the full written notes <ArrowRight size={14} aria-hidden="true" />
             </Link>
           </div>
         </aside>
@@ -675,8 +677,8 @@ export function VisualTypeSystem() {
             <p className="vl-scope-note">
               <Info size={15} aria-hidden="true" />
               <span>
-                Scoped prototype: only Rust Module 05 uses this visual shell. Progress still lives
-                in localStorage; nothing here changes the roadmap or question bank.
+                Visual lesson for Rust Module 05. Progress still lives in localStorage, and the full
+                written notes are one click away.
               </span>
             </p>
           </section>
@@ -733,13 +735,13 @@ export function VisualTypeSystem() {
             </button>
           ) : (
             <Link
-              to={LESSON_ROUTE}
+              to={NOTES_ROUTE}
               className="vl-stepbar-nav is-next is-finish"
-              aria-label="Preview finished. Open the full lesson"
+              aria-label="Lesson finished. Open the full written notes"
             >
               <span>
-                <small>Preview finished</small>
-                <strong>Open the full lesson</strong>
+                <small>Lesson finished</small>
+                <strong>Read full notes</strong>
               </span>
               <Check size={18} aria-hidden="true" />
             </Link>

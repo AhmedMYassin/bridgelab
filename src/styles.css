@@ -5,91 +5,97 @@
   --sans: Inter, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
 
-  --bg: #080d12;
-  --bg-elevated: #0c131a;
-  --surface: #111a23;
-  --surface-2: #16222e;
-  --surface-3: #1c2b3a;
-  --border: rgba(148, 163, 184, 0.14);
-  --border-strong: rgba(148, 163, 184, 0.28);
-  --text: #e8eef5;
-  --muted: #91a3b6;
-  --faint: #657689;
+  --bg: #0c0c0b;
+  --bg-elevated: #111110;
+  --surface: #131312;
+  --surface-2: #1a1a18;
+  --surface-3: #232320;
+  --border: #262624;
+  --border-strong: #3a3a35;
+  --text: #d9d7d2;
+  --muted: #a3a19a;
+  --faint: #8a8881;
 
-  --accent: #5eead4;
-  --accent-strong: #2dd4bf;
-  --accent-soft: rgba(94, 234, 212, 0.1);
-  --primary-bg: #5eead4;
-  --primary-text: #04201c;
+  --accent: #f4512c;
+  --accent-strong: #ff6543;
+  --accent-ink: #ff9d87;
+  --accent-soft: #37150f;
+  --primary-bg: #f4512c;
+  --primary-text: #1b0a05;
+  --btn-shadow: #8f2c15;
 
-  --amber: #f0b35a;
-  --amber-soft: rgba(240, 179, 90, 0.11);
-  --violet: #b4a0fb;
-  --violet-soft: rgba(180, 160, 251, 0.11);
-  --red: #fb7185;
-  --red-soft: rgba(251, 113, 133, 0.11);
-  --green: #4ade80;
-  --green-soft: rgba(74, 222, 128, 0.1);
-  --sky: #7dd3fc;
+  --amber: #e6b45f;
+  --amber-soft: rgba(230, 180, 95, 0.13);
+  --violet: #b3a3e8;
+  --violet-soft: rgba(179, 163, 232, 0.13);
+  --red: #ff8c85;
+  --red-soft: rgba(229, 72, 77, 0.15);
+  --green: #6fd3bf;
+  --green-soft: rgba(31, 154, 138, 0.16);
+  --sky: #8eb8f0;
+  --grid: rgba(255, 255, 255, 0.045);
 
-  --shadow: 0 18px 45px rgba(0, 0, 0, 0.24);
-  --shadow-soft: 0 4px 18px rgba(0, 0, 0, 0.16);
+  --shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+  --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.18);
   --radius: 16px;
   --sidebar-width: 252px;
 
-  --ph-0: #94a3b8;
-  --ph-1: #f0b35a;
-  --ph-2: #5eead4;
-  --ph-3: #b4a0fb;
-  --ph-4: #7dd3fc;
-  --ph-5: #fb7185;
-  --ph-6: #f472b6;
-  --ph-7: #facc15;
-  --ph-8: #4ade80;
+  --ph-0: #8a8881;
+  --ph-1: #e6b45f;
+  --ph-2: #6fd3bf;
+  --ph-3: #b3a3e8;
+  --ph-4: #8eb8f0;
+  --ph-5: #ff8c85;
+  --ph-6: #e58aa8;
+  --ph-7: #f0c95c;
+  --ph-8: #8fd08a;
 
   color-scheme: dark;
 }
 
 :root[data-theme="light"] {
-  --bg: #f3f0e9;
-  --bg-elevated: #fbf9f4;
-  --surface: #fffdf9;
-  --surface-2: #f4f0e8;
-  --surface-3: #ebe6dc;
-  --border: rgba(30, 41, 59, 0.11);
-  --border-strong: rgba(30, 41, 59, 0.22);
-  --text: #1b2632;
-  --muted: #556575;
-  --faint: #7b8998;
+  --bg: #fef4ec;
+  --bg-elevated: #fff9f4;
+  --surface: #fff9f4;
+  --surface-2: #f8e9dd;
+  --surface-3: #f1dfd2;
+  --border: #ecdfd5;
+  --border-strong: #d7c3b5;
+  --text: #1d1c1b;
+  --muted: #66625f;
+  --faint: #7a7875;
 
-  --accent: #0f766e;
-  --accent-strong: #0d9488;
-  --accent-soft: rgba(15, 118, 110, 0.09);
-  --primary-bg: #0f766e;
+  --accent: #d44a25;
+  --accent-strong: #c13f1c;
+  --accent-ink: #7a2410;
+  --accent-soft: #fbd3c2;
+  --primary-bg: #d44a25;
   --primary-text: #ffffff;
+  --btn-shadow: #9a3317;
 
-  --amber: #a85c08;
-  --amber-soft: rgba(180, 83, 9, 0.09);
-  --violet: #6d4bd1;
-  --violet-soft: rgba(109, 75, 209, 0.09);
-  --red: #be123c;
-  --red-soft: rgba(190, 18, 60, 0.08);
-  --green: #15803d;
-  --green-soft: rgba(21, 128, 61, 0.08);
-  --sky: #0369a1;
+  --amber: #855808;
+  --amber-soft: rgba(180, 120, 20, 0.11);
+  --violet: #5f4bb5;
+  --violet-soft: rgba(95, 75, 181, 0.1);
+  --red: #a82424;
+  --red-soft: rgba(197, 48, 48, 0.1);
+  --green: #0e6f64;
+  --green-soft: rgba(15, 118, 106, 0.11);
+  --sky: #2d5a96;
+  --grid: rgba(29, 28, 27, 0.055);
 
-  --shadow: 0 18px 45px rgba(71, 61, 44, 0.11);
-  --shadow-soft: 0 4px 18px rgba(71, 61, 44, 0.08);
+  --shadow: 0 18px 40px rgba(80, 55, 35, 0.1);
+  --shadow-soft: 0 8px 24px rgba(80, 55, 35, 0.07);
 
-  --ph-0: #64748b;
-  --ph-1: #b45309;
-  --ph-2: #0f766e;
-  --ph-3: #6d28d9;
-  --ph-4: #0369a1;
-  --ph-5: #be123c;
-  --ph-6: #be185d;
-  --ph-7: #a16207;
-  --ph-8: #15803d;
+  --ph-0: #7a7875;
+  --ph-1: #855808;
+  --ph-2: #0e6f64;
+  --ph-3: #5f4bb5;
+  --ph-4: #2d5a96;
+  --ph-5: #a82424;
+  --ph-6: #a83258;
+  --ph-7: #8a6510;
+  --ph-8: #2f7a3a;
 
   color-scheme: light;
 }

@@ -1,4 +1,4 @@
-import { HashRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
+import { HashRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Compass } from 'lucide-react';
 import { ProgressProvider } from './context/ProgressContext';
 import { Layout } from './components/Layout';
@@ -13,6 +13,16 @@ import { LessonDetail, Roadmap } from './pages/Roadmap';
 import { VisualTypeSystem } from './pages/VisualTypeSystem';
 import { EmptyState } from './components/ui';
 
+function VisualLessonRedirect() {
+  const location = useLocation();
+  return (
+    <Navigate
+      to={`/roadmap/lessons/rust-m5-l1-advanced-type-system${location.search}`}
+      replace
+    />
+  );
+}
+
 function NotFound() {
   return (
     <EmptyState
@@ -24,7 +34,7 @@ function NotFound() {
         </Link>
       }
     >
-      The route does not exist. Use the sidebar to get back to the curriculum.
+      The route does not exist. Use the navigation to get back to the curriculum.
     </EmptyState>
   );
 }
@@ -34,12 +44,17 @@ export default function App() {
     <ProgressProvider>
       <HashRouter>
         <Routes>
-          <Route path="/visual/rust-m5" element={<VisualTypeSystem />} />
+          <Route path="/visual/rust-m5" element={<VisualLessonRedirect />} />
+          <Route
+            path="/roadmap/lessons/rust-m5-l1-advanced-type-system"
+            element={<VisualTypeSystem />}
+          />
           <Route element={<Layout />}>
             <Route index element={<Dashboard />} />
             <Route path="learn" element={<Navigate to="/" replace />} />
             <Route path="questions/:questionId" element={<QuestionDetail />} />
             <Route path="roadmap" element={<Roadmap />} />
+            <Route path="roadmap/lessons/:lessonId/notes" element={<LessonDetail />} />
             <Route path="roadmap/lessons/:lessonId" element={<LessonDetail />} />
             <Route path="review" element={<Review />} />
             <Route path="labs/code" element={<LabListPage kind="code" />} />

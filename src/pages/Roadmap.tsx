@@ -367,7 +367,7 @@ export function Roadmap() {
           ))}
         </div>
         <p className="panel-note">
-          Switch learning mode in the sidebar to view the other language track. The comparison
+          Switch learning mode in the top bar to view the other language track. The comparison
           table below stays available in both modes.
         </p>
       </section>
@@ -580,9 +580,9 @@ export function LessonDetail() {
         actions={
           <>
             {lesson.id === 'rust-m5-l1-advanced-type-system' && (
-              <Link to="/visual/rust-m5" className="btn btn-primary">
+              <Link to={`/roadmap/lessons/${lesson.id}`} className="btn btn-primary">
                 <Sparkles size={16} aria-hidden="true" />
-                Open visual version
+                Open visual lesson
               </Link>
             )}
             {module && (

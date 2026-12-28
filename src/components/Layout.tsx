@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   Code2,
   Dumbbell,
@@ -15,6 +15,7 @@ import {
   Sun,
   Waypoints,
   X,
+  type LucideIcon,
 } from 'lucide-react';
 import { questions, drills } from '../../content';
 import { useProgress } from '../context/ProgressContext';
@@ -23,19 +24,26 @@ import { buildDrillReviewQueue, buildReviewQueue } from '../lib/progress';
 import { ModeSwitch } from './ModeSwitch';
 import { ProgressBar } from './ui';
 
-const NAV_ITEMS = [
+type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean };
+
+const STUDY_ITEMS: NavItem[] = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/roadmap', label: 'Roadmap', icon: MapIcon },
   { to: '/review', label: 'Review', icon: RefreshCw },
   { to: '/drills', label: 'Drills', icon: Dumbbell },
+];
+
+const PRACTICE_ITEMS: NavItem[] = [
   { to: '/labs/code', label: 'Code Lab', icon: FileCode2 },
   { to: '/labs/build', label: 'Build Lab', icon: Hammer },
   { to: '/mock', label: 'Mock Interview', icon: Mic },
 ];
 
+const NAV_ITEMS: NavItem[] = [...STUDY_ITEMS, ...PRACTICE_ITEMS];
+
 function Brand() {
   return (
-    <div className="brand">
+    <Link to="/" className="brand" aria-label="BridgeLab dashboard">
       <span className="brand-mark" aria-hidden="true">
         <Waypoints size={22} strokeWidth={2.2} />
       </span>
@@ -43,7 +51,7 @@ function Brand() {
         <strong>BridgeLab</strong>
         <small>C → C++ / Rust</small>
       </span>
-    </div>
+    </Link>
   );
 }
 
@@ -81,11 +89,17 @@ export function Layout() {
     updateSettings({ theme: isLight ? 'dark' : 'light' });
   };
 
+  const badgeFor = (to: string) => {
+    if (to === '/review' && dueCount > 0) return dueCount;
+    if (to === '/drills' && dueDrills > 0) return dueDrills;
+    return null;
+  };
+
   if (!mode) {
     if (location.pathname !== '/') return <Navigate to="/" replace />;
     return (
       <div className="onboarding-shell">
-        <header className="onboarding-topbar">
+        <header className="app-header onboarding-header">
           <Brand />
         </header>
         <main className="onboarding-main">
@@ -97,67 +111,133 @@ export function Layout() {
 
   return (
     <div className="app-shell">
-      <aside className={`sidebar${navOpen ? ' open' : ''}`} aria-label="Main navigation">
-        <div className="sidebar-top">
+      <header className="app-header">
+        <button
+          type="button"
+          className="icon-btn app-menu-btn"
+          onClick={() => setNavOpen(true)}
+          aria-label="Open navigation"
+        >
+          <Menu size={20} />
+        </button>
+        <Brand />
+
+        <nav className="app-tabs" aria-label="Primary navigation">
+          {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => {
+            const badge = badgeFor(to);
+            return (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                className={({ isActive }) => `app-tab${isActive ? ' is-active' : ''}`}
+              >
+                <Icon size={15} aria-hidden="true" />
+                <span>{label}</span>
+                {badge !== null && <span className="app-tab-badge">{badge}</span>}
+              </NavLink>
+            );
+          })}
+        </nav>
+
+        <div className="app-header-actions">
+          <div className="app-header-mode">
+            <ModeSwitch variant="topbar" onSwitch={() => setNavOpen(false)} />
+          </div>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={toggleTheme}
+            aria-label={isLight ? 'Switch to dark theme' : 'Switch to light theme'}
+            title={isLight ? 'Dark theme' : 'Light theme'}
+          >
+            {isLight ? <Moon size={17} aria-hidden="true" /> : <Sun size={17} aria-hidden="true" />}
+          </button>
+          <NavLink
+            to="/settings"
+            className={({ isActive }) => `icon-btn app-settings-link${isActive ? ' is-active' : ''}`}
+            aria-label="Settings"
+            title="Settings"
+          >
+            <SettingsIcon size={17} aria-hidden="true" />
+          </NavLink>
+        </div>
+      </header>
+
+      {navOpen && (
+        <button
+          type="button"
+          className="app-drawer-backdrop"
+          aria-label="Close navigation"
+          onClick={() => setNavOpen(false)}
+        />
+      )}
+
+      <aside className={`app-drawer${navOpen ? ' open' : ''}`} aria-label="Main navigation">
+        <div className="app-drawer-head">
           <Brand />
           <button
             type="button"
-            className="icon-btn mobile-close"
+            className="icon-btn app-drawer-close"
             onClick={() => setNavOpen(false)}
             aria-label="Close navigation"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
-        <div className="sidebar-mode">
-          <span className="sidebar-mode-label">Learning mode</span>
+        <div className="app-drawer-mode">
+          <span className="app-drawer-label">Learning mode</span>
           <ModeSwitch variant="sidebar" onSwitch={() => setNavOpen(false)} />
         </div>
 
-        <nav className="nav-list">
-          <p className="nav-section-label">Study</p>
-          {NAV_ITEMS.slice(0, 4).map(({ to, label, icon: Icon, end }) => (
+        <nav className="app-drawer-nav">
+          <p className="app-drawer-label">Study</p>
+          {STUDY_ITEMS.map(({ to, label, icon: Icon, end }) => {
+            const badge = badgeFor(to);
+            return (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                className={({ isActive }) => `app-drawer-item${isActive ? ' active' : ''}`}
+              >
+                <Icon size={17} aria-hidden="true" />
+                <span>{label}</span>
+                {badge !== null && <span className="nav-badge">{badge}</span>}
+              </NavLink>
+            );
+          })}
+          <p className="app-drawer-label">Practice</p>
+          {PRACTICE_ITEMS.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
-              end={end}
-              className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+              className={({ isActive }) => `app-drawer-item${isActive ? ' active' : ''}`}
             >
-              <Icon size={18} aria-hidden="true" />
+              <Icon size={17} aria-hidden="true" />
               <span>{label}</span>
-              {to === '/review' && dueCount > 0 && <span className="nav-badge">{dueCount}</span>}
             </NavLink>
           ))}
-          <p className="nav-section-label">Practice</p>
-          {NAV_ITEMS.slice(4).map(({ to, label, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
-            >
-              <Icon size={18} aria-hidden="true" />
-              <span>{label}</span>
-              {to === '/drills' && dueDrills > 0 && <span className="nav-badge">{dueDrills}</span>}
-            </NavLink>
-          ))}
-          <p className="nav-section-label">Workspace</p>
+          <p className="app-drawer-label">Workspace</p>
           <NavLink
             to="/settings"
-            className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+            className={({ isActive }) => `app-drawer-item${isActive ? ' active' : ''}`}
           >
-            <SettingsIcon size={18} aria-hidden="true" />
+            <SettingsIcon size={17} aria-hidden="true" />
             <span>Settings</span>
           </NavLink>
         </nav>
 
-        <div className="sidebar-footer">
+        <div className="app-drawer-foot">
           <div className="sidebar-progress">
             <div className="sidebar-progress-row">
               <span>
-                <Code2 size={14} aria-hidden="true" /> {mode === 'cpp' ? 'C++' : 'Rust'} question bank
+                <Code2 size={13} aria-hidden="true" /> {mode === 'cpp' ? 'C++' : 'Rust'} question bank
               </span>
-              <span>{introduced}/{modeQuestions.length}</span>
+              <span>
+                {introduced}/{modeQuestions.length}
+              </span>
             </div>
             <ProgressBar value={(introduced / Math.max(1, modeQuestions.length)) * 100} height={5} />
           </div>
@@ -170,29 +250,7 @@ export function Layout() {
         </div>
       </aside>
 
-      {navOpen && (
-        <button
-          type="button"
-          className="nav-backdrop"
-          aria-label="Close navigation"
-          onClick={() => setNavOpen(false)}
-        />
-      )}
-
-      <div className="main-column">
-        <header className="mobile-topbar">
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={() => setNavOpen(true)}
-            aria-label="Open navigation"
-          >
-            <Menu size={21} />
-          </button>
-          <Brand />
-          <span className="topbar-spacer" />
-          <ModeSwitch variant="topbar" onSwitch={() => setNavOpen(false)} />
-        </header>
+      <div className="app-main">
         <main className="page">
           <Outlet />
         </main>

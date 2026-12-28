@@ -117,7 +117,7 @@ export function DrillListPage() {
           }
         >
           The current drill pack covers shared ownership and graph-shaped data in Rust mode. Switch modes
-          from the sidebar or top bar to practice it; progress is kept across both modes.
+          from the top bar or navigation menu to practice it; progress is kept across both modes.
         </EmptyState>
       </div>
     );

@@ -129,9 +129,9 @@ function ModeChooser() {
       <div className="mode-chooser-note panel">
         <Layers size={18} aria-hidden="true" />
         <p>
-          <strong>Switch whenever you want.</strong> The mode toggle stays in the sidebar on desktop and
-          in the top bar on mobile. Progress and schedules are shared across both modes, so
-          nothing is lost when you change focus.
+          <strong>Switch whenever you want.</strong> The mode toggle stays in the top bar on desktop and
+          in the navigation menu on smaller screens. Progress and schedules are shared across both
+          modes, so nothing is lost when you change focus.
         </p>
       </div>
     </div>
