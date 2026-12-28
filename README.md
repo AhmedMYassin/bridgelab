@@ -36,9 +36,9 @@ The app uses `HashRouter`, so the production build works on any static host with
 The Dashboard question bank is **generated from the roadmap**, not authored as a separate set of concept cards. Every C++ and Rust roadmap module contributes all of its `interviewQuestions` and `exercises` prompts, and each prompt has a direct, to-the-point answer in `content/roadmap-answers.ts`.
 
 - **Roadmap modules:** 13 C++ + 12 Rust = **25 modules**.
-- **Generated Dashboard questions:** **186** total: **107 interview questions** and **79 exercises**.
+- **Generated Dashboard questions:** **187** total: **107 interview questions** and **80 exercises**.
   - C++ mode: **100** questions across 13 modules.
-  - Rust mode: **86** questions across 12 modules.
+  - Rust mode: **87** questions across 12 modules.
 - **Structured lessons:** 12 lessons using the six teaching-level sections and exercise groups.
 - **Phases:** 9 curriculum phases used by labs and drills.
 - **Labs:** **22** labs: 17 Code Labs (9 reading, 8 review) + 5 Build Labs.

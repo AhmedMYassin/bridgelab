@@ -737,6 +737,7 @@ export const rustRoadmap: RoadmapModule[] = [
       'Implement a producer-consumer pipeline.',
       'Diagnose `!Send` futures and mutex guards across awaits.',
       'Benchmark channel and mutex designs.',
+      'Share disjoint mutable slices across scoped threads with `std::thread::scope`.',
     ],
     miniProject: 'Concurrent worker pool with bounded channels and graceful shutdown.',
     interviewQuestions: [
