@@ -35,15 +35,15 @@ The app uses `HashRouter`, so the production build works on any static host with
 
 The Dashboard question bank is **generated from the roadmap**, not authored as a separate set of concept cards. Every C++ and Rust roadmap module contributes all of its `interviewQuestions` and `exercises` prompts, and each prompt has a direct, to-the-point answer in `content/roadmap-answers.ts`.
 
-- **Roadmap modules:** 12 C++ + 11 Rust = **23 modules**.
-- **Generated Dashboard questions:** **138** total: **69 interview questions** and **69 exercises**.
-  - C++ mode: **72** questions across 12 modules.
-  - Rust mode: **66** questions across 11 modules.
-- **Structured lessons:** 1 lesson (C++ Module 1 Lesson 1: values, types, initialization, and integer representation), with six teaching-level sections and exercise groups.
+- **Roadmap modules:** 13 C++ + 12 Rust = **25 modules**.
+- **Generated Dashboard questions:** **186** total: **107 interview questions** and **79 exercises**.
+  - C++ mode: **100** questions across 13 modules.
+  - Rust mode: **86** questions across 12 modules.
+- **Structured lessons:** 12 lessons using the six teaching-level sections and exercise groups.
 - **Phases:** 9 curriculum phases used by labs and drills.
 - **Labs:** **22** labs: 17 Code Labs (9 reading, 8 review) + 5 Build Labs.
 - **Drills:** **5** short practice drills in the shared-graphs topic family (predict, trace, debug, choose, write).
-- **Role overlays:** `broad`, `systems` (backend/systems), `embedded` (embedded/low-level), `gamedev` (game/graphics/HPC). Overlays weight mock selection and role-depth evidence gates.
+- **Role overlays:** `broad`, `systems` (backend/systems), `embedded` (embedded/low-level), `robotics`, `hpc`, and `gamedev` (game/graphics/HPC). Overlays weight mock selection and role-depth evidence gates.
 
 Learning modes are a lens, not separate progress stores:
 
@@ -305,7 +305,7 @@ Run `npm run validate` after any content change. It checks:
 
 - unique kebab-case lab, drill, roadmap module, lesson, and generated roadmap-question IDs;
 - valid phase/track/kind/level/competency/scope/artifact/difficulty/language values;
-- roadmap structure: 12 C++ modules and 11 Rust modules, sequential numbers, required fields, references, comparison rows, six teaching levels, lesson sections, and module prompt coverage;
+- roadmap structure: 13 C++ modules and 12 Rust modules, sequential numbers, required fields, references, comparison rows, six teaching levels, lesson sections, and module prompt coverage;
 - generated roadmap question integrity: every module contributes every interview question and exercise, with valid module/track/kind/level/competency/scope/artifact metadata;
 - topic families: unique IDs, valid phase/track, non-empty title/problem/summary, and drills reference defined families;
 - labs and drills: required fields, non-empty lists, unique list entries, balanced triple-backtick Markdown fences, valid `http(s)` reference URLs, reading/review labs containing code, and lab list exports matching `kind`;
