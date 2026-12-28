@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
-  BookOpen,
   Brain,
   CalendarCheck,
   CheckCircle2,
@@ -53,7 +52,7 @@ import {
 import { computeReadinessGates, gateStatusLabel } from '../lib/readiness';
 import { selectedRoleBoost } from '../lib/roles';
 import { ModeSwitch } from '../components/ModeSwitch';
-import { QuestionBank } from '../components/QuestionBank';
+import { CurriculumModules } from '../components/CurriculumModules';
 import {
   DifficultyDots,
   LevelBadge,
@@ -61,13 +60,6 @@ import {
   TrackBadge,
 } from '../components/ui';
 import type { LearningMode } from '../types';
-
-function toneForPercent(value: number): 'accent' | 'teal' | 'amber' | 'green' {
-  if (value >= 70) return 'green';
-  if (value >= 40) return 'teal';
-  if (value > 0) return 'accent';
-  return 'amber';
-}
 
 function ModeChooser() {
   const { updateSettings } = useProgress();
@@ -185,19 +177,6 @@ function DashboardForMode({ mode }: { mode: LearningMode }) {
     modeQuestions.find((question) => !store.cards[question.id]) ??
     modeQuestions.find((question) => !isConfident(store.cards[question.id])) ??
     modeQuestions[0];
-
-  const moduleStats = roadmapByTrack[mode].map((module) => {
-    const moduleQuestions = modeQuestions.filter((question) => question.moduleId === module.id);
-    const solid = moduleQuestions.filter((question) => isConfident(store.cards[question.id])).length;
-    const touched = moduleQuestions.filter((question) => store.cards[question.id]).length;
-    return {
-      module,
-      total: moduleQuestions.length,
-      solid,
-      touched,
-      pct: percent(solid, moduleQuestions.length),
-    };
-  });
 
   const competencyCoverage = COMPETENCY_ORDER.map((competency) => {
     const related = modeQuestions.filter((question) => itemCompetency(question) === competency);
@@ -376,8 +355,6 @@ function DashboardForMode({ mode }: { mode: LearningMode }) {
         </div>
       </section>
 
-      <QuestionBank mode={mode} />
-
       <div className="dashboard-grid">
         <div className="dashboard-main">
           <section className="panel next-panel">
@@ -439,7 +416,7 @@ function DashboardForMode({ mode }: { mode: LearningMode }) {
             </div>
           </section>
 
-          <section className="panel">
+          <section className="panel" id="question-bank">
             <div className="panel-head">
               <div>
                 <p className="eyebrow">Curriculum</p>
@@ -447,28 +424,7 @@ function DashboardForMode({ mode }: { mode: LearningMode }) {
               </div>
               <span className="muted small">{confidentQuestions.length} of {modeQuestions.length} confident</span>
             </div>
-            <div className="phase-list">
-              {moduleStats.map(({ module, total, solid, touched, pct }) => (
-                <Link
-                  key={module.id}
-                  to={`/?module=${module.id}`}
-                  className="phase-row"
-                >
-                  <span className="phase-number">{module.number}</span>
-                  <div className="phase-row-main">
-                    <div className="phase-row-title">
-                      <strong>{module.title}</strong>
-                      <span className="muted small">
-                        {touched ? `${solid} solid · ${total} questions` : `${total} questions`}
-                      </span>
-                    </div>
-                    <ProgressBar value={pct} height={6} tone={toneForPercent(pct)} />
-                    <p className="phase-focus">{module.topics.slice(0, 4).join(' · ')}</p>
-                  </div>
-                  <span className="phase-weeks">{total} Q</span>
-                </Link>
-              ))}
-            </div>
+            <CurriculumModules mode={mode} />
           </section>
 
           <section className="panel">

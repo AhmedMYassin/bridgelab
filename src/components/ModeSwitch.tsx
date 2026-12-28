@@ -1,6 +1,6 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CodeXml, Cog } from 'lucide-react';
-import { allBuildLabs, allCodeLabs, questions, drills, roadmapByTrack } from '../../content';
+import { allBuildLabs, allCodeLabs, questions, drills } from '../../content';
 import { useProgress } from '../context/ProgressContext';
 import { LEARNING_MODES, MODE_META, modeIncludesTrack } from '../lib/mode';
 import type { LearningMode, Track } from '../types';
@@ -63,22 +63,6 @@ export function ModeSwitch({
       return;
     }
 
-    // Dashboard question-bank filters live in the URL. Drop only a module
-    // filter that no longer exists in the next mode; kind, status, and search
-    // stay intact.
-    if (location.pathname === '/') {
-      const params = new URLSearchParams(location.search);
-      const moduleId = params.get('module');
-      if (
-        moduleId &&
-        moduleId !== 'all' &&
-        !roadmapByTrack[next].some((module) => module.id === moduleId)
-      ) {
-        params.delete('module');
-      }
-      const search = params.toString();
-      navigate({ pathname: '/', search: search ? `?${search}` : '' }, { replace: true });
-    }
   };
 
   return (

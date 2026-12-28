@@ -69,19 +69,18 @@ Target pacing in the app is independent of real time: the copy is tuned for a 6�
 - Hero progress ring for roadmap questions solid (last grade Good/Easy) within the active mode, plus introduced, confident, and mastered counts.
 - Stats: questions introduced, confident (Good+), reviews today vs. daily new-question goal, study streak.
 - "Up next" question from the queue with new/due counts, labs due for another pass, drills due for a rep, and next scheduled review.
-- Module-by-module mastery bars for the active mode's roadmap modules, linking into filtered question-bank views on the Dashboard.
+- Module-by-module mastery bars for the active mode's roadmap modules, rendered as dropdowns that expand into a basic list of that module's questions.
 - **Evidence gates** replacing the old single readiness number: question knowledge, code reading & review, build/debug, L3/L4 scope, role overlay depth, and staff-loop simulations. A gate with zero attempts reads **Evidence missing**, not failed or 0%.
 - Competency coverage showing "No evidence yet" separately from weak coverage, scored only over touched roadmap questions.
 - 14-day activity chart and study rhythm summary (legacy removed question IDs are excluded).
 - Quick links to Practice Drills, Code Lab, Build Lab, Mock Interview, and current role overlays with weighted-prompt counts.
 - **Roadmap question bank** merged into the Dashboard (the former Learn section):
-  - Questions are grouped by **roadmap module**, with module number, title, summary, and question count.
+  - Questions live inside the Curriculum panel as **dropdowns under each roadmap module**. Expanding a module shows a basic list of its interview questions and exercises.
   - Filters:
     - search across prompts, module titles/summaries/topics, reference context, and tags;
     - question kind: interview questions or exercises;
-    - roadmap module;
     - study status: new, learning, confident, or due now.
-  - Filter state lives in the URL query string, so views can be bookmarked/shared (for example `/?module=<module-id>&kind=interview`). Switching modes keeps valid filters and drops a module that belongs to the other track.
+  - Filter state lives in the URL query string, so views can be bookmarked/shared (for example `/?kind=interview&status=due`). Switching modes keeps the search, kind, and status filters.
   - Question detail flow: read the module summary and prompt, **recall an answer before reveal**, reveal the **reference context** (module objectives, topics, and exit skills), then self-grade with **Hard**, **Good**, or **Easy**.
   - Previous/next pager walks through all questions in the same module and stays visible before reveal.
   - Opening an out-of-mode question shows which mode it belongs to and a one-click switch; progress and schedules remain intact.
@@ -215,7 +214,7 @@ The scheduler is a compact SM-2-style algorithm in `src/lib/progress.ts`:
 │   ├── styles.css             # tokens, components, responsive rules
 │   ├── types.ts               # all content/progress types
 │   ├── components/
-│   │   ├── QuestionBank.tsx   # Dashboard roadmap question bank (filters + module groups)
+│   │   ├── CurriculumModules.tsx # Dashboard curriculum module dropdowns + question lists
 │   │   ├── Layout.tsx         # sidebar, mobile drawer, topbar, theme/mode switches, first-run gate
 │   │   ├── ModeSwitch.tsx     # persistent C++/Rust lens switch + route/filter cleanup
 │   │   ├── ui.tsx             # badges (track/level/competency/scope), progress, self-grade, empty state
@@ -373,7 +372,7 @@ Notes:
 ### Manual verification checklist
 
 - Dashboard renders mode chooser on first run, then module bars, evidence gates, stats, and the roadmap question bank after activity.
-- The Dashboard question bank lists only roadmap questions for the active language track, grouped by module; kind/module/status/search filters and URL state work.
+- The Dashboard question bank lists only roadmap questions for the active language track inside expandable module dropdowns as a basic list; kind/status/search filters and URL state work.
 - Question detail reveal resets across navigation/reload, reference context shows objectives/topics/exit skills, self-grade persists, and mode switch handles out-of-mode questions.
 - Review keyboard reveal/grade flow and queue advancement work; legacy card IDs do not appear or count.
 - Code Lab recall + reveal + grade, Build Lab reveal + grade, and drill recall/reveal/grade flows work in both modes.
