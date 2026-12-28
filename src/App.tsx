@@ -10,6 +10,7 @@ import { DrillDetailPage, DrillListPage } from './pages/Drills';
 import { MockInterview } from './pages/Mock';
 import { SettingsPage } from './pages/Settings';
 import { LessonDetail, Roadmap } from './pages/Roadmap';
+import { VisualTypeSystem } from './pages/VisualTypeSystem';
 import { EmptyState } from './components/ui';
 
 function NotFound() {
@@ -33,6 +34,7 @@ export default function App() {
     <ProgressProvider>
       <HashRouter>
         <Routes>
+          <Route path="/visual/rust-m5" element={<VisualTypeSystem />} />
           <Route element={<Layout />}>
             <Route index element={<Dashboard />} />
             <Route path="learn" element={<Navigate to="/" replace />} />

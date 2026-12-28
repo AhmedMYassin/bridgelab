@@ -578,12 +578,20 @@ export function LessonDetail() {
         title={lesson.title}
         description={lesson.summary}
         actions={
-          module ? (
-            <Link to="/roadmap" className="btn btn-secondary">
-              <MapIcon size={16} aria-hidden="true" />
-              Module {module.number}
-            </Link>
-          ) : undefined
+          <>
+            {lesson.id === 'rust-m5-l1-advanced-type-system' && (
+              <Link to="/visual/rust-m5" className="btn btn-primary">
+                <Sparkles size={16} aria-hidden="true" />
+                Open visual version
+              </Link>
+            )}
+            {module && (
+              <Link to="/roadmap" className="btn btn-secondary">
+                <MapIcon size={16} aria-hidden="true" />
+                Module {module.number}
+              </Link>
+            )}
+          </>
         }
       />
 
