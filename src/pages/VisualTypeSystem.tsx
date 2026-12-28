@@ -635,6 +635,31 @@ export function VisualTypeSystem() {
                 </div>
               </header>
 
+              <section className="vl-brief" aria-label="Concept and code">
+                <div className="vl-concept">
+                  <p className="vl-kicker">Concept</p>
+                  <h2>{current.concept}</h2>
+                  <ul className="vl-points">
+                    {current.points.map((point) => (
+                      <li key={point}>{point}</li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="vl-code-card">
+                  <div className="vl-code-head">
+                    <span>rust</span>
+                    <button type="button" onClick={copyCode} aria-label="Copy code snippet">
+                      {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                      {copied ? 'Copied' : 'Copy'}
+                    </button>
+                  </div>
+                  <pre>
+                    <code>{current.code}</code>
+                  </pre>
+                </div>
+              </section>
+
               <div className="vl-board" key={current.id}>
                 <TypeSystemScene id={current.scene} onJump={jumpToScene} />
               </div>
@@ -646,40 +671,15 @@ export function VisualTypeSystem() {
                 </span>
               </footer>
             </article>
-          </section>
 
-          <aside className="vl-rail" aria-label="Concept and code">
-            <div className="vl-rail-card">
-              <p className="vl-kicker">Concept</p>
-              <h2>{current.concept}</h2>
-              <ul className="vl-points">
-                {current.points.map((point) => (
-                  <li key={point}>{point}</li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="vl-rail-card vl-code-card">
-              <div className="vl-code-head">
-                <span>rust</span>
-                <button type="button" onClick={copyCode} aria-label="Copy code snippet">
-                  {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-                  {copied ? 'Copied' : 'Copy'}
-                </button>
-              </div>
-              <pre>
-                <code>{current.code}</code>
-              </pre>
-            </div>
-
-            <div className="vl-rail-note">
+            <p className="vl-scope-note">
               <Info size={15} aria-hidden="true" />
-              <p>
+              <span>
                 Scoped prototype: only Rust Module 05 uses this visual shell. Progress still lives
                 in localStorage; nothing here changes the roadmap or question bank.
-              </p>
-            </div>
-          </aside>
+              </span>
+            </p>
+          </section>
         </main>
       </div>
 
