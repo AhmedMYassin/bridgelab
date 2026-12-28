@@ -5247,16 +5247,22 @@ a.family-pager-link:hover svg {
   backdrop-filter: blur(10px);
 }
 
-.lesson-section-nav a {
+.lesson-section-nav a,
+.lesson-section-nav .lesson-section-jump {
   padding: 5px 9px;
   border-radius: 7px;
+  border: none;
+  background: transparent;
   color: var(--muted);
+  font-family: inherit;
   font-size: 12px;
   font-weight: 600;
   text-decoration: none;
+  cursor: pointer;
 }
 
-.lesson-section-nav a:hover {
+.lesson-section-nav a:hover,
+.lesson-section-nav .lesson-section-jump:hover {
   background: var(--surface-2);
   color: var(--text);
 }
@@ -5362,4 +5368,70 @@ a.family-pager-link:hover svg {
   .lesson-section-nav {
     position: static;
   }
+}
+
+.roadmap-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+
+.roadmap-search-input {
+  flex: 1 1 260px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.roadmap-search-input input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+  outline: none;
+}
+
+.roadmap-filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.roadmap-filter-group select {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.roadmap-question-link {
+  color: var(--text);
+  text-decoration: none;
+  border-bottom: 1px dashed var(--border);
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.roadmap-question-link:hover {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.lesson-prev-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }

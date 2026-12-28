@@ -173,4 +173,4 @@ export function gateStatusLabel(status: GateStatus): string {
   return 'Evidence missing';
 }
 
-export const ROLE_IDS: RoleOverlay['id'][] = ['broad', 'systems', 'embedded', 'gamedev'];
+export const ROLE_IDS: RoleOverlay['id'][] = ['broad', 'systems', 'embedded', 'robotics', 'hpc', 'gamedev'];

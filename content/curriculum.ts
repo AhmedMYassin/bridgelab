@@ -92,17 +92,31 @@ export const roles: RoleOverlay[] = [
   },
   {
     id: 'embedded',
-    name: 'Embedded / low-level',
+    name: 'Embedded / real-time',
     description:
-      'no_std, MMIO, interrupts, linker scripts, panic strategy, cross-toolchains, and FFI boundaries.',
-    topics: ['no_std', 'MMIO', 'Linkers', 'Cross-compilation'],
+      'no_std, freestanding C++, MMIO, interrupts, DMA, linker scripts, deterministic memory, RTOS, and FFI boundaries.',
+    topics: ['no_std & freestanding', 'MMIO & DMA', 'RTOS & ISRs', 'Linkers & static alloc'],
+  },
+  {
+    id: 'robotics',
+    name: 'Robotics / autonomy',
+    description:
+      'Real-time control loops, zero-copy shared-memory IPC (DDS/ROS 2), sensor pipelines, spatial math layout, and fault tolerance.',
+    topics: ['Real-time control', 'Zero-copy IPC', 'Sensor pipelines', 'Safety & HIL'],
+  },
+  {
+    id: 'hpc',
+    name: 'High-performance computing',
+    description:
+      'NUMA, cache hierarchy, false sharing, SIMD vectorization, custom allocators, lock-free reclamation, and perf/flamegraph profiling.',
+    topics: ['Cache & NUMA', 'SIMD & vectorization', 'Lock-free & allocators', 'Profiling & perf'],
   },
   {
     id: 'gamedev',
-    name: 'Game / graphics / HPC',
+    name: 'Game / graphics',
     description:
-      'Cache-aware design, data layout, SIMD, allocators, job systems, profiling, and GPU basics.',
-    topics: ['Data-oriented design', 'SIMD', 'Allocators', 'Profiling'],
+      'Data-oriented design, ECS layout, frame-budget allocators, job systems, and GPU/render-pipeline basics.',
+    topics: ['Data-oriented design', 'Frame allocators', 'Job systems', 'Graphics'],
   },
 ];
 

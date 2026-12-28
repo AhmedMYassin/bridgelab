@@ -442,6 +442,46 @@ export const cppRoadmap: RoadmapModule[] = [
       'Confidently explain, debug, design, and implement advanced C++ systems.',
     ],
   },
+  {
+    id: 'cpp-m13-staff-embedded-robotics-hpc',
+    track: 'cpp',
+    number: 13,
+    title: 'Staff Systems: Embedded, Robotics & HPC',
+    summary: 'Freestanding C++, MMIO, DMA, RTOS determinism, zero-copy IPC, NUMA/SIMD, lock-free reclamation, and Staff architecture.',
+    prerequisites: ['C++ Modules 1–12'],
+    objectives: [
+      'Design deterministic, zero-allocation real-time paths for embedded and robotics systems.',
+      'Reason about MMIO, DMA cache coherency, volatile vs atomics, and ISR/RTOS constraints.',
+      'Architect HPC pipelines using NUMA awareness, AoS-to-SoA layout, SIMD, custom arenas, and lock-free reclamation.',
+      'Lead Staff-level RFCs, ABI/FFI contracts, and post-incident reliability improvements.',
+    ],
+    topics: [
+      'Freestanding C++ (-fno-exceptions, -fno-rtti, linker scripts)',
+      'MMIO, DMA, and volatile vs std::atomic',
+      'RTOS scheduling, ISRs, and priority inversion',
+      'Zero-copy shared-memory IPC (SPSC ring buffers, DDS/ROS 2)',
+      'NUMA, huge pages, AoS vs SoA, and SIMD intrinsics',
+      'Custom arenas, slabs, and lock-free reclamation (hazard/epoch)',
+      'Staff RFCs, ABI stability, and production incident postmortems',
+    ],
+    exercises: [
+      'Implement a wait-free SPSC ring buffer with cache-line padding and acquire/release ordering.',
+      'Design a deterministic arena/slab allocator for a 1 kHz robotics control loop with zero heap syscalls.',
+      'Refactor an AoS point-cloud filter into an aligned SoA kernel and benchmark cache misses with perf.',
+      'Write a safe MMIO + DMA descriptor wrapper explaining memory barriers and cache invalidation.',
+    ],
+    miniProject: 'Zero-copy shared-memory telemetry & control pipeline (C++ producer/consumer with SPSC ring buffer, deterministic arena, and perf/latency histogram).',
+    interviewQuestions: [
+      'Why is volatile neither sufficient nor intended for thread synchronization, and when is it actually required?',
+      'How do you guarantee deterministic worst-case execution time (WCET) in a 1 kHz robotics control loop?',
+      'Explain the ABA problem and compare hazard pointers versus epoch-based reclamation in lock-free structures.',
+      'How do you design a zero-copy IPC transport across processes or C++/Rust FFI boundaries without UB?',
+    ],
+    exitSkills: [
+      'Design and defend Staff-level embedded, robotics, and HPC architectures.',
+      'Diagnose subtle hardware-software interactions (coherency, NUMA, false sharing, priority inversion).',
+    ],
+  },
 ];
 
 export const rustRoadmap: RoadmapModule[] = [
@@ -823,6 +863,46 @@ export const rustRoadmap: RoadmapModule[] = [
       'Confidently design and defend advanced Rust systems.',
     ],
   },
+  {
+    id: 'rust-m12-staff-embedded-robotics-hpc',
+    track: 'rust',
+    number: 12,
+    title: 'Staff Systems: Embedded, Robotics & HPC',
+    summary: '#![no_std], safe MMIO/DMA, RTIC & Embassy async, zero-copy IPC, cxx/bindgen FFI, lock-free rings, SIMD, and Staff adoption.',
+    prerequisites: ['Rust Modules 1–11'],
+    objectives: [
+      'Build bare-metal #![no_std] firmware with linker scripts, PACs, embedded-hal, and deterministic memory.',
+      'Reason about RTIC/Embassy real-time concurrency, Pin, DMA buffer ownership, and panic-abort semantics.',
+      'Architect zero-copy robotics IPC and sound C++/Rust FFI boundaries using cxx, bindgen, and opaque handles.',
+      'Optimize HPC workloads with AoS-to-SoA layouts, portable SIMD, custom allocators, and perf profiling.',
+    ],
+    topics: [
+      '#![no_std], core/alloc, linker scripts, and panic-abort',
+      'Safe MMIO/DMA wrappers, Volatile, and embedded-hal',
+      'RTIC, Embassy async, and deterministic robotics control',
+      'Zero-copy IPC, lock-free SPSC rings, and epoch reclamation',
+      'C++/Rust FFI (cxx, bindgen, repr(C), opaque handles)',
+      'HPC layout (AoS vs SoA), portable SIMD, and perf/flamegraphs',
+      'Staff-level incremental Rust adoption in C++ codebases',
+    ],
+    exercises: [
+      'Build a #![no_std] wait-free SPSC ring buffer using core::sync::atomic and MaybeUninit.',
+      'Design a DMA transfer API that uses ownership + Pin to prevent use-after-free while hardware owns the buffer.',
+      'Create a sound C++/Rust FFI bridge with cxx for a robotics sensor struct and error boundary.',
+      'Convert an AoS particle/point-cloud pass to SoA + SIMD and verify assembly and perf counters.',
+    ],
+    miniProject: 'Hybrid C++/Rust zero-copy sensor-to-control node: Rust #![no_std]-compatible SPSC core exposed via cxx to a C++ real-time harness.',
+    interviewQuestions: [
+      'How do Rust ownership and Pin prevent DMA use-after-free bugs that are easy to hit in C?',
+      'What are the exact soundness invariants required when wrapping a C++ robotics/DDS library with Rust FFI?',
+      'Compare RTIC hardware-scheduled tasks versus Embassy async executors for hard real-time embedded systems.',
+      'How would you lead an incremental, low-risk migration of a safety-critical C++ subsystem to Rust?',
+    ],
+    exitSkills: [
+      'Lead Staff-level Rust architecture across embedded, robotics, and HPC systems.',
+      'Design sound FFI boundaries and zero-allocation real-time pipelines.',
+    ],
+  },
 ];
 
 export const roadmapModules: RoadmapModule[] = [...cppRoadmap, ...rustRoadmap];
@@ -865,8 +945,13 @@ export const comparisonRows: RoadmapComparisonRow[] = [
   },
   {
     area: 'Best fit',
-    cpp: 'Existing C/C++ code, low-level control, ABI-heavy systems, games, HPC',
-    rust: 'Memory-safe systems, services, CLIs, security-sensitive and concurrent code',
+    cpp: 'Existing C/C++ code, low-level control, ABI-heavy systems, robotics/DDS, HPC',
+    rust: 'Memory-safe systems, #![no_std] firmware, concurrent robotics nodes, security-critical services',
+  },
+  {
+    area: 'Embedded & real-time',
+    cpp: 'Freestanding (-fno-exceptions/-fno-rtti), static arenas, mature vendor SDKs & RTOS',
+    rust: '#![no_std], embedded-hal, RTIC/Embassy, compile-time peripheral ownership',
   },
 ];
 
@@ -880,8 +965,8 @@ export const learningStages: RoadmapLearningStage[] = [
     body: 'Complete Rust Modules 1–8. Rust will sharpen your ownership and safety reasoning and show which invariants a compiler can enforce.',
   },
   {
-    title: '3. Alternate advanced topics',
-    body: 'Once both core tracks are complete, move through C++ Modules 9–12 and Rust Modules 9–11 one module at a time, comparing systems, performance, FFI, and interview work.',
+    title: '3. Alternate advanced & domain tracks',
+    body: 'Once both core tracks are complete, move through C++ Modules 9–13 and Rust Modules 9–12, comparing systems, performance, FFI, and Staff Embedded/Robotics/HPC.',
   },
   {
     title: '4. Prove readiness',

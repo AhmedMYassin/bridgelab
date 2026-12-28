@@ -222,7 +222,7 @@ export interface Drill {
 }
 
 export interface RoleOverlay {
-  id: 'broad' | 'systems' | 'embedded' | 'gamedev';
+  id: 'broad' | 'systems' | 'embedded' | 'robotics' | 'hpc' | 'gamedev';
   name: string;
   description: string;
   topics: string[];

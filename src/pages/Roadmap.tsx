@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -9,6 +10,7 @@ import {
   Compass,
   Map as MapIcon,
   Route,
+  Search,
   Sparkles,
   Target,
 } from 'lucide-react';
@@ -170,16 +172,30 @@ function ModuleCard({
             <div>
               <h3>Exercises</h3>
               <ul>
-                {module.exercises.map((item) => (
-                  <li key={item}>{item}</li>
+                {module.exercises.map((item, idx) => (
+                  <li key={item}>
+                    <Link
+                      to={`/questions/${module.id}-exercise-${idx + 1}`}
+                      className="roadmap-question-link"
+                    >
+                      {item}
+                    </Link>
+                  </li>
                 ))}
               </ul>
             </div>
             <div>
               <h3>Interview questions</h3>
               <ul>
-                {module.interviewQuestions.map((item) => (
-                  <li key={item}>{item}</li>
+                {module.interviewQuestions.map((item, idx) => (
+                  <li key={item}>
+                    <Link
+                      to={`/questions/${module.id}-interview-${idx + 1}`}
+                      className="roadmap-question-link"
+                    >
+                      {item}
+                    </Link>
+                  </li>
                 ))}
               </ul>
             </div>
@@ -202,8 +218,21 @@ function ModuleCard({
   );
 }
 
+type StatusFilter = 'all' | 'revision' | 'unstarted' | 'in-progress' | 'completed' | 'has-lesson';
+type DomainFilter = 'all' | 'embedded' | 'robotics' | 'hpc';
+
+const DOMAIN_FILTER_KEYWORDS: Record<Exclude<DomainFilter, 'all'>, RegExp> = {
+  embedded: /no_std|freestanding|mmio|dma|volatile|rtos|isr|linker|memory|pointer|abi|ffi|layout|interrupt/,
+  robotics: /robotics|real-time|control|ipc|spsc|ring|dds|ros|sensor|concurrency|async|ffi|latency/,
+  hpc: /hpc|numa|cache|simd|vector|allocator|arena|slab|lock-free|perf|profiling|benchmark|layout|false sharing/,
+};
+
 export function Roadmap() {
   const { store, setRoadmapModuleField } = useProgress();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [domainFilter, setDomainFilter] = useState<DomainFilter>('all');
+
   const mode = store.settings.mode ?? 'cpp';
   const modules = roadmapByTrack[mode];
   const totalEvidence = modules.length * EVIDENCE_FIELDS.length;
@@ -217,6 +246,52 @@ export function Roadmap() {
   }).length;
   const needsRevision = modules.filter((module) => store.roadmap[module.id]?.needsRevision).length;
   const lessonsForMode = roadmapLessons.filter((lesson) => lesson.track === mode);
+
+  const filteredModules = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return modules.filter((module) => {
+      const progress = store.roadmap[module.id];
+      const evidence = moduleEvidenceCount(progress);
+      const hasLesson = lessonsForMode.some((lesson) => lesson.moduleId === module.id);
+
+      if (statusFilter === 'revision' && !progress?.needsRevision) return false;
+      if (statusFilter === 'unstarted' && evidence > 0) return false;
+      if (statusFilter === 'in-progress' && (evidence === 0 || evidence === EVIDENCE_FIELDS.length)) return false;
+      if (statusFilter === 'completed' && evidence < EVIDENCE_FIELDS.length) return false;
+      if (statusFilter === 'has-lesson' && !hasLesson) return false;
+
+      if (domainFilter !== 'all') {
+        const haystack = [
+          module.title,
+          module.summary,
+          ...module.topics,
+          ...module.objectives,
+          ...module.interviewQuestions,
+          ...module.exercises,
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!DOMAIN_FILTER_KEYWORDS[domainFilter].test(haystack)) return false;
+      }
+
+      if (q) {
+        const haystack = [
+          module.title,
+          module.summary,
+          ...module.topics,
+          ...module.objectives,
+          ...module.interviewQuestions,
+          ...module.exercises,
+          module.miniProject,
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+
+      return true;
+    });
+  }, [modules, store.roadmap, lessonsForMode, searchQuery, statusFilter, domainFilter]);
 
   return (
     <div className="roadmap-page">
@@ -315,25 +390,82 @@ export function Roadmap() {
             <h2>Modules</h2>
           </div>
           <span className="muted small">
-            {modules.length} modules · {lessonsForMode.length} structured lesson
+            Showing {filteredModules.length}/{modules.length} modules · {lessonsForMode.length} structured lesson
             {lessonsForMode.length === 1 ? '' : 's'}
           </span>
         </div>
+
+        <div className="panel roadmap-filter-bar" role="search" aria-label="Filter roadmap modules">
+          <label className="roadmap-search-input">
+            <Search size={15} aria-hidden="true" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search topics, internals, or interview questions..."
+              aria-label="Search roadmap modules"
+            />
+          </label>
+          <div className="roadmap-filter-group">
+            <select
+              value={domainFilter}
+              onChange={(e) => setDomainFilter(e.target.value as DomainFilter)}
+              aria-label="Filter by target domain"
+            >
+              <option value="all">All domains</option>
+              <option value="embedded">Embedded &amp; Real-Time</option>
+              <option value="robotics">Robotics &amp; Control</option>
+              <option value="hpc">HPC &amp; Performance</option>
+            </select>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+              aria-label="Filter by study status"
+            >
+              <option value="all">All statuses</option>
+              <option value="has-lesson">Has structured lesson</option>
+              <option value="revision">Needs revision</option>
+              <option value="in-progress">In progress</option>
+              <option value="unstarted">Not started</option>
+              <option value="completed">Completed</option>
+            </select>
+          </div>
+        </div>
+
         <div className="roadmap-module-list">
-          {modules.map((module) => {
-            const lesson = lessonsForMode.find((item) => item.moduleId === module.id);
-            return (
-              <ModuleCard
-                key={module.id}
-                module={module}
-                progress={store.roadmap[module.id]}
-                lessonId={lesson?.id}
-                onToggle={(field, value) =>
-                  setRoadmapModuleField(module.id, field, value)
-                }
-              />
-            );
-          })}
+          {filteredModules.length === 0 ? (
+            <div className="panel">
+              <p className="muted">
+                No modules match your current search or filter.{' '}
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setStatusFilter('all');
+                    setDomainFilter('all');
+                  }}
+                >
+                  Clear filters
+                </button>
+              </p>
+            </div>
+          ) : (
+            filteredModules.map((module) => {
+              const lesson = lessonsForMode.find((item) => item.moduleId === module.id);
+              return (
+                <ModuleCard
+                  key={module.id}
+                  module={module}
+                  progress={store.roadmap[module.id]}
+                  lessonId={lesson?.id}
+                  onToggle={(field, value) =>
+                    setRoadmapModuleField(module.id, field, value)
+                  }
+                />
+              );
+            })
+          )}
         </div>
       </section>
 
@@ -392,6 +524,17 @@ export function LessonDetail() {
   }
 
   const module = roadmapByTrack[lesson.track].find((item) => item.id === lesson.moduleId);
+  const trackLessons = roadmapLessons.filter((item) => item.track === lesson.track);
+  const lessonIndex = trackLessons.findIndex((item) => item.id === lesson.id);
+  const prevLesson = lessonIndex > 0 ? trackLessons[lessonIndex - 1] : undefined;
+  const nextLesson =
+    lessonIndex >= 0 && lessonIndex < trackLessons.length - 1
+      ? trackLessons[lessonIndex + 1]
+      : undefined;
+
+  const scrollToSection = (id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   if (mode !== lesson.track) {
     return (
@@ -451,11 +594,22 @@ export function LessonDetail() {
 
       <nav className="lesson-section-nav" aria-label="Lesson sections">
         {lesson.sections.map((section) => (
-          <a key={section.id} href={`#${section.id}`}>
+          <button
+            key={section.id}
+            type="button"
+            className="lesson-section-jump"
+            onClick={() => scrollToSection(section.id)}
+          >
             {section.label}
-          </a>
+          </button>
         ))}
-        <a href="#lesson-exercises">Exercises</a>
+        <button
+          type="button"
+          className="lesson-section-jump"
+          onClick={() => scrollToSection('lesson-exercises')}
+        >
+          Exercises
+        </button>
       </nav>
 
       <div className="lesson-sections">
@@ -494,11 +648,26 @@ export function LessonDetail() {
           readiness are separate checkpoints.
         </p>
         <div className="lesson-footer-actions">
-          <Link to="/roadmap" className="btn btn-secondary">
-            <ArrowLeft size={15} aria-hidden="true" />
-            Back to roadmap
-          </Link>
-          <Link to="/?kind=interview" className="btn btn-primary">
+          <div className="lesson-prev-next">
+            {prevLesson ? (
+              <Link to={`/roadmap/lessons/${prevLesson.id}`} className="btn btn-secondary">
+                <ArrowLeft size={15} aria-hidden="true" />
+                Prev: M{prevLesson.number}
+              </Link>
+            ) : (
+              <Link to="/roadmap" className="btn btn-secondary">
+                <ArrowLeft size={15} aria-hidden="true" />
+                Back to roadmap
+              </Link>
+            )}
+            {nextLesson && (
+              <Link to={`/roadmap/lessons/${nextLesson.id}`} className="btn btn-secondary">
+                Next: M{nextLesson.number}
+                <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            )}
+          </div>
+          <Link to="/review" className="btn btn-primary">
             Practice roadmap questions
             <ArrowRight size={15} aria-hidden="true" />
           </Link>

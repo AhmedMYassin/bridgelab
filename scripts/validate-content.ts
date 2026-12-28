@@ -63,7 +63,7 @@ const COMPETENCIES: Competency[] = [
 ];
 const SCOPES: Scope[] = ['snippet', 'module', 'service', 'org'];
 const ARTIFACTS: Artifact[] = ['answer', 'code', 'diff', 'command', 'design', 'story', 'trace'];
-const ROLE_IDS = ['broad', 'systems', 'embedded', 'gamedev'];
+const ROLE_IDS = ['broad', 'systems', 'embedded', 'robotics', 'hpc', 'gamedev'];
 
 const errors: string[] = [];
 const warnings: string[] = [];
@@ -450,8 +450,8 @@ const ROADMAP_TRACK_FIELDS: RoadmapTrackField[] = [
   'projectDone',
   'interviewReady',
 ];
-if (cppRoadmap.length !== 12) fail('roadmap', `expected 12 C++ modules, found ${cppRoadmap.length}`);
-if (rustRoadmap.length !== 11) fail('roadmap', `expected 11 Rust modules, found ${rustRoadmap.length}`);
+if (cppRoadmap.length !== 13) fail('roadmap', `expected 13 C++ modules, found ${cppRoadmap.length}`);
+if (rustRoadmap.length !== 12) fail('roadmap', `expected 12 Rust modules, found ${rustRoadmap.length}`);
 
 const roadmapModuleIds = new Set<string>();
 const roadmapModuleTrack = new Map<string, Track>();

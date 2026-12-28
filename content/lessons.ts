@@ -383,6 +383,863 @@ If we wrote \`counter += 1\` instead, debug mode panics on overflow, while relea
       },
     ],
   },
+  {
+    id: 'cpp-m2-l1-vtables-object-layout',
+    moduleId: 'cpp-m2-object-oriented-programming',
+    track: 'cpp',
+    number: 2,
+    title: 'Polymorphism, Vtables, Object Layout, and Slicing',
+    summary:
+      'How virtual dispatch works under the hood, why vptrs live inside objects, how object slicing destroys invariants, and when to prefer composition or static dispatch.',
+    minutes: 35,
+    sections: [
+      {
+        id: 'level-1-intuition',
+        label: 'Level 1 · Foundation',
+        title: 'A remote control for different machines',
+        body: `Think of a base class interface like a universal remote control with a \`stop()\` button. A motor controller, a lidar driver, and a simulator all plug into the same remote, yet each executes its own \`stop()\` sequence.
+
+Without \`virtual\`, the compiler looks only at the label on the wire (the static type) and calls the base implementation. With \`virtual\`, each object carries a tiny lookup card pointing to its real type's behavior.`,
+      },
+      {
+        id: 'level-2-professional',
+        label: 'Level 2 · Professional engineering',
+        title: 'Vptr, vtable, virtual destructors, and slicing',
+        body: `Under the Itanium C++ ABI, a class with at least one \`virtual\` function gains a hidden **vptr** (typically the first 8 bytes on 64-bit targets) pointing to a per-class **vtable** in read-only memory.
+
+- **Dynamic dispatch:** \`obj->step()\` loads \`obj->vptr\`, indexes the slot for \`step\`, and performs an indirect call.
+- **Virtual destructor:** Deleting a \`Derived\` via \`Base*\` without \`virtual ~Base()\` is **undefined behavior**—the derived destructor never runs.
+- **Object slicing:** Passing \`Derived\` by value into \`Base\` copies only the \`Base\` subobject and resets the vptr to \`Base\`.`,
+      },
+      {
+        id: 'level-3-foundations',
+        label: 'Level 3 · Math and CS foundations',
+        title: 'Memory layout, alignment, and indirect branch cost',
+        body: `A non-polymorphic \`struct { int id; }\` has \`sizeof == 4\`. Adding one \`virtual\` function adds a pointer-sized \`vptr\` (8 bytes on x86_64/ARM64) plus tail padding to align to 8 bytes, making \`sizeof == 16\`.
+
+Every virtual call adds:
+1. One pointer chase (\`this -> vptr -> vtable[slot]\`).
+2. An indirect branch that can mispredict if heterogeneous types alternate unpredictably in a hot loop.
+3. A barrier to inlining unless devirtualization proves the concrete type (\`final\`).`,
+      },
+      {
+        id: 'level-4-coding',
+        label: 'Level 4 · Practical coding',
+        title: 'Safe polymorphic ownership in modern C++',
+        body: `\`\`\`cpp
+#include <memory>
+#include <vector>
+
+struct Sensor {
+  virtual ~Sensor() = default;
+  virtual double read() const = 0;
+};
+
+struct Imu final : Sensor {
+  double read() const override { return 9.81; }
+};
+
+void poll(const std::vector<std::unique_ptr<Sensor>>& sensors) {
+  for (const auto& s : sensors) {
+    (void)s->read();
+  }
+}
+\`\`\`
+Notice \`final\` on \`Imu\`, \`override\` on \`read\`, \`virtual ~Sensor() = default\`, and \`std::unique_ptr<Sensor>\` to prevent slicing.`,
+      },
+      {
+        id: 'level-5-interview',
+        label: 'Level 5 · Interview preparation',
+        title: 'Common traps and follow-ups',
+        body: `- **Why is calling a virtual function inside a constructor/destructor dangerous?** During \`Base::Base()\`, the object's dynamic type is \`Base\`, so virtual dispatch resolves to \`Base::f()\`, not \`Derived::f()\` (and pure virtual calls abort/UB).
+- **Virtual vs CRTP / \`std::variant\`:** Use \`virtual\` at plugin/ABI boundaries; use \`std::variant\` or templates in hot loops where the type set is closed or static.`,
+      },
+      {
+        id: 'level-6-real-world',
+        label: 'Level 6 · Real-world engineering',
+        title: 'Production trade-offs in robotics and HPC',
+        body: `In a 10 kHz motor control loop or particle simulation, pointer chasing through \`std::vector<std::unique_ptr<Entity>>\` destroys L1 cache locality and defeats SIMD auto-vectorization. Staff engineers reserve virtual dispatch for coarse-grained subsystem boundaries (HAL drivers, transport plugins) and use contiguous typed arrays or \`std::variant\` for hot per-element processing.`,
+      },
+    ],
+    exercises: [
+      {
+        title: 'C++ internals & layout',
+        items: [
+          'Compare `sizeof` and `alignof` of a struct before and after adding a `virtual` destructor.',
+          'Refactor a `std::vector<Base>` slicing bug into `std::vector<std::unique_ptr<Base>>` and verify with ASan.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'cpp-m3-l1-raii-moves-ownership',
+    moduleId: 'cpp-m3-memory-management',
+    track: 'cpp',
+    number: 3,
+    title: 'RAII, Move Semantics, and Smart Pointer Internals',
+    summary:
+      'Resource acquisition is initialization, what std::move actually emits, Rule of Zero/Five, and unique_ptr vs shared_ptr control blocks.',
+    minutes: 40,
+    sections: [
+      {
+        id: 'level-1-intuition',
+        label: 'Level 1 · Foundation',
+        title: 'Tie every resource to a scope',
+        body: `If you borrow a lab badge when entering a building and automatically drop it in a return slot when exiting the door, you can never forget to return it—even if an alarm goes off and you leave through the emergency exit.
+
+**RAII** ties resource lifetime (heap memory, file descriptors, mutex locks, DMA buffers) to object lifetime. Constructors acquire; destructors release deterministically.`,
+      },
+      {
+        id: 'level-2-professional',
+        label: 'Level 2 · Professional engineering',
+        title: 'std::move, rvalue references, and Rule of Zero',
+        body: `\`std::move(x)\` emits **zero instructions**—it is a \`static_cast<T&&>(x)\` that enables overload resolution to pick a move constructor or move assignment operator.
+
+- **\`std::unique_ptr<T>\`:** Zero-overhead exclusive owner (same size as \`T*\` with default deleter).
+- **\`std::shared_ptr<T>\`:** Two pointers (object + control block with atomic refcounts). Always prefer \`std::make_shared\` to coalesce object + control block into one allocation.
+- **Rule of Zero:** Compose RAII members so the compiler generates correct special members automatically.`,
+      },
+      {
+        id: 'level-3-foundations',
+        label: 'Level 3 · Math and CS foundations',
+        title: 'Atomic refcount cost and cache-line bouncing',
+        body: `Copying a \`std::shared_ptr\` executes an atomic \`fetch_add\` (\`LOCK XADD\` on x86_64, \`LDADDAL\` on ARM64) on the shared control block. Across multiple threads reading the same \`shared_ptr\`, that single cache line bounces between cores even when the pointed-to data is read-only.
+
+Passing \`const T&\` or \`T*\` to non-owning observers avoids touching the atomic refcount completely.`,
+      },
+      {
+        id: 'level-4-coding',
+        label: 'Level 4 · Practical coding',
+        title: 'Custom RAII handle and noexcept moves',
+        body: `\`\`\`cpp
+#include <utility>
+
+class FdHandle {
+  int fd_{-1};
+public:
+  explicit FdHandle(int fd) noexcept : fd_(fd) {}
+  ~FdHandle() { if (fd_ >= 0) ::close(fd_); }
+
+  FdHandle(const FdHandle&) = delete;
+  FdHandle& operator=(const FdHandle&) = delete;
+
+  FdHandle(FdHandle&& other) noexcept : fd_(std::exchange(other.fd_, -1)) {}
+  FdHandle& operator=(FdHandle&& other) noexcept {
+    if (this != &other) {
+      if (fd_ >= 0) ::close(fd_);
+      fd_ = std::exchange(other.fd_, -1);
+    }
+    return *this;
+  }
+};
+\`\`\`
+Marking move operations \`noexcept\` allows \`std::vector\` to move instead of copying during reallocation.`,
+      },
+      {
+        id: 'level-5-interview',
+        label: 'Level 5 · Interview preparation',
+        title: 'Deep follow-ups on ownership',
+        body: `- **Why does \`std::vector::push_back\` copy instead of move if your move constructor isn't \`noexcept\`?** To preserve the **strong exception guarantee**: if moving mid-reallocation threw, the old buffer would already be half-moved-from.
+- **How does \`std::weak_ptr\` break cycles without leaking the control block?** Strong count reaching 0 destroys \`T\`, but the control block itself stays allocated until weak count also reaches 0 (a pitfall with \`make_shared\` if \`T\` is huge).`,
+      },
+      {
+        id: 'level-6-real-world',
+        label: 'Level 6 · Real-world engineering',
+        title: 'Real-time and embedded ownership rules',
+        body: `In real-time robotics and embedded systems, \`std::shared_ptr\` is often banned on hot paths because atomic refcount updates are non-deterministic and the final decrement can trigger \`delete\` (and a heap syscall) on an arbitrary thread. Prefer \`std::unique_ptr\` with explicit ownership transfer or fixed-pool handles.`,
+      },
+    ],
+    exercises: [
+      {
+        title: 'Ownership & move semantics',
+        items: [
+          'Wrap a POSIX file descriptor or `FILE*` in a move-only RAII class with `noexcept` move operations.',
+          'Benchmark passing `std::shared_ptr<T>` by value vs `const T&` across 4 threads.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'cpp-m5-l1-templates-concepts',
+    moduleId: 'cpp-m5-templates-generic-programming',
+    track: 'cpp',
+    number: 5,
+    title: 'Templates, Monomorphization, and C++20 Concepts',
+    summary:
+      'Two-phase name lookup, compile-time instantiation, code bloat vs inlining, and replacing SFINAE with readable C++20 concepts.',
+    minutes: 35,
+    sections: [
+      {
+        id: 'level-1-intuition',
+        label: 'Level 1 · Foundation',
+        title: 'Blueprints stamped at compile time',
+        body: `A template is not machine code—it is a blueprint. Whenever you use \`RingBuffer<float, 64>\` or \`RingBuffer<ImuSample, 256>\`, the compiler stamps out a specialized class tailored to that exact type and size, as if you had hand-written both.`,
+      },
+      {
+        id: 'level-2-professional',
+        label: 'Level 2 · Professional engineering',
+        title: 'Instantiation, concepts, and header visibility',
+        body: `Because the compiler must see the full template definition to instantiate it for a caller's type, templates normally live in headers.
+
+**C++20 Concepts** replace cryptic SFINAE (\`std::enable_if\`) with named interface contracts checked at the call boundary:
+- Clearer diagnostics when a type fails a constraint.
+- Overload resolution via **subsumption** (more constrained templates win cleanly).`,
+      },
+      {
+        id: 'level-3-foundations',
+        label: 'Level 3 · Math and CS foundations',
+        title: 'Code size vs instruction-cache (I-cache) pressure',
+        body: `Monomorphization eliminates indirect calls and enables aggressive inlining and SIMD. The trade-off is **code bloat**: instantiating a large template for 20 types duplicates machine code, increasing binary size and potentially causing **I-cache misses** on embedded MCUs with 16–32 KiB instruction caches.
+
+**Factoring trick:** Keep type-independent logic in a non-templated \`detail::RingBufferBase\` and keep only thin typed wrappers in the template.`,
+      },
+      {
+        id: 'level-4-coding',
+        label: 'Level 4 · Practical coding',
+        title: 'Constraining a generic math kernel with concepts',
+        body: `\`\`\`cpp
+#include <concepts>
+#include <span>
+
+template <typename T>
+concept Numeric = std::integral<T> || std::floating_point<T>;
+
+template <Numeric T>
+T dot_product(std::span<const T> a, std::span<const T> b) {
+  T acc{};
+  for (std::size_t i = 0; i < a.size(); ++i) {
+    acc += a[i] * b[i];
+  }
+  return acc;
+}
+\`\`\``,
+      },
+      {
+        id: 'level-5-interview',
+        label: 'Level 5 · Interview preparation',
+        title: 'Templates vs virtual dispatch',
+        body: `- **When do templates beat \`virtual\`?** When types are known at compile time and per-element call overhead or inlining matters (iterators, linear algebra, allocators).
+- **Why can't a \`virtual\` function be a template?** A vtable has a fixed size per class known when compiling the class; an unbounded set of template instantiations cannot fit in a fixed vtable.`,
+      },
+      {
+        id: 'level-6-real-world',
+        label: 'Level 6 · Real-world engineering',
+        title: 'Managing compile times and binary size',
+        body: `In large C++ robotics/HPC repos, unguarded header templates explode build times. Use **explicit template instantiation** (\`extern template class Matrix<double, 4, 4>;\` in headers, instantiated once in a \`.cpp\`) for hot fixed types to cut compile times without losing optimization.`,
+      },
+    ],
+    exercises: [
+      {
+        title: 'Concepts & factoring',
+        items: [
+          'Define a C++20 concept for a fixed-size sensor message and constrain a serialization helper.',
+          'Factor a templated buffer class into a type-erased `void*` core + thin typed wrapper to reduce binary size.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'cpp-m8-l1-atomics-memory-ordering',
+    moduleId: 'cpp-m8-multithreading-concurrency',
+    track: 'cpp',
+    number: 8,
+    title: 'Memory Model, Atomics, and Happens-Before Reasoning',
+    summary:
+      'Why CPUs and compilers reorder memory accesses, data races vs race conditions, acquire/release synchronization, and false sharing.',
+    minutes: 45,
+    sections: [
+      {
+        id: 'level-1-intuition',
+        label: 'Level 1 · Foundation',
+        title: 'Mailboxes and sticky notes',
+        body: `Imagine writing a letter (payload) and then putting a flag up on your mailbox (\`ready = true\`). If a mischievous assistant puts the flag up *before* you finish writing the letter, your neighbor reads half-written paper.
+
+CPUs and compilers reorder independent reads and writes all the time for speed. **Memory ordering** is how you tell both the compiler and CPU: "make sure everything written before this flag is visible to whoever sees the flag."`,
+      },
+      {
+        id: 'level-2-professional',
+        label: 'Level 2 · Professional engineering',
+        title: 'Data races, acquire/release, and seq_cst',
+        body: `- **Data race (UB):** Two threads access the same non-atomic location concurrently, at least one is a write, with no happens-before edge.
+- **\`memory_order_relaxed\`:** Atomicity only (good for stats counters); no cross-thread ordering.
+- **\`release\` / \`acquire\`:** A \`store(release)\` **synchronizes-with** a \`load(acquire)\` that reads that stored value, creating a **happens-before** edge for all prior writes.
+- **\`seq_cst\`:** Default; adds a single total modification order across all \`seq_cst\` atomics (costs a fence on x86 writes / ARMv8).`,
+      },
+      {
+        id: 'level-3-foundations',
+        label: 'Level 3 · Math and CS foundations',
+        title: 'Store buffers, MESI coherence, and false sharing',
+        body: `Hardware doesn't execute memory operations in program order:
+- **x86_64 (TSO):** Allows Store-Load reordering (via store buffers), so \`seq_cst\` stores emit \`MFENCE\` or \`XCHG\`, while \`acquire\`/\`release\` are free in hardware (compiler barrier only).
+- **ARM64 (weakly ordered):** Allows Load-Load, Load-Store, Store-Store, Store-Load reordering; \`acquire\`/\`release\` emit \`LDAR\`/\`STLR\`.
+- **False sharing:** Two threads writing adjacent variables on the same 64-byte cache line force MESI invalidations on every write.`,
+      },
+      {
+        id: 'level-4-coding',
+        label: 'Level 4 · Practical coding',
+        title: 'Lock-free publication with acquire/release',
+        body: `\`\`\`cpp
+#include <atomic>
+
+struct alignas(64) PaddedIndex {
+  std::atomic<std::size_t> value{0};
+};
+
+// Producer publishes data before advancing head with release:
+// buffer[head] = item;
+// head.value.store(next_head, std::memory_order_release);
+//
+// Consumer reads head with acquire before reading buffer[idx]:
+// std::size_t h = head.value.load(std::memory_order_acquire);
+\`\`\``,
+      },
+      {
+        id: 'level-5-interview',
+        label: 'Level 5 · Interview preparation',
+        title: 'Staff-level memory model questions',
+        body: `- **Does \`std::atomic<T>::is_lock_free()\` always return true?** No—oversized structs use an internal mutex lock. Always \`static_assert(std::atomic<T>::is_always_lock_free)\` in lock-free code.
+- **Why does Dekker's algorithm fail with \`acquire\`/\`release\`?** It relies on Store-Load ordering between two different atomics, which requires \`memory_order_seq_cst\`.`,
+      },
+      {
+        id: 'level-6-real-world',
+        label: 'Level 6 · Real-world engineering',
+        title: 'Debugging concurrency in production',
+        body: `Never ship lock-free code without **ThreadSanitizer (TSan)** stress tests and ` + "`perf c2c`" + ` cache-contention profiling. In robotics and HPC, prefer a well-tested SPSC ring buffer or sharded mutexes over ad-hoc atomics unless profiling proves lock contention is the bottleneck.`,
+      },
+    ],
+    exercises: [
+      {
+        title: 'Memory ordering & contention',
+        items: [
+          'Benchmark false sharing with 2 threads incrementing adjacent `std::atomic<uint64_t>` counters vs `alignas(64)` padded counters.',
+          'Run ThreadSanitizer (`-fsanitize=thread`) on a deliberate data-race snippet and interpret the report.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'cpp-m10-l1-cache-layout-simd',
+    moduleId: 'cpp-m10-performance-engineering',
+    track: 'cpp',
+    number: 10,
+    title: 'CPU Caches, AoS vs SoA, SIMD, and Profiling',
+    summary:
+      'Cache lines, hardware prefetchers, Structure-of-Arrays for vectorization, branchless code, and evidence-driven profiling with perf.',
+    minutes: 40,
+    sections: [
+      {
+        id: 'level-1-intuition',
+        label: 'Level 1 · Foundation',
+        title: 'Fetching a whole shelf instead of one book',
+        body: `Walking to the warehouse (RAM) takes 100× longer than grabbing a book from your desk (L1 cache). Whenever the CPU needs 4 bytes from RAM, it brings home a whole 64-byte **cache line**. If your next 15 numbers sit right next to it, they're free; if they're scattered across the heap, you wait on RAM every time.`,
+      },
+      {
+        id: 'level-2-professional',
+        label: 'Level 2 · Professional engineering',
+        title: 'AoS vs SoA and hardware prefetching',
+        body: `- **Array of Structs (AoS):** \`struct Point { float x, y, z; uint32_t id; };\` — if a kernel only sums \`x\`, 75% of every cache line is wasted bandwidth.
+- **Structure of Arrays (SoA):** Parallel contiguous arrays \`float x[], y[], z[]\` — 100% cache-line utilization and trivial SIMD loads (\`vmovups\`).
+- **Branch prediction:** Unpredictable \`if\` statements inside hot loops flush the pipeline; conditional moves (\`cmov\`) or branchless masks keep throughput flat.`,
+      },
+      {
+        id: 'level-3-foundations',
+        label: 'Level 3 · Math and CS foundations',
+        title: 'Memory latency ladder and roofline thinking',
+        body: `Typical modern server/desktop latencies:
+- L1d hit: ~1 ns (4 cycles)
+- L2 hit: ~4 ns
+- L3 hit: ~15–20 ns
+- Local DRAM: ~60–100 ns (NUMA remote DRAM: ~120–200 ns)
+
+If your kernel does 2 FLOPs per 16 bytes loaded, you are **memory-bandwidth bound**—optimizing arithmetic won't help until you shrink or pack the data layout.`,
+      },
+      {
+        id: 'level-4-coding',
+        label: 'Level 4 · Practical coding',
+        title: 'Vectorizable SoA loop with __restrict',
+        body: `\`\`\`cpp
+#include <cstddef>
+
+void scale_x(float* __restrict x, const float* __restrict scale, std::size_t n) {
+  for (std::size_t i = 0; i < n; ++i) {
+    x[i] *= scale[i];
+  }
+}
+\`\`\`
+\`__restrict\` promises the compiler that \`x\` and \`scale\` do not alias, unlocking AVX2/NEON vectorization without runtime overlap checks.`,
+      },
+      {
+        id: 'level-5-interview',
+        label: 'Level 5 · Interview preparation',
+        title: 'Benchmarking pitfalls',
+        body: `- **Why is a naive microbenchmark misleading?** Dead-code elimination, constant folding, cold caches, CPU frequency scaling (turbo boost), and allocator warm-up skew results.
+- **How do you validate a speedup?** Pair wall-clock benchmarks (\`DoNotOptimize\`) with hardware counters (\`perf stat -e cache-misses,instructions,cycles\`).`,
+      },
+      {
+        id: 'level-6-real-world',
+        label: 'Level 6 · Real-world engineering',
+        title: 'Point clouds and HPC kernels',
+        body: `In LiDAR perception and HPC physics, converting \`std::vector<Point>\` to SoA with 32/64-byte alignment routinely yields 3–8× speedups before touching intrinsics, simply by saturating L1/L2 prefetchers and letting the compiler emit packed SIMD.`,
+      },
+    ],
+    exercises: [
+      {
+        title: 'Layout & profiling',
+        items: [
+          'Benchmark AoS vs SoA over 1M points and inspect `perf stat` cache-miss counters.',
+          'Replace a data-dependent branch in a hot filter loop with branchless arithmetic and compare IPC.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'cpp-m13-l1-staff-embedded-robotics-hpc',
+    moduleId: 'cpp-m13-staff-embedded-robotics-hpc',
+    track: 'cpp',
+    number: 13,
+    title: 'Staff Systems: Freestanding, MMIO/DMA, Zero-Copy IPC & HPC',
+    summary:
+      'Production patterns for Staff Embedded, Robotics, and HPC engineers: deterministic arenas, volatile vs atomics, SPSC rings, and lock-free reclamation.',
+    minutes: 50,
+    sections: [
+      {
+        id: 'level-1-intuition',
+        label: 'Level 1 · Foundation',
+        title: 'Determinism when failure is physical',
+        body: `When a web server pauses 50 ms for allocation or garbage collection, a user waits. When a 1 kHz robotics arm controller or ECU pauses 50 ms, hardware misses 50 control ticks. Staff systems engineering is about **bounding worst-case latency** and **eliminating hidden work**.`,
+      },
+      {
+        id: 'level-2-professional',
+        label: 'Level 2 · Professional engineering',
+        title: 'Freestanding C++, MMIO, and DMA coherency',
+        body: `- **Freestanding C++:** Compile with \`-fno-exceptions -fno-rtti\`; pre-allocate all buffers at boot; use placement \`new\` or fixed-capacity containers.
+- **MMIO vs Synchronization:** \`volatile\` prevents compiler elision/reordering for hardware registers, **not** data races between threads.
+- **DMA Coherency:** On non-coherent ARM/RISC-V cores, clean D-cache before TX DMA and invalidate D-cache after RX DMA.`,
+      },
+      {
+        id: 'level-3-foundations',
+        label: 'Level 3 · Math and CS foundations',
+        title: 'Priority inversion, WCET, and lock-free reclamation',
+        body: `- **Priority inversion:** A low-priority thread holds a mutex needed by a high-priority RT thread while a medium-priority thread preempts the low one. Fix with **priority inheritance** (\`PTHREAD_PRIO_INHERIT\`) or **lock-free SPSC rings**.
+- **ABA & Reclamation:** CAS-based lock-free structures need **Hazard Pointers** (bounded memory) or **Epoch-Based Reclamation** (low read overhead) so freed nodes aren't reused while a reader still holds a pointer.`,
+      },
+      {
+        id: 'level-4-coding',
+        label: 'Level 4 · Practical coding',
+        title: 'Wait-free SPSC ring buffer skeleton',
+        body: `\`\`\`cpp
+#include <atomic>
+#include <array>
+#include <cstddef>
+
+template <typename T, std::size_t N>
+class SpscRing {
+  static_assert((N & (N - 1)) == 0, "N must be power of two");
+  alignas(64) std::atomic<std::size_t> head_{0};
+  alignas(64) std::atomic<std::size_t> tail_{0};
+  std::array<T, N> buf_{};
+public:
+  bool push(const T& v) noexcept {
+    const auto h = head_.load(std::memory_order_relaxed);
+    const auto next = (h + 1) & (N - 1);
+    if (next == tail_.load(std::memory_order_acquire)) return false;
+    buf_[h] = v;
+    head_.store(next, std::memory_order_release);
+    return true;
+  }
+};
+\`\`\``,
+      },
+      {
+        id: 'level-5-interview',
+        label: 'Level 5 · Interview preparation',
+        title: 'Defending Staff-level trade-offs',
+        body: `- **Zero-copy IPC:** Put payloads in a \`shm_open\`/\`mmap\` pool and pass 16-byte descriptors (offset, len, generation) over an SPSC ring—never serialize megabyte images over sockets on the same host.
+- **NUMA:** Pin worker threads and allocate memory on the same NUMA node (\`mbind\` / first-touch policy) to halve memory latency.`,
+      },
+      {
+        id: 'level-6-real-world',
+        label: 'Level 6 · Real-world engineering',
+        title: 'Observability without perturbing the RT path',
+        body: `Never \`printf\` or allocate in a real-time loop. Write fixed-size binary trace events into a per-thread lock-free ring buffer and let a low-priority background thread flush them to disk or Prometheus/telemetry.`,
+      },
+    ],
+    exercises: [
+      {
+        title: 'Staff systems design',
+        items: [
+          'Complete the `pop()` method of `SpscRing` with matching acquire/release ordering and test with TSan.',
+          'Sketch a zero-copy shared-memory image transport between a camera driver process and an inference process.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'rust-m2-l1-ownership-borrowing',
+    moduleId: 'rust-m2-ownership',
+    track: 'rust',
+    number: 2,
+    title: 'Ownership, Borrowing, NLL, and Aliasing XOR Mutability',
+    summary:
+      'Why Rust enforces Aliasing XOR Mutability at compile time, how Non-Lexical Lifetimes (NLL) work, and how this prevents iterator invalidation and data races.',
+    minutes: 35,
+    sections: [
+      {
+        id: 'level-1-intuition',
+        label: 'Level 1 · Foundation',
+        title: 'One writer OR many readers',
+        body: `Imagine a shared whiteboard in an engineering room. Any number of people can read it at the same time (\`&T\`), as long as nobody is erasing and rewriting it. If someone needs to rewrite it (\`&mut T\`), they must have exclusive access until they finish.
+
+That single rule—**Aliasing XOR Mutability**—eliminates use-after-free, iterator invalidation, and data races in safe Rust.`,
+      },
+      {
+        id: 'level-2-professional',
+        label: 'Level 2 · Professional engineering',
+        title: 'Moves, borrows, and Non-Lexical Lifetimes',
+        body: `- **Move semantics:** Assigning \`let b = a;\` for non-\`Copy\` types performs a shallow bitwise copy and marks \`a\` uninitialized at compile time—no moved-from zombie state like C++.
+- **NLL:** A borrow's lifetime ends at its **last use**, not at the closing brace \`}\` of the block.
+- **Reborrowing:** Passing \`&mut *r\` temporarily narrows a mutable reference without moving it.`,
+      },
+      {
+        id: 'level-3-foundations',
+        label: 'Level 3 · Math and CS foundations',
+        title: 'Why Aliasing XOR Mutability unlocks LLVM optimizations',
+        body: `Because \`&mut T\` is guaranteed **not to alias** any other active reference, rustc emits \`noalias\` metadata to LLVM—the same guarantee C programmers manually promise with \`restrict\`, except Rust verifies it statically for every function.`,
+      },
+      {
+        id: 'level-4-coding',
+        label: 'Level 4 · Practical coding',
+        title: 'Splitting borrows across struct fields',
+        body: `\`\`\`rust
+struct RobotState {
+    pose: [f64; 3],
+    velocities: [f64; 3],
+}
+
+fn integrate(state: &mut RobotState, dt: f64) {
+    // Disjoint field borrows compile cleanly:
+    let pose = &mut state.pose;
+    let vel = &state.velocities;
+    for i in 0..3 {
+        pose[i] += vel[i] * dt;
+    }
+}
+\`\`\``,
+      },
+      {
+        id: 'level-5-interview',
+        label: 'Level 5 · Interview preparation',
+        title: 'How Rust stops iterator invalidation',
+        body: `In C++, \`for (auto& x : vec) { vec.push_back(x); }\` compiles and causes UB if \`vec\` reallocates. In Rust, \`for x in &vec\` holds \`&vec\` for the loop's duration, so calling \`vec.push(...)\` (which needs \`&mut vec\`) is a compile-time error.`,
+      },
+      {
+        id: 'level-6-real-world',
+        label: 'Level 6 · Real-world engineering',
+        title: 'Structuring APIs to avoid borrow-checker friction',
+        body: `When methods take \`&mut self\`, the borrow checker locks the *entire* struct. In large robotics/simulation structs, split state into disjoint sub-structs or pass field slices (\`&mut self.pose, &self.vel\`) to free functions so borrows stay granular.`,
+      },
+    ],
+    exercises: [
+      {
+        title: 'Ownership & borrowing',
+        items: [
+          'Fix a self-referential or whole-struct borrow conflict by splitting a struct into disjoint sub-components.',
+          'Explain why `slice::split_at_mut` requires `unsafe` internally even though its public API is 100% safe.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'rust-m6-l1-memory-pin-unsafe',
+    moduleId: 'rust-m6-memory-runtime',
+    track: 'rust',
+    number: 6,
+    title: 'Memory Layout, Pin, Unsafe Soundness, and Drop',
+    summary:
+      'repr(C) vs repr(Rust), niche optimization, why Pin exists for self-referential futures and DMA, and writing sound unsafe abstractions.',
+    minutes: 45,
+    sections: [
+      {
+        id: 'level-1-intuition',
+        label: 'Level 1 · Foundation',
+        title: 'Bolting a machine to the floor',
+        body: `Normally, Rust values are free to move to a new memory address whenever you pass or return them. That breaks if a value holds a pointer to *inside itself* (like an async state machine) or if hardware DMA is actively writing to that address. **\`Pin<P>\`** is a type-level bolt that promises: "this value will not move in memory before it is dropped."`,
+      },
+      {
+        id: 'level-2-professional',
+        label: 'Level 2 · Professional engineering',
+        title: 'Layout, niches, and Unsafe invariants',
+        body: `- **\`#[repr(Rust)]\`:** Compiler may reorder fields to minimize padding and pack **niches** (e.g., \`sizeof::<Option<&T>>() == 8\`, using \`0\` for \`None\`).
+- **\`#[repr(C)]\`:** Preserves C field order and alignment for FFI/DMA descriptors.
+- **\`unsafe\`:** Does *not* turn off the borrow checker. It unlocks 5 superpowers (raw pointer deref, calling \`unsafe fn\`, \`static mut\`, unsafe traits, union field reads) where *you* uphold soundness.`,
+      },
+      {
+        id: 'level-3-foundations',
+        label: 'Level 3 · Math and CS foundations',
+        title: 'Drop check, MaybeUninit, and aliasing rules',
+        body: `In \`unsafe\` Rust, dereferencing a raw pointer must still obey **Stacked Borrows / Tree Borrows**: never create two active \`&mut T\` to the same memory, and never materialize \`&T\` to uninitialized bytes (use \`MaybeUninit<T>\` instead of \`mem::zeroed\` for references/non-null types).`,
+      },
+      {
+        id: 'level-4-coding',
+        label: 'Level 4 · Practical coding',
+        title: 'Initializing a buffer safely with MaybeUninit',
+        body: `\`\`\`rust
+use std::mem::MaybeUninit;
+
+pub fn make_zeroed_array<const N: usize>() -> [u32; N] {
+    let mut buf: [MaybeUninit<u32>; N] = [const { MaybeUninit::uninit() }; N];
+    for slot in &mut buf {
+        slot.write(0);
+    }
+    // SAFETY: Every element was initialized in the loop above.
+    buf.map(|slot| unsafe { slot.assume_init() })
+}
+\`\`\``,
+      },
+      {
+        id: 'level-5-interview',
+        label: 'Level 5 · Interview preparation',
+        title: 'Soundness and Pin follow-ups',
+        body: `- **What does \`Unpin\` mean?** Most types implement \`Unpin\` automatically, meaning moving them is safe even when wrapped in \`Pin\`. Self-referential futures implement \`!Unpin\`.
+- **What makes a safe wrapper over \`unsafe\` unsound?** If *any* sequence of safe calls by a user (including panics or weird Drop order) can trigger UB.`,
+      },
+      {
+        id: 'level-6-real-world',
+        label: 'Level 6 · Real-world engineering',
+        title: 'Auditing unsafe with Miri',
+        body: `Run \`cargo +nightly miri test\` in CI on every crate containing \`unsafe\`. Miri interprets MIR and catches uninitialized reads, out-of-bounds pointer arithmetic, and Stacked Borrows aliasing violations that normal tests silently pass.`,
+      },
+    ],
+    exercises: [
+      {
+        title: 'Layout & unsafe soundness',
+        items: [
+          'Verify `Option<NonZeroU32>` and `Option<&u32>` sizes using `std::mem::size_of`.',
+          'Write a small `MaybeUninit` initialization helper and verify it under `cargo miri test`.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'rust-m7-l1-concurrency-async',
+    moduleId: 'rust-m7-concurrency',
+    track: 'rust',
+    number: 7,
+    title: 'Send, Sync, Atomics, and Cancellation-Safe Async',
+    summary:
+      'How Send and Sync prevent data races at compile time, blocking vs async executors, and designing cancellation-safe futures.',
+    minutes: 40,
+    sections: [
+      {
+        id: 'level-1-intuition',
+        label: 'Level 1 · Foundation',
+        title: 'Shipping boxes vs sharing a desk',
+        body: `**\`Send\`** means it is safe to ship a value in a box to another thread. **\`Sync\`** means it is safe for two threads to look at the value at the same time (\`&T\` is \`Send\`). \`Rc<T>\` is neither because its reference count isn't atomic; \`Arc<T>\` is both (when \`T: Send + Sync\`).`,
+      },
+      {
+        id: 'level-2-professional',
+        label: 'Level 2 · Professional engineering',
+        title: 'State-machine futures and cooperative yielding',
+        body: `\`async fn\` compiles into an anonymous \`enum\` implementing \`Future\`, where each \`.await\` is a state variant. Polling advances the state machine until it returns \`Poll::Ready(T)\` or \`Poll::Pending\`.
+
+**Golden rule:** Never block an async worker thread (with \`std::thread::sleep\`, heavy CPU loops, or \`std::sync::Mutex\` held across \`.await\`); offload blocking work to \`spawn_blocking\`.`,
+      },
+      {
+        id: 'level-3-foundations',
+        label: 'Level 3 · Math and CS foundations',
+        title: 'Zero-allocation futures vs stackful coroutines',
+        body: `Unlike OS threads (2–8 MiB virtual stack each) or Go goroutines (growable heap stacks), Rust futures are **stackless**: their exact size is known at compile time (` + "`size_of_val(&fut)`" + `), enabling millions of concurrent tasks or \`#![no_std]\` async on a microcontroller with 64 KiB RAM.`,
+      },
+      {
+        id: 'level-4-coding',
+        label: 'Level 4 · Practical coding',
+        title: 'Bounded channels and graceful shutdown',
+        body: `\`\`\`rust
+use tokio::sync::mpsc;
+
+async fn worker(mut rx: mpsc::Receiver<u64>) {
+    while let Some(job) = rx.recv().await {
+        // Process job; loop exits cleanly when all Senders drop.
+        let _ = job;
+    }
+}
+\`\`\``,
+      },
+      {
+        id: 'level-5-interview',
+        label: 'Level 5 · Interview preparation',
+        title: 'Cancellation safety in select!',
+        body: `Dropping a future at any \`.await\` cancels it. In \`tokio::select!\`, if branch A completes, branch B is **dropped**. If branch B had already read half a frame into a local buffer before \`.await\`, that partial data is lost—use cancellation-safe primitives (\`mpsc::Receiver::recv\`, \`Lines::next_line\`) or store partial buffers outside the dropped future.`,
+      },
+      {
+        id: 'level-6-real-world',
+        label: 'Level 6 · Real-world engineering',
+        title: 'Backpressure and tail latency',
+        body: `Unbounded channels hide overload until OOM. Always use **bounded** channels (\`mpsc::channel(cap)\`) with explicit backpressure policies (await, \`try_send\` + drop-oldest for sensor telemetry, or reject) and monitor queue depth.`,
+      },
+    ],
+    exercises: [
+      {
+        title: 'Concurrency & async',
+        items: [
+          'Explain why holding a `std::sync::MutexGuard` across an `.await` can deadlock a multi-threaded executor.',
+          'Implement a bounded worker pipeline with graceful drain on shutdown.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'rust-m9-l1-systems-ffi',
+    moduleId: 'rust-m9-systems-programming',
+    track: 'rust',
+    number: 9,
+    title: 'Systems Programming, FFI, and C++ Interoperability',
+    summary:
+      'Sound C ABI boundaries, #[repr(C)], opaque handles, panic-across-FFI hazards, and modern C++/Rust integration with cxx and bindgen.',
+    minutes: 40,
+    sections: [
+      {
+        id: 'level-1-intuition',
+        label: 'Level 1 · Foundation',
+        title: 'Customs checkpoint between two countries',
+        body: `Inside Rust, the compiler checks lifetimes and types. Inside C++, C++ rules apply. The **FFI boundary** is the customs checkpoint where neither compiler can verify the other side—every pointer, length, and error code must be explicitly declared and checked.`,
+      },
+      {
+        id: 'level-2-professional',
+        label: 'Level 2 · Professional engineering',
+        title: 'The four FFI invariants',
+        body: `1. **Layout:** Use \`#[repr(C)]\` for shared POD structs or \`cxx\` for C++ types.
+2. **Ownership:** Never \`free\` in C what Rust allocated with \`Box\` (or vice versa); pair \`foo_new\` / \`foo_free\`.
+3. **Panics & Exceptions:** Unwinding across \`extern "C"\` is UB—wrap bodies in \`catch_unwind\` or use \`cxx\`.
+4. **Aliasing:** Never construct \`&mut T\` from a raw pointer if C/C++ still holds an active pointer to it.`,
+      },
+      {
+        id: 'level-3-foundations',
+        label: 'Level 3 · Math and CS foundations',
+        title: 'ABI, calling conventions, and symbol mangling',
+        body: `Rust mangles symbols like C++ and has an unstable ABI (\`repr(Rust)\`). \`#[no_mangle] pub extern "C"\` disables mangling and selects the platform C calling convention (System V AMD64 / AAPCS64), allowing \`dlopen\`, CMake targets, or C++ callers to link cleanly.`,
+      },
+      {
+        id: 'level-4-coding',
+        label: 'Level 4 · Practical coding',
+        title: 'Panic-safe C-callable Rust entrypoint',
+        body: `\`\`\`rust
+use std::panic::catch_unwind;
+
+#[no_mangle]
+pub extern "C" fn process_frame(ptr: *const u8, len: usize) -> i32 {
+    if ptr.is_null() {
+        return -1;
+    }
+    let res = catch_unwind(|| {
+        // SAFETY: Caller guarantees ptr is valid for len bytes for this call.
+        let bytes = unsafe { std::slice::from_raw_parts(ptr, len) };
+        bytes.len() as i32
+    });
+    res.unwrap_or(-2)
+}
+\`\`\``,
+      },
+      {
+        id: 'level-5-interview',
+        label: 'Level 5 · Interview preparation',
+        title: 'cxx vs bindgen vs cbindgen',
+        body: `- **\`bindgen\`:** Generates raw \`unsafe\` Rust bindings from C/C++ headers.
+- **\`cbindgen\`:** Generates C/C++ headers from Rust \`#[no_mangle] extern "C"\` APIs.
+- **\`cxx\`:** Generates static-checked, zero-overhead C++/Rust bridges with safe shared structs, slices, and \`UniquePtr\`/\`Result\` mapping.`,
+      },
+      {
+        id: 'level-6-real-world',
+        label: 'Level 6 · Real-world engineering',
+        title: 'Integrating Rust into CMake robotics repos',
+        body: `Use **Corrosion** (CMake) to build Rust crates as static libraries linked into C++ ROS 2 nodes or firmware images, keeping a single \`cmake --build\` developer workflow and running ASan/UBSan + Miri in CI.`,
+      },
+    ],
+    exercises: [
+      {
+        title: 'FFI & interop',
+        items: [
+          'Export a `#[no_mangle] extern "C"` Rust function, inspect symbols with `nm -D`, and call it from a C++ test.',
+          'Design an opaque handle API (`create`/`step`/`destroy`) with explicit null and panic safety.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'rust-m12-l1-staff-embedded-robotics-hpc',
+    moduleId: 'rust-m12-staff-embedded-robotics-hpc',
+    track: 'rust',
+    number: 12,
+    title: 'Staff Rust: #![no_std], RTIC/Embassy, Zero-Copy & HPC',
+    summary:
+      'Bare-metal #![no_std] firmware, ownership-safe DMA, RTIC vs Embassy, zero-copy SPSC rings, SoA/SIMD, and leading Rust adoption in C++ orgs.',
+    minutes: 50,
+    sections: [
+      {
+        id: 'level-1-intuition',
+        label: 'Level 1 · Foundation',
+        title: 'Safety without an operating system',
+        body: `In \`#![no_std]\`, there is no OS, no heap allocator, and no \`println!\`. Yet Rust's borrow checker, zero-cost generics, and type-state pattern still run at compile time—turning hardware pin conflicts and DMA use-after-free bugs into compiler errors.`,
+      },
+      {
+        id: 'level-2-professional',
+        label: 'Level 2 · Professional engineering',
+        title: 'RTIC, Embassy, and peripheral ownership',
+        body: `- **PACs & \`embedded-hal\`:** Peripheral Access Crates wrap MMIO registers; HAL traits let drivers stay portable across STM32, nRF, and RP2040.
+- **RTIC:** Hardware-interrupt-driven tasks using Stack Resource Policy (priority ceilings) for deadlock-free sharing.
+- **Embassy:** Zero-alloc \`async\`/\`await\` executors with multi-priority interrupt-mode executors for clean I/O state machines.`,
+      },
+      {
+        id: 'level-3-foundations',
+        label: 'Level 3 · Math and CS foundations',
+        title: 'Static memory budgets and DMA ownership',
+        body: `With \`panic = "abort"\` and no \`alloc\`, every byte of RAM is accounted for in \`.bss\` and \`.data\` at link time. Passing ownership (or \`Pin<&'static mut [u8]>\`) into a DMA \`Transfer\` makes it **impossible** in safe Rust to read or drop the buffer before the hardware finishes.`,
+      },
+      {
+        id: 'level-4-coding',
+        label: 'Level 4 · Practical coding',
+        title: 'Type-state GPIO & DMA transfer pattern',
+        body: `\`\`\`rust
+#![no_std]
+
+pub struct DmaBuffer<const N: usize>([u8; N]);
+
+pub struct ActiveTransfer<const N: usize> {
+    buf: DmaBuffer<N>,
+}
+
+impl<const N: usize> ActiveTransfer<N> {
+    pub fn wait(self) -> DmaBuffer<N> {
+        // Poll hardware completion flag, then return buffer ownership:
+        self.buf
+    }
+}
+\`\`\``,
+      },
+      {
+        id: 'level-5-interview',
+        label: 'Level 5 · Interview preparation',
+        title: 'Staff-level Embedded, Robotics & HPC questions',
+        body: `- **How does Rust help HPC?** \`noalias\` on \`&mut [f32]\` unlocks LLVM SIMD auto-vectorization; \`rayon\` provides work-stealing data parallelism without data races; SoA layouts maximize cache-line density.
+- **How do you adopt Rust in a legacy C++ robotics stack?** Start with isolated parsers, codecs, or safety-critical nodes behind \`cxx\`, never big-bang rewrites.`,
+      },
+      {
+        id: 'level-6-real-world',
+        label: 'Level 6 · Real-world engineering',
+        title: 'Production readiness checklist',
+        body: `Before shipping \`#![no_std]\` or robotics Rust to hardware: audit \`size\` / \`cargo-bloat\` for flash/RAM budgets, verify \`panic-halt\`/\`defmt\` logging, test FFI boundaries under ASan/Miri, and profile p99.99 control-loop jitter on target hardware.`,
+      },
+    ],
+    exercises: [
+      {
+        title: 'Staff Rust systems',
+        items: [
+          'Design a `#![no_std]` SPSC ring buffer using `MaybeUninit` and `CachePadded<AtomicUsize>`.',
+          'Outline a 90-day RFC for introducing Rust via `cxx` into an existing C++20/CMake robotics codebase.',
+        ],
+      },
+    ],
+  },
 ];
 
 export const lessonsById = new Map(roadmapLessons.map((lesson) => [lesson.id, lesson]));

@@ -874,17 +874,20 @@ function MockInterviewSession({ mode }: { mode: LearningMode }) {
                 const role = [
                   { id: 'broad', name: 'Broad coverage' },
                   { id: 'systems', name: 'Systems / backend' },
-                  { id: 'embedded', name: 'Embedded / low-level' },
-                  { id: 'gamedev', name: 'Game / graphics / HPC' },
+                  { id: 'embedded', name: 'Embedded / real-time' },
+                  { id: 'robotics', name: 'Robotics / autonomy' },
+                  { id: 'hpc', name: 'High-performance computing' },
+                  { id: 'gamedev', name: 'Game / graphics' },
                 ].find((entry) => entry.id === roleId);
                 return role ? <span key={roleId} className="role-mini">{role.name}</span> : null;
               })}
               {store.settings.roles.length === 0 && <span className="muted small">No overlays selected.</span>}
             </div>
             <p className="panel-note">
-              Overlays weight prompt selection in quick drills and staff loops—embedded prioritizes unsafe, ABI,
-              and build/low-level prompts; systems prioritizes concurrency, APIs, FFI, and incidents; game/HPC
-              prioritizes performance, layout, allocators, and concurrency. The universal core stays included.
+              Overlays weight prompt selection in quick drills and staff loops—embedded prioritizes `no_std`,
+              MMIO, ABI, and deterministic memory; robotics prioritizes real-time loops, zero-copy IPC, and
+              fault tolerance; HPC prioritizes cache/NUMA, SIMD, lock-free reclamation, and profiling. The
+              universal core stays included.
             </p>
           </section>
         </aside>

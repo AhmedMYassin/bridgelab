@@ -21,7 +21,7 @@ const MINUTE_MS = 60 * 1000;
 export const defaultSettings: Settings = {
   theme: 'system',
   dailyNewLimit: 10,
-  roles: ['broad', 'systems', 'embedded', 'gamedev'],
+  roles: ['broad', 'systems', 'embedded', 'robotics', 'hpc', 'gamedev'],
   mode: null,
 };
 
@@ -223,7 +223,7 @@ export function sanitizeStore(raw: unknown): ProgressStore {
       settings.dailyNewLimit = Math.max(0, Math.min(50, Math.round(raw.settings.dailyNewLimit)));
     }
     if (Array.isArray(raw.settings.roles)) {
-      const allowed = new Set(['broad', 'systems', 'embedded', 'gamedev']);
+      const allowed = new Set(['broad', 'systems', 'embedded', 'robotics', 'hpc', 'gamedev']);
       const roles = raw.settings.roles.filter(
         (role): role is Settings['roles'][number] => typeof role === 'string' && allowed.has(role),
       );
