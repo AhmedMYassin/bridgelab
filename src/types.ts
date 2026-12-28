@@ -159,7 +159,7 @@ export interface RoadmapQuestion {
   problem?: string;
   /** The interview question or exercise prompt, in Markdown. */
   question: string;
-  /** Reference context (objectives, topics, exit skills) in Markdown. */
+  /** Direct answer or expected approach in Markdown. */
   answer: string;
   tags: string[];
   difficulty: 1 | 2 | 3 | 4;

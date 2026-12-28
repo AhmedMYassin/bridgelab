@@ -137,7 +137,7 @@ function ReviewSession({ mode }: { mode: LearningMode }) {
               ? 'Strong recall. Your intervals will stretch out.'
               : accuracy >= 50
                 ? 'Solid work. The questions you marked Hard will come back sooner.'
-                : 'These ideas are still forming. Re-read the module context and try again after a short break.'}
+                : 'These ideas are still forming. Re-read the answer and try again after a short break.'}
           </p>
           <div className="summary-stats">
             <div>
@@ -263,14 +263,14 @@ function ReviewSession({ mode }: { mode: LearningMode }) {
 
           {!revealed ? (
             <div className="reveal-panel">
-              <p>Recall your answer in your mind, then reveal and compare against the module context.</p>
+              <p>Recall your answer in your mind, then reveal and compare against the answer.</p>
               <button
                 type="button"
                 className="btn btn-primary btn-large"
                 onClick={() => setRevealed(true)}
               >
                 <Eye size={17} aria-hidden="true" />
-                Reveal module context
+                Reveal answer
               </button>
             </div>
           ) : (

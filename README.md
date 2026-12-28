@@ -33,7 +33,7 @@ The app uses `HashRouter`, so the production build works on any static host with
 
 ## Curriculum at a glance
 
-The Dashboard question bank is **generated from the roadmap**, not authored as a separate set of concept cards. Every C++ and Rust roadmap module contributes all of its `interviewQuestions` and `exercises` prompts, plus the module summary, objectives, topics, and exit skills as reference context after reveal.
+The Dashboard question bank is **generated from the roadmap**, not authored as a separate set of concept cards. Every C++ and Rust roadmap module contributes all of its `interviewQuestions` and `exercises` prompts, and each prompt has a direct, to-the-point answer in `content/roadmap-answers.ts`.
 
 - **Roadmap modules:** 12 C++ + 11 Rust = **23 modules**.
 - **Generated Dashboard questions:** **138** total: **69 interview questions** and **69 exercises**.
@@ -77,11 +77,11 @@ Target pacing in the app is independent of real time: the copy is tuned for a 6�
 - **Roadmap question bank** merged into the Dashboard (the former Learn section):
   - Questions live inside the Curriculum panel as **dropdowns under each roadmap module**. Expanding a module shows a basic list of its interview questions and exercises.
   - Filters:
-    - search across prompts, module titles/summaries/topics, reference context, and tags;
+    - search across prompts, module titles/summaries/topics, answers, and tags;
     - question kind: interview questions or exercises;
     - study status: new, learning, confident, or due now.
   - Filter state lives in the URL query string, so views can be bookmarked/shared (for example `/?kind=interview&status=due`). Switching modes keeps the search, kind, and status filters.
-  - Question detail flow: read the module summary and prompt, **recall an answer before reveal**, reveal the **reference context** (module objectives, topics, and exit skills), then self-grade with **Hard**, **Good**, or **Easy**.
+  - Question detail flow: read the module summary and prompt, **recall an answer before reveal**, reveal the **direct answer or expected approach**, then self-grade with **Hard**, **Good**, or **Easy**.
   - Previous/next pager walks through all questions in the same module and stays visible before reveal.
   - Opening an out-of-mode question shows which mode it belongs to and a one-click switch; progress and schedules remain intact.
   - Level, competency, scope, question-type, difficulty, and time badges make each prompt's depth visible.
@@ -91,7 +91,7 @@ The gates are an explicit local study signal, not a hiring prediction.
 ### Question detail (`/questions/:questionId`)
 
 - Opened from the Dashboard question bank or the module question pager.
-- Shows the roadmap prompt, recall-first reveal of module reference context, self-grading, and links to the roadmap, lesson, and review queue.
+- Shows the roadmap prompt, recall-first reveal of the direct answer, self-grading, and links to the roadmap, lesson, and review queue.
 
 ### Roadmap (`/roadmap`, `/roadmap/lessons/:lessonId`)
 
@@ -106,7 +106,7 @@ The gates are an explicit local study signal, not a hiring prediction.
 
 - Builds a session queue from the active mode's roadmap questions: due reviews sorted by due time, then new questions up to the remaining daily allowance. The daily allowance and next-due estimate are scoped to the mode; switching modes restarts the session cleanly.
 - Separate "Practice ahead · 5 questions" mode for extra reps without changing the schedule (until graded).
-- Recall-before-reveal: recall key points in your mind, reveal the module reference context, then grade.
+- Recall-before-reveal: recall key points in your mind, reveal the answer, then grade.
 - Session summary with accuracy, grade distribution, and next due date.
 - Shows an empty state with the next scheduled review when nothing is due.
 
@@ -194,6 +194,7 @@ The scheduler is a compact SM-2-style algorithm in `src/lib/progress.ts`:
 │   ├── format.ts              # md() template joiner
 │   ├── roadmap.ts             # C++/Rust roadmap modules, comparison rows, stages, teaching levels
 │   ├── roadmap-questions.ts   # generates Dashboard questions from module interviewQuestions + exercises
+│   ├── roadmap-answers.ts     # direct answer or expected approach per question ID
 │   ├── lessons.ts             # structured roadmap lessons
 │   ├── drills-shared-graphs.ts # 5 short drills for the shared-graphs topic family
 │   ├── labs-shared-graphs.ts  # synthesis review lab for the shared-graphs family
@@ -274,10 +275,10 @@ There is no separate question file. Edit `interviewQuestions` or `exercises` on 
 - stable ID: `<module-id>-interview-<n>` or `<module-id>-exercise-<n>`;
 - `moduleId` and `questionKind` (`interview` | `exercise`) for grouping and filtering;
 - module summary as the framing problem;
-- module objectives, topics, and exit skills as revealed reference context;
+- a direct answer from `content/roadmap-answers.ts` (interview answers or exercise expected approach);
 - level, competency, scope, artifact, difficulty, time estimate, and tags derived deterministically from module position and topics.
 
-The roadmap module is the single source of truth. To improve a question's context, improve the module's summary, objectives, topics, or exit skills.
+The roadmap module is the single source of truth for prompts. When you edit or add a prompt, update its keyed answer in `content/roadmap-answers.ts`; `npm run validate` fails if any generated question lacks a direct answer.
 
 ### Adding a lab
 
@@ -353,11 +354,11 @@ Notes:
    - CMake install/export and cross-compilation builds; Cargo workspaces, build scripts, feature unification; FFI and ABI boundaries.
    - Templates/concepts/lifetime error diagnosis, allocator/Pin/UB reviews, async cancellation and concurrency reviews.
    - Runnable lab tests and reference patches so learners can execute checks rather than only self-grade.
-4. **Per-question answer guidance.** Generated questions currently reveal module-level objectives, topics, and exit skills. Add optional question-specific expected points and red flags per roadmap prompt without reintroducing a separate legacy bank.
+4. **Per-question red flags and follow-ups.** Every prompt now has a direct answer; enrich answers with common red flags, follow-up probes, and snippets without reintroducing a separate legacy bank.
 5. **Deepen role overlays.** Add overlay-specific question-bank recommendations, debrief prompts, and transparent explanations of why a prompt was selected.
 6. **App hardening.** Add route-level code splitting to shrink the single JS chunk, expand keyboard shortcuts to labs and mocks, add PWA/offline caching, add scheduled review reminders (still local), and version export migrations if the progress schema changes.
 7. **Accessibility and polish.** Continue responsive testing at narrow/wide viewports, keyboard-only flows, reduced-motion preferences, and contrast checks for both themes.
-8. **Content quality research.** Expert calibration of reference context, compiling/running every snippet under pinned toolchains, expected-failure diagnostic matching, and item analytics.
+8. **Content quality research.** Expert calibration of answers, compiling/running every snippet under pinned toolchains, expected-failure diagnostic matching, and item analytics.
 
 ---
 
@@ -373,7 +374,7 @@ Notes:
 
 - Dashboard renders mode chooser on first run, then module bars, evidence gates, stats, and the roadmap question bank after activity.
 - The Dashboard question bank lists only roadmap questions for the active language track inside expandable module dropdowns as a basic list; kind/status/search filters and URL state work.
-- Question detail reveal resets across navigation/reload, reference context shows objectives/topics/exit skills, self-grade persists, and mode switch handles out-of-mode questions.
+- Question detail reveal resets across navigation/reload, the revealed answer matches the prompt, self-grade persists, and mode switch handles out-of-mode questions.
 - Review keyboard reveal/grade flow and queue advancement work; legacy card IDs do not appear or count.
 - Code Lab recall + reveal + grade, Build Lab reveal + grade, and drill recall/reveal/grade flows work in both modes.
 - Mock quick drill and 8-slot staff-loop simulation work end-to-end, save sessions, and show debrief context.

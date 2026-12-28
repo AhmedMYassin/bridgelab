@@ -189,7 +189,7 @@ export function QuestionDetail() {
           {!revealed ? (
             <button type="button" className="btn btn-primary btn-large card-reveal" onClick={() => setRevealed(true)}>
               <Eye size={17} aria-hidden="true" />
-              Reveal module context
+              Reveal answer
             </button>
           ) : (
             <>
@@ -230,7 +230,7 @@ export function QuestionDetail() {
                     <p>
                       Next review {formatDue(result.due)}.{' '}
                       {result.grade < 2
-                        ? 'You will see this again soon—review the module context before moving on.'
+                        ? 'You will see this again soon—review the answer before moving on.'
                         : 'The interval grows as your recall stays strong.'}
                     </p>
                   </div>

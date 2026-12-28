@@ -23,6 +23,7 @@ import {
   teachingLevels,
   roadmapLessons,
 } from '../content';
+import { roadmapAnswers } from '../content/roadmap-answers';
 import type {
   Artifact,
   CodeSample,
@@ -38,7 +39,6 @@ import type {
   RoadmapModule,
   RoadmapTrackField,
   Scope,
-  Solution,
   Track,
 } from '../src/types';
 
@@ -599,8 +599,11 @@ questions.forEach((question, index) => {
   if (!Number.isInteger(question.phase) || question.phase < 1) fail(scope, 'phase must be a positive module number');
   if (!isNonEmptyString(question.title)) fail(scope, 'title is missing');
   if (!isNonEmptyString(question.question)) fail(scope, 'question is missing');
-  if (!isNonEmptyString(question.answer)) fail(scope, 'answer context is missing');
+  if (!isNonEmptyString(question.answer)) fail(scope, 'answer is missing');
   else checkMarkdownFences(scope, 'answer', question.answer);
+  if (!isNonEmptyString(roadmapAnswers[question.id])) {
+    fail(scope, 'missing direct answer entry in roadmap-answers.ts');
+  }
   checkStringArray(scope, 'tags', question.tags);
   if (!Number.isFinite(question.minutes) || question.minutes <= 0) fail(scope, 'minutes must be a positive number');
   if (!LEVELS.includes(question.level)) fail(scope, `invalid level ${String(question.level)}`);

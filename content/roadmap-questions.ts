@@ -1,13 +1,13 @@
 import type { Competency, Level, QuestionKind, RoadmapModule, RoadmapQuestion } from '../src/types';
 import { cppRoadmap, rustRoadmap } from './roadmap';
+import { roadmapAnswers } from './roadmap-answers';
 
 /**
- * Learn question bank derived directly from the roadmap.
+ * Question bank derived directly from the roadmap.
  *
- * Every module contributes its interview questions and exercises. The module
- * objectives, topics, and exit skills become the reference context shown after
- * the learner attempts a question; there is no separate hand-authored card
- * bank to drift out of sync with the curriculum.
+ * Every module contributes its interview questions and exercises. Each prompt
+ * has a direct answer in roadmap-answers.ts; the module still owns the prompts
+ * so the curriculum remains the single source of truth.
  */
 
 function slug(value: string): string {
@@ -43,24 +43,6 @@ function competencyFor(module: RoadmapModule): Competency {
   return 'language-semantics';
 }
 
-function contextFor(module: RoadmapModule, kind: QuestionKind): string {
-  const heading = kind === 'interview' ? 'Interview question' : 'Exercise';
-  return [
-    `## Reference context`,
-    ``,
-    `This ${heading.toLowerCase()} comes from **${module.title}**. Read the prompt, form your own answer first, then compare it against the module objectives, topics, and exit skills below.`,
-    ``,
-    `### Objectives`,
-    ...module.objectives.map((item) => `- ${item}`),
-    ``,
-    `### Topics to cover`,
-    ...module.topics.map((item) => `- ${item}`),
-    ``,
-    `### Exit skills`,
-    ...module.exitSkills.map((item) => `- ${item}`),
-  ].join('\n');
-}
-
 function buildQuestions(module: RoadmapModule): RoadmapQuestion[] {
   const competency = competencyFor(module);
   const tags = Array.from(
@@ -74,8 +56,9 @@ function buildQuestions(module: RoadmapModule): RoadmapQuestion[] {
   const items: RoadmapQuestion[] = [];
 
   module.interviewQuestions.forEach((question, index) => {
+    const id = `${module.id}-interview-${index + 1}`;
     items.push({
-      id: `${module.id}-interview-${index + 1}`,
+      id,
       moduleId: module.id,
       questionKind: 'interview',
       phase: module.number,
@@ -83,7 +66,7 @@ function buildQuestions(module: RoadmapModule): RoadmapQuestion[] {
       title: `${module.title}: interview question ${index + 1}`,
       problem: module.summary,
       question,
-      answer: contextFor(module, 'interview'),
+      answer: roadmapAnswers[id] ?? question,
       tags: [...tags, 'interview'],
       difficulty: 3,
       minutes: 5,
@@ -95,8 +78,9 @@ function buildQuestions(module: RoadmapModule): RoadmapQuestion[] {
   });
 
   module.exercises.forEach((exercise, index) => {
+    const id = `${module.id}-exercise-${index + 1}`;
     items.push({
-      id: `${module.id}-exercise-${index + 1}`,
+      id,
       moduleId: module.id,
       questionKind: 'exercise',
       phase: module.number,
@@ -104,7 +88,7 @@ function buildQuestions(module: RoadmapModule): RoadmapQuestion[] {
       title: `${module.title}: exercise ${index + 1}`,
       problem: module.summary,
       question: exercise,
-      answer: contextFor(module, 'exercise'),
+      answer: roadmapAnswers[id] ?? exercise,
       tags: [...tags, 'exercise'],
       difficulty: 2,
       minutes: 15,

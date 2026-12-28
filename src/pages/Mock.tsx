@@ -668,7 +668,7 @@ function MockInterviewSession({ mode }: { mode: LearningMode }) {
       <PageHeader
         eyebrow={`Mock interview · ${MODE_META[mode].label} mode`}
         title="Practice thinking out loud"
-        description={`A timed practice loop with quick drills or a blueprinted staff loop. Prompts come from ${MODE_META[mode].label} and shared bridge material. Recall an answer, reveal the reference context, then grade yourself honestly.`}
+        description={`A timed practice loop with quick drills or a blueprinted staff loop. Prompts come from ${MODE_META[mode].label} and shared bridge material. Recall an answer, reveal the answer, then grade yourself honestly.`}
       />
 
       <div className="mock-layout">
@@ -798,7 +798,7 @@ function MockInterviewSession({ mode }: { mode: LearningMode }) {
               <li>
                 <span>2</span>
                 <div>
-                  <strong>Reveal and compare the reference context.</strong>
+                  <strong>Reveal and compare the answer.</strong>
                   <p>Mark Good only if your explanation was complete and accurate.</p>
                 </div>
               </li>

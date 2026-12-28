@@ -35,7 +35,7 @@ export function QuestionContext({ question }: { question: RoadmapQuestion }) {
       <section className="answer-section">
         <div className="section-label">
           <BookOpen size={15} aria-hidden="true" />
-          Reference context
+          Answer
         </div>
         <Markdown>{question.answer}</Markdown>
       </section>
