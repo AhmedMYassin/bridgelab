@@ -49,6 +49,7 @@ Learning modes are a lens, not separate progress stores:
 - **C++ mode** shows C++ roadmap questions plus C++ and shared labs.
 - **Rust mode** shows Rust roadmap questions plus Rust and shared labs.
 - C++ mode never shows Rust code or Rust-only material, and vice versa.
+- Typography follows the active mode: C++ uses IBM Plex Sans/Plex Mono; Rust uses Space Grotesk/JetBrains Mono. Fonts are self-hosted via Fontsource.
 - Progress and schedules stay shared across modes; switching modes keeps valid filters and drops invalid module filters or detail routes.
 
 The Dashboard, Review, and mocks all share the same roadmap-only question pool; any question that does not map to a real roadmap module is skipped.
@@ -343,8 +344,8 @@ Notes:
 ## Design and technical notes
 
 - **Stack:** Vite 6, React 19, TypeScript 5.7, React Router 7 (`HashRouter`), `react-markdown` + `remark-gfm`, `lucide-react`.
-- **Styling:** `styles.css` provides CSS custom properties for dark/light themes (`:root` / `:root[data-theme="light"]`), phase accent colors, reusable panel/badge/button/progress/markdown/code-block classes, and responsive breakpoints; `styles-official.css` layers the warm charcoal/vermilion header, drawer, onboarding, and dashboard overrides, while `styles-visual.css` styles the visual lesson shell.
-- **Theme:** stored in settings; `ProgressContext` applies `data-theme` (resolving `system` via `prefers-color-scheme`) and `color-scheme`.
+- **Styling:** `styles.css` provides CSS custom properties for dark/light themes (`:root` / `:root[data-theme="light"]`), mode-specific typography (`data-learning-mode="cpp"|"rust"`), phase accent colors, reusable panel/badge/button/progress/markdown/code-block classes, and responsive breakpoints; `styles-official.css` layers the warm charcoal/vermilion header, drawer, onboarding, and dashboard overrides, while `styles-visual.css` styles the visual lesson shell.
+- **Theme:** stored in settings; `ProgressContext` applies `data-theme` (resolving `system` via `prefers-color-scheme`), `data-learning-mode`, and `color-scheme`.
 - **Compatibility:** modern evergreen browsers; uses `color-mix()` and CSS custom properties.
 - **No network calls** are made by the app; reference links open externally in a new tab.
 

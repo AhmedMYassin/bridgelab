@@ -57,6 +57,14 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
+    const mode = store.settings.mode;
+    if (mode) root.dataset.learningMode = mode;
+    else delete root.dataset.learningMode;
+  }, [store.settings.mode]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement;
     const media = window.matchMedia('(prefers-color-scheme: light)');
     const apply = () => {
       const mode = store.settings.theme;

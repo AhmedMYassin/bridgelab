@@ -2,8 +2,8 @@
    BridgeLab — design tokens
    -------------------------------------------------------------------------- */
 :root {
-  --sans: Inter, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  --sans: "IBM Plex Sans Variable", "IBM Plex Sans", Inter, "Segoe UI", Roboto, sans-serif;
+  --mono: "IBM Plex Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
 
   --bg: #0c0c0b;
   --bg-elevated: #111110;
@@ -51,6 +51,17 @@
   --ph-8: #8fd08a;
 
   color-scheme: dark;
+}
+
+/* Mode typography: C++ uses IBM Plex Sans/Mono; Rust uses Space Grotesk/JetBrains Mono. */
+:root[data-learning-mode="cpp"] {
+  --sans: "IBM Plex Sans Variable", "IBM Plex Sans", Inter, "Segoe UI", Roboto, sans-serif;
+  --mono: "IBM Plex Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+}
+
+:root[data-learning-mode="rust"] {
+  --sans: "Space Grotesk Variable", "Space Grotesk", "IBM Plex Sans Variable", Inter, sans-serif;
+  --mono: "JetBrains Mono Variable", "JetBrains Mono", "IBM Plex Mono", Consolas, monospace;
 }
 
 :root[data-theme="light"] {
