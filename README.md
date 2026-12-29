@@ -40,15 +40,14 @@ The Dashboard question bank is **generated from the roadmap**, not authored as a
   - C++ mode: **112** questions across 13 modules.
   - Rust mode: **99** questions across 12 modules.
 - **Structured lessons:** 14 lessons using the six teaching-level sections and exercise groups.
-- **Phases:** 9 curriculum phases used by labs and drills.
+- **Phases:** 9 curriculum phases used by labs.
 - **Labs:** **22** labs: 17 Code Labs (9 reading, 8 review) + 5 Build Labs.
-- **Drills:** **5** short practice drills in the shared-graphs topic family (predict, trace, debug, choose, write).
 - **Role overlays:** `broad`, `systems` (backend/systems), `embedded` (embedded/low-level), `robotics`, `hpc`, and `gamedev` (game/graphics/HPC). Overlays weight mock selection and role-depth evidence gates.
 
 Learning modes are a lens, not separate progress stores:
 
-- **C++ mode** shows C++ roadmap questions plus C++ and shared labs/drills.
-- **Rust mode** shows Rust roadmap questions plus Rust and shared labs/drills.
+- **C++ mode** shows C++ roadmap questions plus C++ and shared labs.
+- **Rust mode** shows Rust roadmap questions plus Rust and shared labs.
 - C++ mode never shows Rust code or Rust-only material, and vice versa.
 - Progress and schedules stay shared across modes; switching modes keeps valid filters and drops invalid module filters or detail routes.
 
@@ -65,15 +64,15 @@ Target pacing in the app is independent of real time: the copy is tuned for a 6�
 ### Dashboard (`/`)
 
 - First run (or any store without a saved mode) opens a **learning mode chooser**: C++ mode or Rust mode. The choice is saved locally, and other routes redirect to `/` until a mode is chosen.
-- Mode switch in the dashboard hero, sidebar, and mobile top bar changes the lens at any time. Out-of-mode detail routes redirect or show a switch prompt; invalid Dashboard question-bank module filters are dropped.
+- Mode switch in the dashboard hero, top bar, and navigation drawer changes the lens at any time. Out-of-mode detail routes redirect or show a switch prompt; invalid Dashboard question-bank module filters are dropped.
 - Hero progress ring for roadmap questions solid (last grade Good/Easy) within the active mode, plus introduced, confident, and mastered counts.
 - Stats: questions introduced, confident (Good+), reviews today vs. daily new-question goal, study streak.
-- "Up next" question from the queue with new/due counts, labs due for another pass, drills due for a rep, and next scheduled review.
+- "Up next" question from the queue with new/due counts, labs due for another pass, and next scheduled review.
 - Module-by-module mastery bars for the active mode's roadmap modules, rendered as dropdowns that expand into a basic list of that module's questions.
 - **Evidence gates** replacing the old single readiness number: question knowledge, code reading & review, build/debug, L3/L4 scope, role overlay depth, and staff-loop simulations. A gate with zero attempts reads **Evidence missing**, not failed or 0%.
 - Competency coverage showing "No evidence yet" separately from weak coverage, scored only over touched roadmap questions.
 - 14-day activity chart and study rhythm summary (legacy removed question IDs are excluded).
-- Quick links to Practice Drills, Code Lab, Build Lab, Mock Interview, and current role overlays with weighted-prompt counts.
+- Quick links to Code Lab, Build Lab, Mock Interview, and current role overlays with weighted-prompt counts.
 - **Roadmap question bank** merged into the Dashboard (the former Learn section):
   - Questions live inside the Curriculum panel as **dropdowns under each roadmap module**. Expanding a module shows a basic list of its interview questions and exercises.
   - Filters:
@@ -95,7 +94,7 @@ The gates are an explicit local study signal, not a hiring prediction.
 
 ### Roadmap (`/roadmap`, `/roadmap/lessons/:lessonId`)
 
-- Two complete engineering roadmaps: **C++ (12 modules)** and **Rust (11 modules)**, with prerequisites, objectives, topics, exercises, mini-projects, interview questions, and exit skills for every module.
+- Two complete engineering roadmaps: **C++ (13 modules)** and **Rust (12 modules)**, with prerequisites, objectives, topics, exercises, mini-projects, interview questions, and exit skills for every module.
 - Explicit **six teaching levels** used by structured lessons: Foundation, professional engineering, math and CS foundations, practical coding, interview preparation, and real-world engineering.
 - Four-stage study path (C++ foundations → Rust depth → alternating advanced topics → proof of readiness) plus a C++/Rust comparison table.
 - Manual module progress stored locally in `ProgressStore.roadmap`: `introduced`, `understood`, `needsRevision`, `exercisesDone`, `projectDone`, and `interviewReady`, with per-module evidence progress. These are study notes; mastery still requires evidence from roadmap questions, labs, and mocks.
@@ -109,16 +108,6 @@ The gates are an explicit local study signal, not a hiring prediction.
 - Recall-before-reveal: recall key points in your mind, reveal the answer, then grade.
 - Session summary with accuracy, grade distribution, and next due date.
 - Shows an empty state with the next scheduled review when nothing is due.
-
-### Practice Drills (`/drills`, `/drills/:drillId`)
-
-Short, focused reps that sit between roadmap questions and labs. Each drill isolates one failure mode: predict output, trace ownership, debug a panic or leak, choose a design, or rewrite a small module.
-
-- List and counts are scoped to the active mode, grouped by topic family, with mode-valid track and drill-kind filters.
-- Recall an answer in your mind before reveal, open hints if stuck, then reveal the answer.
-- Reveal shows references and self-grade; drills no longer link to removed concept cards.
-- Drill attempts use the same compact spaced-review schedule as labs; due drills show on the list, dashboard, and sidebar badge for the active mode.
-- The current pack has five Rust-mode drills for shared ownership and graph-shaped data; C++ mode shows an empty state pointing to the Rust pack.
 
 ### Code Lab (`/labs/code`, `/labs/code/:labId`)
 
@@ -148,7 +137,7 @@ Five build/contract diagnosis scenarios: missing target source/linker failure, C
 
 ### Settings (`/settings`)
 
-- Learning mode: C++ mode or Rust mode, also available from the dashboard hero, sidebar, and mobile top bar.
+- Learning mode: C++ mode or Rust mode, also available from the dashboard hero, top bar, and navigation drawer.
 - Theme: System / Dark / Light (`data-theme` on `<html>`, with `color-scheme` set).
 - Daily new-question limit: 5 / 10 / 15 / 20.
 - Role-overlay checkboxes for interview emphasis.
@@ -158,9 +147,9 @@ Five build/contract diagnosis scenarios: missing target source/linker failure, C
 ### Local-first storage
 
 - Storage key: `bridgelab.progress.v1` (`STORAGE_KEY` in `src/lib/progress.ts`).
-- Export format: `{ "version": 1, "cards": {...}, "cardAnswers": {...}, "drills": {...}, "labs": {...}, "roadmap": {...}, "sessions": [...], "settings": {...} }`.
+- Export format: `{ "version": 1, "cards": {...}, "cardAnswers": {...}, "labs": {...}, "roadmap": {...}, "sessions": [...], "settings": {...} }`.
 - The `cards` map keeps its historical field name for export compatibility, but current entries are keyed by generated roadmap-question IDs. Older legacy card IDs may remain in that map after load/import; they are sanitized, preserved for lossless-compatible export, and ignored by Review, Dashboard, Settings, and readiness.
-- Data is sanitized on load/import: invalid fields fall back to safe defaults and unknown IDs are ignored by the UI. Older stores without `roadmap` load with `roadmap: {}`; roadmap module progress is sanitized field by field. Legacy saved answer drafts in `cardAnswers` are still preserved and capped at 20,000 characters; `settings.mode` is optional and defaults to `null` (first-run chooser), and mock `mode`/`learningMode` are optional for older sessions. Existing progress is preserved when a mode is chosen or reset.
+- Data is sanitized on load/import: invalid fields fall back to safe defaults and unknown IDs are ignored by the UI. Older stores without `roadmap` load with `roadmap: {}`; roadmap module progress is sanitized field by field. Legacy saved answer drafts in `cardAnswers` are still preserved and capped at 20,000 characters; `settings.mode` is optional and defaults to `null` (first-run chooser), and mock `mode`/`learningMode` are optional for older sessions. Legacy `drills` data from older exports is ignored safely. Existing progress is preserved when a mode is chosen or reset.
 - Changes sync across tabs via the browser `storage` event (reloading the store).
 
 ---
@@ -177,9 +166,9 @@ The scheduler is a compact SM-2-style algorithm in `src/lib/progress.ts`:
 - Ease is clamped to `[1.3, 3.0]`, intervals to 3650 days. History keeps the most recent 100 review events per question.
 - A "confident" question is one whose last grade was Good or Easy. "Mastered" requires confident plus at least 2 successful repetitions.
 - Daily new-question allowance = `dailyNewLimit − current roadmap questions whose first review event is today` (minimum 0). Practice-ahead bypasses the limit and does not persist until graded.
-- Streak counts consecutive local calendar days with any activity (current roadmap-question review, lab attempt, drill attempt, or mock session), allowing the streak to remain alive if today's activity hasn't happened yet but yesterday was active. Legacy removed card IDs do not count.
+- Streak counts consecutive local calendar days with any activity (current roadmap-question review, lab attempt, or mock session), allowing the streak to remain alive if today's activity hasn't happened yet but yesterday was active. Legacy removed card IDs and legacy drill attempts do not count.
 - Lab attempts are cumulative; the latest grade and any legacy saved notes are preserved.
-- Labs use their own compact spaced schedule: Again ~10 minutes, Hard ~0.5–1.1× previous, Good 1 day then 3 days then ~2×, Easy 2 days then ~2.6× (capped at 365 days). Due labs surface on the dashboard and lab list; legacy `notes` are preserved. Drills use the same compact schedule and cap at 120 days.
+- Labs use their own compact spaced schedule: Again ~10 minutes, Hard ~0.5–1.1× previous, Good 1 day then 3 days then ~2×, Easy 2 days then ~2.6× (capped at 365 days). Due labs surface on the dashboard and lab list; legacy `notes` are preserved.
 - Legacy card answer drafts in `cardAnswers` are retained for backward-compatible storage but are no longer captured before reveal.
 - Evidence gates (`src/lib/readiness.ts`) combine retained roadmap questions, solved labs, L3/L4 items, selected role overlays, and staff-loop sessions. A gate with no evidence is `missing`, not zero-quality.
 
@@ -196,15 +185,13 @@ The scheduler is a compact SM-2-style algorithm in `src/lib/progress.ts`:
 │   ├── roadmap-questions.ts   # generates Dashboard questions from module interviewQuestions + exercises
 │   ├── roadmap-answers.ts     # direct answer or expected approach per question ID
 │   ├── lessons.ts             # structured roadmap lessons
-│   ├── drills-shared-graphs.ts # 5 short drills for the shared-graphs topic family
 │   ├── labs-shared-graphs.ts  # synthesis review lab for the shared-graphs family
-│   ├── families.ts            # topic family metadata used to group drills/labs
 │   ├── lab-meta.ts            # explicit metadata/rubrics for original seed labs
 │   ├── labs.ts                # original code reading/review labs
 │   ├── buildLabs.ts           # original build/diagnostic labs
 │   ├── labs-staff.ts          # additional leveled review/build/incident labs
 │   ├── labs-gaps.ts           # reading/review labs closing phase 0/1/4/5 breadth gaps
-│   └── index.ts               # merges lab metadata; exports questions, drills, labs, roadmap, lessons
+│   └── index.ts               # merges lab metadata; exports questions, labs, roadmap, lessons
 ├── scripts/
 │   └── validate-content.ts    # integrity + metadata/rubric/coverage checks
 ├── public/
@@ -225,7 +212,7 @@ The scheduler is a compact SM-2-style algorithm in `src/lib/progress.ts`:
 │   ├── context/
 │   │   └── ProgressContext.tsx
 │   ├── lib/
-│   │   ├── progress.ts        # persistence, scheduler, lab/drill schedule, mode-aware queues, stats, export
+│   │   ├── progress.ts        # persistence, scheduler, lab schedule, mode-aware queues, stats, export
 │   │   ├── mode.ts            # learning modes, track membership, session attribution
 │   │   ├── readiness.ts       # evidence gates
 │   │   ├── roles.ts           # transparent role-overlay relevance
@@ -234,7 +221,6 @@ The scheduler is a compact SM-2-style algorithm in `src/lib/progress.ts`:
 │       ├── Dashboard.tsx
 │       ├── QuestionDetail.tsx
 │       ├── Review.tsx
-│       ├── Drills.tsx         # DrillListPage + DrillDetailPage
 │       ├── Labs.tsx           # LabListPage + LabDetailPage (kind="code"|"build")
 │       ├── Mock.tsx
 │       ├── Roadmap.tsx        # Roadmap + LessonDetail
@@ -251,7 +237,6 @@ Routes:
 - `/questions/:questionId` — roadmap question detail (the old `/learn` URL redirects to `/`)
 - `/roadmap` and `/roadmap/lessons/:lessonId` — roadmap overview and structured lessons
 - `/review` — spaced review session
-- `/drills` and `/drills/:drillId` — Practice Drills
 - `/labs/code` and `/labs/code/:labId` — Code Lab
 - `/labs/build` and `/labs/build/:labId` — Build Lab
 - `/mock` — Mock Interview setup/session/debrief
@@ -287,12 +272,6 @@ The roadmap module is the single source of truth for prompts. When you edit or a
 
 Core fields: `id`, `phase`, `track`, `kind`, `title`, `scenario`, `prompt` (Markdown), `modelAnswer` (Markdown), `tags`, `minutes`; plus `level`, `competency`, `scope`, `artifact`, `rubric`, `staffSignal`, `familyId`, and `standard` on every lab in the current bank. Original seed labs get explicit metadata backfilled from `content/lab-meta.ts`; new labs should declare these fields directly so they appear with level/competency badges and rubric self-checks.
 
-### Adding a drill
-
-Add a `Drill` object in a `content/drills-*.ts` module and export it from `content/index.ts`. Drills are shorter than labs (typically 5–12 minutes) and focus on one mechanism.
-
-Required fields: `id`, `phase`, `track`, `kind` (`predict` | `debug` | `choose` | `trace` | `write`), `title`, `problem`, `prompt`, `answer`, `tags`, `minutes`, `difficulty`, `level`, `competency`, `scope`, `artifact`, `familyId`, `rubric`, `staffSignal`, and `standard`. Optional: `code`, `hints`, `checklist`, `references`. Drills use the same `id` namespace as labs, so IDs must not collide.
-
 ### Adding a phase or role overlay
 
 - Update `phases` in `content/curriculum.ts` (IDs must stay sequential starting at 0).
@@ -303,12 +282,11 @@ Required fields: `id`, `phase`, `track`, `kind` (`predict` | `debug` | `choose` 
 
 Run `npm run validate` after any content change. It checks:
 
-- unique kebab-case lab, drill, roadmap module, lesson, and generated roadmap-question IDs;
+- unique kebab-case lab, roadmap module, lesson, and generated roadmap-question IDs;
 - valid phase/track/kind/level/competency/scope/artifact/difficulty/language values;
 - roadmap structure: 13 C++ modules and 12 Rust modules, sequential numbers, required fields, references, comparison rows, six teaching levels, lesson sections, and module prompt coverage;
 - generated roadmap question integrity: every module contributes every interview question and exercise, with valid module/track/kind/level/competency/scope/artifact metadata;
-- topic families: unique IDs, valid phase/track, non-empty title/problem/summary, and drills reference defined families;
-- labs and drills: required fields, non-empty lists, unique list entries, balanced triple-backtick Markdown fences, valid `http(s)` reference URLs, reading/review labs containing code, and lab list exports matching `kind`;
+- labs: required fields, non-empty lists, unique list entries, balanced triple-backtick Markdown fences, valid `http(s)` reference URLs, reading/review labs containing code, and lab list exports matching `kind`;
 - explicit lab metadata: level, competency, scope, artifact, and rubric on every lab (original seed labs merge metadata from `content/lab-meta.ts`);
 - coverage summaries by level, type, competency, phase, and track, plus warnings for labs below the staff-ready target.
 
@@ -365,7 +343,7 @@ Notes:
 ## Design and technical notes
 
 - **Stack:** Vite 6, React 19, TypeScript 5.7, React Router 7 (`HashRouter`), `react-markdown` + `remark-gfm`, `lucide-react`.
-- **Styling:** one `styles.css` with CSS custom properties for dark/light themes (`:root` / `:root[data-theme="light"]`), phase accent colors, reusable panel/badge/button/progress/markdown/code-block classes, and responsive breakpoints at 1160px, 980px, 760px, and 520px.
+- **Styling:** `styles.css` provides CSS custom properties for dark/light themes (`:root` / `:root[data-theme="light"]`), phase accent colors, reusable panel/badge/button/progress/markdown/code-block classes, and responsive breakpoints; `styles-official.css` layers the warm charcoal/vermilion header, drawer, onboarding, and dashboard overrides, while `styles-visual.css` styles the visual lesson shell.
 - **Theme:** stored in settings; `ProgressContext` applies `data-theme` (resolving `system` via `prefers-color-scheme`) and `color-scheme`.
 - **Compatibility:** modern evergreen browsers; uses `color-mix()` and CSS custom properties.
 - **No network calls** are made by the app; reference links open externally in a new tab.
@@ -376,7 +354,7 @@ Notes:
 - The Dashboard question bank lists only roadmap questions for the active language track inside expandable module dropdowns as a basic list; kind/status/search filters and URL state work.
 - Question detail reveal resets across navigation/reload, the revealed answer matches the prompt, self-grade persists, and mode switch handles out-of-mode questions.
 - Review keyboard reveal/grade flow and queue advancement work; legacy card IDs do not appear or count.
-- Code Lab recall + reveal + grade, Build Lab reveal + grade, and drill recall/reveal/grade flows work in both modes.
+- Code Lab recall + reveal + grade and Build Lab reveal + grade flows work in both modes.
 - Mock quick drill and 8-slot staff-loop simulation work end-to-end, save sessions, and show debrief context.
 - Settings theme switch, daily limit, reset, export download, and import restore work; legacy exports import safely with old card progress ignored.
 - Mobile drawer open/close and route scroll reset; fresh-tab console has no runtime errors.

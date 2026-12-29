@@ -3,7 +3,6 @@ import { codeLabs } from './labs';
 import { buildLabs } from './buildLabs';
 import { staffCodeLabs, staffBuildLabs } from './labs-staff';
 import { gapCodeLabs } from './labs-gaps';
-import { sharedGraphDrills } from './drills-shared-graphs';
 import { sharedGraphLabs } from './labs-shared-graphs';
 import { legacyLabMeta, type ItemMeta } from './lab-meta';
 import { phases, roles } from './curriculum';
@@ -24,11 +23,9 @@ export const allBuildLabs = [
   ...buildLabs.map((lab) => withLegacyMeta<Lab>(lab, legacyLabMeta[lab.id])),
   ...staffBuildLabs,
 ];
-export const drills = [...sharedGraphDrills];
 export const labs = [...allCodeLabs, ...allBuildLabs];
 
 export { phases, roles };
-export { families, familiesById } from './families';
 export {
   cppRoadmap,
   rustRoadmap,

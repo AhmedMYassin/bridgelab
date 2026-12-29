@@ -7,8 +7,6 @@ export type QuestionKind = 'interview' | 'exercise';
 
 export type LabKind = 'reading' | 'review' | 'build';
 
-export type DrillKind = 'predict' | 'debug' | 'choose' | 'trace' | 'write';
-
 export type Level = 1 | 2 | 3 | 4;
 
 export type Competency =
@@ -43,18 +41,6 @@ export interface CodeSample {
 export interface Resource {
   label: string;
   url: string;
-}
-
-/**
- * A topic family used to group short drills and labs that share one problem.
- */
-export interface ConceptFamily {
-  id: string;
-  title: string;
-  phase: number;
-  track: Track;
-  problem: string;
-  summary: string;
 }
 
 export type RoadmapTrack = 'cpp' | 'rust';
@@ -195,32 +181,6 @@ export interface Lab {
   standard?: string;
 }
 
-export interface Drill {
-  id: string;
-  phase: number;
-  track: Track;
-  kind: DrillKind;
-  title: string;
-  problem: string;
-  prompt: string;
-  code?: CodeSample;
-  hints?: string[];
-  answer: string;
-  checklist?: string[];
-  references?: Resource[];
-  tags: string[];
-  minutes: number;
-  difficulty: 1 | 2 | 3 | 4;
-  level: Level;
-  competency: Competency;
-  scope: Scope;
-  artifact: Artifact;
-  rubric: Rubric;
-  staffSignal?: string[];
-  familyId: string;
-  standard: string;
-}
-
 export interface RoleOverlay {
   id: 'broad' | 'systems' | 'embedded' | 'robotics' | 'hpc' | 'gamedev';
   name: string;
@@ -267,18 +227,6 @@ export interface LabProgress {
   reps?: number;
 }
 
-export interface DrillProgress {
-  drillId: string;
-  attempts: number;
-  lastGrade: Grade;
-  lastAttemptAt: string;
-  notes: string;
-  /** Spaced-review schedule for the drill (optional for older saved progress). */
-  due?: string;
-  interval?: number;
-  reps?: number;
-}
-
 export interface MockQuestionResult {
   itemId: string;
   title: string;
@@ -302,7 +250,6 @@ export interface ProgressStore {
   version: 1;
   cards: Record<string, CardProgress>;
   cardAnswers: Record<string, string>;
-  drills: Record<string, DrillProgress>;
   labs: Record<string, LabProgress>;
   roadmap: Record<string, RoadmapModuleProgress>;
   sessions: MockSession[];

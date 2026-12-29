@@ -9,10 +9,8 @@
 import {
   questions,
   labs,
-  drills,
   phases,
   roles,
-  families,
   allCodeLabs,
   allBuildLabs,
   cppRoadmap,
@@ -28,8 +26,6 @@ import type {
   Artifact,
   CodeSample,
   Competency,
-  Drill,
-  DrillKind,
   Lab,
   LabKind,
   LearningMode,
@@ -46,7 +42,6 @@ const LEARNING_MODES: LearningMode[] = ['cpp', 'rust'];
 
 const TRACKS: Track[] = ['cpp', 'rust', 'shared'];
 const LAB_KINDS: LabKind[] = ['reading', 'review', 'build'];
-const DRILL_KINDS: DrillKind[] = ['predict', 'debug', 'choose', 'trace', 'write'];
 const LANGUAGES: CodeSample['language'][] = ['cpp', 'rust', 'c', 'cmake', 'toml', 'bash', 'text'];
 const LEVELS: Level[] = [1, 2, 3, 4];
 const COMPETENCIES: Competency[] = [
@@ -230,29 +225,6 @@ for (const roleId of ROLE_IDS) {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Topic families                                                             */
-/* -------------------------------------------------------------------------- */
-if (families.length === 0) fail('families', 'no topic families defined');
-const familyIds = new Set<string>();
-families.forEach((family, index) => {
-  const scope = family.id ? `family ${family.id}` : `family[${index}]`;
-  if (!isNonEmptyString(family.id)) {
-    fail(scope, 'id is missing');
-  } else {
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(family.id)) {
-      fail(scope, 'id must be lowercase kebab-case');
-    }
-    if (familyIds.has(family.id)) fail(scope, 'duplicate family id');
-    familyIds.add(family.id);
-  }
-  if (!phaseIds.has(family.phase)) fail(scope, `phase ${family.phase} does not exist`);
-  if (!TRACKS.includes(family.track)) fail(scope, `invalid track "${String(family.track)}"`);
-  if (!isNonEmptyString(family.title)) fail(scope, 'title is missing');
-  if (!isNonEmptyString(family.problem)) fail(scope, 'problem is missing');
-  if (!isNonEmptyString(family.summary)) fail(scope, 'summary is missing');
-});
-
-/* -------------------------------------------------------------------------- */
 /* Labs                                                                       */
 /* -------------------------------------------------------------------------- */
 if (labs.length < 8) warn('labs', `only ${labs.length} labs defined; the pilot target is 11+`);
@@ -338,79 +310,6 @@ function validateLab(lab: Lab, index: number, expectedKinds?: LabKind[]): void {
 
 allCodeLabs.forEach((lab, index) => validateLab(lab, index, ['reading', 'review']));
 allBuildLabs.forEach((lab, index) => validateLab(lab, index, ['build']));
-
-/* -------------------------------------------------------------------------- */
-/* Drills                                                                     */
-/* -------------------------------------------------------------------------- */
-const drillIds = new Set<string>();
-const drillsByPhase = new Map<number, number>();
-const drillsByTrack = new Map<Track, number>();
-const drillsByKind = new Map<DrillKind, number>();
-const drillsByLevel = new Map<Level, number>();
-const drillsByFamily = new Map<string, number>();
-
-function validateDrill(drill: Drill, index: number): void {
-  const scope = drill.id ? `drill ${drill.id}` : `drill[${index}]`;
-  if (!isNonEmptyString(drill.id)) {
-    fail(scope, 'id is missing');
-  } else {
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(drill.id)) {
-      fail(scope, 'id must be lowercase kebab-case');
-    }
-    if (drillIds.has(drill.id)) fail(scope, 'duplicate drill id');
-    if (labIds.has(drill.id)) fail(scope, 'drill id collides with a lab id');
-    drillIds.add(drill.id);
-  }
-
-  if (!phaseIds.has(drill.phase)) fail(scope, `phase ${drill.phase} does not exist`);
-  else drillsByPhase.set(drill.phase, (drillsByPhase.get(drill.phase) ?? 0) + 1);
-
-  if (!TRACKS.includes(drill.track)) fail(scope, `invalid track "${String(drill.track)}"`);
-  else drillsByTrack.set(drill.track, (drillsByTrack.get(drill.track) ?? 0) + 1);
-
-  if (!DRILL_KINDS.includes(drill.kind)) fail(scope, `invalid kind "${String(drill.kind)}"`);
-  else drillsByKind.set(drill.kind, (drillsByKind.get(drill.kind) ?? 0) + 1);
-
-  if (!isNonEmptyString(drill.title)) fail(scope, 'title is missing');
-  if (!isNonEmptyString(drill.problem)) fail(scope, 'problem is missing');
-  if (!isNonEmptyString(drill.prompt)) fail(scope, 'prompt is missing');
-  else checkMarkdownFences(scope, 'prompt', drill.prompt);
-  if (!isNonEmptyString(drill.answer)) {
-    fail(scope, 'answer is missing');
-  } else {
-    if (drill.answer.trim().length < 80) warn(scope, 'answer is unusually short (< 80 chars)');
-    checkMarkdownFences(scope, 'answer', drill.answer);
-  }
-  if (drill.hints !== undefined) checkStringArray(scope, 'hints', drill.hints);
-  checkStringArray(scope, 'tags', drill.tags);
-  if (drill.checklist !== undefined) checkStringArray(scope, 'checklist', drill.checklist);
-  checkResources(scope, drill.references);
-  checkCode(scope, drill.code);
-
-  if (!Number.isFinite(drill.minutes) || drill.minutes <= 0) fail(scope, 'minutes must be a positive number');
-  else if (drill.minutes > 30) warn(scope, `minutes (${drill.minutes}) looks high for a short drill`);
-  if (![1, 2, 3, 4].includes(drill.difficulty)) {
-    fail(scope, `difficulty ${String(drill.difficulty)} must be 1–4`);
-  }
-
-  if (!isNonEmptyString(drill.familyId)) {
-    fail(scope, 'familyId is missing');
-  } else if (!familyIds.has(drill.familyId)) {
-    fail(scope, `familyId "${drill.familyId}" does not exist`);
-  } else {
-    drillsByFamily.set(drill.familyId, (drillsByFamily.get(drill.familyId) ?? 0) + 1);
-  }
-
-  checkItemMeta(scope, drill, true);
-  drillsByLevel.set(drill.level, (drillsByLevel.get(drill.level) ?? 0) + 1);
-}
-
-if (drills.length === 0) fail('drills', 'no practice drills defined');
-drills.forEach((drill, index) => validateDrill(drill, index));
-
-for (const familyId of drillsByFamily.keys()) {
-  if (!familyIds.has(familyId)) fail('drills', `drill family "${familyId}" is not defined`);
-}
 
 /* -------------------------------------------------------------------------- */
 /* Curriculum coverage                                                        */
@@ -634,9 +533,7 @@ for (const module of roadmapModules) {
 const summary = {
   phases: phases.length,
   roles: roles.length,
-  families: families.length,
   questions: questions.length,
-  drills: drills.length,
   labs: labs.length,
   codeLabs: allCodeLabs.length,
   buildLabs: allBuildLabs.length,
@@ -663,9 +560,6 @@ const summary = {
       questions.filter((question) => question.track === track).length,
     ]),
   ),
-  drillsByFamily: Object.fromEntries([...drillsByFamily.entries()].sort((a, b) => a[0].localeCompare(b[0]))),
-  drillsByKind: Object.fromEntries([...DRILL_KINDS.map((kind) => [kind, drillsByKind.get(kind) ?? 0])]),
-  drillsByLevel: Object.fromEntries([...LEVELS.map((level) => [level, drillsByLevel.get(level) ?? 0])]),
   labsByPhase: Object.fromEntries([...labsByPhase.entries()].sort((a, b) => a[0] - b[0])),
   labsByTrack: Object.fromEntries(TRACKS.map((track) => [track, labsByTrack.get(track) ?? 0])),
   labsByKind: Object.fromEntries(LAB_KINDS.map((kind) => [kind, labsByKind.get(kind) ?? 0])),
@@ -687,5 +581,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `\nContent is valid: ${questions.length} roadmap questions, ${drills.length} drills, ${labs.length} labs across ${phases.length} phases, plus ${roadmapModules.length} roadmap modules and ${roadmapLessons.length} lesson(s).`,
+  `\nContent is valid: ${questions.length} roadmap questions, ${labs.length} labs across ${phases.length} phases, plus ${roadmapModules.length} roadmap modules and ${roadmapLessons.length} lesson(s).`,
 );

@@ -33,8 +33,8 @@ export function isLearningMode(value: unknown): value is LearningMode {
 
 /**
  * A mode is a lens over the same curriculum, not a separate progress store.
- * Shared-track labs and drills are cross-language bridge material, so they
- * stay visible in both modes; track-specific material only appears in its own mode.
+ * Shared-track labs are cross-language bridge material, so they stay visible
+ * in both modes; track-specific material only appears in its own mode.
  */
 export function modeIncludesTrack(mode: LearningMode, track: Track): boolean {
   return track === 'shared' || track === mode;

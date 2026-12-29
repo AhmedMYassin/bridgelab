@@ -152,7 +152,7 @@ export function SettingsPage() {
             <p className="panel-note">
               C++ mode shows C++ roadmap questions, labs, and shared bridge material; Rust mode shows
               Rust roadmap questions, labs, and shared bridge material. Switching changes the home page,
-              question bank, review queue, drills, labs, and mocks. Progress and schedules
+              question bank, review queue, labs, and mocks. Progress and schedules
               stay shared across both modes, so nothing is lost.
             </p>
           </section>

@@ -1,6 +1,6 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CodeXml, Cog } from 'lucide-react';
-import { allBuildLabs, allCodeLabs, questions, drills } from '../../content';
+import { allBuildLabs, allCodeLabs, questions } from '../../content';
 import { useProgress } from '../context/ProgressContext';
 import { LEARNING_MODES, MODE_META, modeIncludesTrack } from '../lib/mode';
 import type { LearningMode, Track } from '../types';
@@ -25,11 +25,6 @@ function detailRouteFor(pathname: string): { listPath: string; track: Track } | 
     const id = decodeURIComponent(pathname.slice('/labs/build/'.length));
     const lab = allBuildLabs.find((item) => item.id === id);
     return lab ? { listPath: '/labs/build', track: lab.track } : null;
-  }
-  if (pathname.startsWith('/drills/')) {
-    const id = decodeURIComponent(pathname.slice('/drills/'.length));
-    const drill = drills.find((item) => item.id === id);
-    return drill ? { listPath: '/drills', track: drill.track } : null;
   }
   return null;
 }

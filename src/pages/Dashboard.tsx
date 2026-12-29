@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   CodeXml,
   Cog,
-  Dumbbell,
   Flame,
   Hammer,
   Layers,
@@ -17,12 +16,11 @@ import {
   Sparkles,
   Target,
 } from 'lucide-react';
-import { questions, drills, labs, roles, allBuildLabs, allCodeLabs, roadmapByTrack } from '../../content';
+import { questions, labs, roles, allBuildLabs, allCodeLabs, roadmapByTrack } from '../../content';
 import { useProgress } from '../context/ProgressContext';
 import { InlineMarkdown } from '../components/Markdown';
 import {
   activityByDay,
-  buildDrillReviewQueue,
   buildLabReviewQueue,
   buildReviewQueue,
   computeStreak,
@@ -70,7 +68,6 @@ function ModeChooser() {
       Icon,
       questionCount: filterByMode(questions, mode).length,
       labCount: filterByMode(labs, mode).length,
-      drillCount: filterByMode(drills, mode).length,
     };
   });
 
@@ -85,13 +82,13 @@ function ModeChooser() {
           <span> Two ways across.</span>
         </h1>
         <p>
-          Pick the language you want to focus on. Your home page, question bank, review queue, drills,
-          labs, and mocks will follow that mode. Cross-language bridge drills and labs stay visible in both.
+          Pick the language you want to focus on. Your home page, question bank, review queue, labs,
+          and mocks will follow that mode. Cross-language bridge labs stay visible in both.
         </p>
       </section>
 
       <div className="mode-choice-grid" role="group" aria-label="Choose a learning mode">
-        {choices.map(({ mode, Icon, questionCount, labCount, drillCount }) => (
+        {choices.map(({ mode, Icon, questionCount, labCount }) => (
           <article key={mode} className={`mode-choice mode-choice-${mode}`}>
             <div className="mode-choice-top">
               <span className="mode-choice-icon" aria-hidden="true">
@@ -109,9 +106,6 @@ function ModeChooser() {
               </span>
               <span>
                 <strong>{labCount}</strong> labs
-              </span>
-              <span>
-                <strong>{drillCount}</strong> drills
               </span>
             </div>
             <button
@@ -152,13 +146,8 @@ function DashboardForMode({ mode }: { mode: LearningMode }) {
   const modeLabs = useMemo(() => filterByMode(labs, mode), [mode]);
   const modeCodeLabs = useMemo(() => filterByMode(allCodeLabs, mode), [mode]);
   const modeBuildLabs = useMemo(() => filterByMode(allBuildLabs, mode), [mode]);
-  const modeDrills = useMemo(() => filterByMode(drills, mode), [mode]);
 
   const queue = useMemo(() => buildReviewQueue(modeQuestions, store, now), [modeQuestions, store, now]);
-  const dueDrills = useMemo(
-    () => buildDrillReviewQueue(modeDrills, store, now),
-    [modeDrills, store, now],
-  );
   const dueLabs = useMemo(() => buildLabReviewQueue(modeLabs, store, now), [modeLabs, store, now]);
   const gates = useMemo(
     () => computeReadinessGates(modeQuestions, modeLabs, store, mode),
@@ -196,7 +185,6 @@ function DashboardForMode({ mode }: { mode: LearningMode }) {
   }).filter((item) => item.total > 0);
 
   const codeDone = modeCodeLabs.filter((lab) => (store.labs[lab.id]?.attempts ?? 0) > 0).length;
-  const drillsDone = modeDrills.filter((drill) => (store.drills[drill.id]?.attempts ?? 0) > 0).length;
   const buildDone = modeBuildLabs.filter((lab) => (store.labs[lab.id]?.attempts ?? 0) > 0).length;
   const lastMock = [...store.sessions].reverse().find((session) => sessionBelongsToMode(session, mode));
   const lastMockAvg = lastMock ? qualityScore(lastMock.results.map((result) => result.grade)) : null;
@@ -276,7 +264,7 @@ function DashboardForMode({ mode }: { mode: LearningMode }) {
             </span>
             <span>
               <Layers size={14} aria-hidden="true" /> {MODE_META[mode].title} includes shared C++ ↔ Rust
-              bridge drills
+              bridge labs
             </span>
           </div>
         </div>
@@ -400,11 +388,6 @@ function DashboardForMode({ mode }: { mode: LearningMode }) {
               <span>
                 <RotateCcw size={13} aria-hidden="true" /> {pluralize(queue.dueReviews, 'review')} due
               </span>
-              {dueDrills.length > 0 && (
-                <span>
-                  <Dumbbell size={13} aria-hidden="true" /> {pluralize(dueDrills.length, 'drill')} due for a rep
-                </span>
-              )}
               {dueLabs.length > 0 && (
                 <span>
                   <Hammer size={13} aria-hidden="true" /> {pluralize(dueLabs.length, 'lab')} due for another pass
@@ -431,23 +414,11 @@ function DashboardForMode({ mode }: { mode: LearningMode }) {
             <div className="panel-head">
               <div>
                 <p className="eyebrow">Practice</p>
-                <h2>Drills, labs & interview reps</h2>
+                <h2>Labs &amp; interview reps</h2>
               </div>
               <span className="muted small">{totalActivity} activities in 14 days · both modes</span>
             </div>
             <div className="practice-grid">
-              {modeDrills.length > 0 && (
-                <Link to="/drills" className="practice-card">
-                  <span className="practice-icon tone-teal">
-                    <Dumbbell size={20} aria-hidden="true" />
-                  </span>
-                  <div>
-                    <strong>Practice Drills</strong>
-                    <p>{drillsDone} of {modeDrills.length} short drills attempted</p>
-                  </div>
-                  <ProgressBar value={percent(drillsDone, modeDrills.length)} height={5} tone="teal" />
-                </Link>
-              )}
               <Link to="/labs/code" className="practice-card">
                 <span className="practice-icon tone-accent">
                   <CodeXml size={20} aria-hidden="true" />
@@ -512,10 +483,6 @@ function DashboardForMode({ mode }: { mode: LearningMode }) {
               <div>
                 <span className="stat-mini-label">Question bank</span>
                 <strong>{modeQuestions.length} roadmap Qs</strong>
-              </div>
-              <div>
-                <span className="stat-mini-label">Drills</span>
-                <strong>{modeDrills.length} reps</strong>
               </div>
               <div>
                 <span className="stat-mini-label">Labs</span>

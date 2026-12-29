@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   Code2,
-  Dumbbell,
   FileCode2,
   Hammer,
   LayoutDashboard,
@@ -17,10 +16,10 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { questions, drills } from '../../content';
+import { questions } from '../../content';
 import { useProgress } from '../context/ProgressContext';
 import { filterByMode } from '../lib/mode';
-import { buildDrillReviewQueue, buildReviewQueue } from '../lib/progress';
+import { buildReviewQueue } from '../lib/progress';
 import { ModeSwitch } from './ModeSwitch';
 import { ProgressBar } from './ui';
 
@@ -30,7 +29,6 @@ const STUDY_ITEMS: NavItem[] = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/roadmap', label: 'Roadmap', icon: MapIcon },
   { to: '/review', label: 'Review', icon: RefreshCw },
-  { to: '/drills', label: 'Drills', icon: Dumbbell },
 ];
 
 const PRACTICE_ITEMS: NavItem[] = [
@@ -62,12 +60,9 @@ export function Layout() {
   const mode = store.settings.mode;
 
   const modeQuestions = useMemo(() => (mode ? filterByMode(questions, mode) : []), [mode]);
-  const modeDrills = useMemo(() => (mode ? filterByMode(drills, mode) : []), [mode]);
   const queue = useMemo(() => buildReviewQueue(modeQuestions, store), [modeQuestions, store]);
-  const drillQueue = useMemo(() => buildDrillReviewQueue(modeDrills, store), [modeDrills, store]);
   const introduced = modeQuestions.filter((question) => store.cards[question.id]).length;
   const dueCount = queue.totalDue;
-  const dueDrills = drillQueue.length;
   const theme = store.settings.theme;
   const isLight =
     theme === 'light' ||
@@ -91,7 +86,6 @@ export function Layout() {
 
   const badgeFor = (to: string) => {
     if (to === '/review' && dueCount > 0) return dueCount;
-    if (to === '/drills' && dueDrills > 0) return dueDrills;
     return null;
   };
 
